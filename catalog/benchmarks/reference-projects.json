@@ -1,0 +1,8 @@
+{
+  "_note": "Projets de référence figés le 2026-12-19. Taille = paquets dans Cargo.lock au tag. Ne jamais changer un tag sans re-benchmarker toutes les recettes verified.",
+  "projects": [
+    { "id": "small", "name": "ripgrep", "repo": "https://github.com/BurntSushi/ripgrep", "tag": "16.0.0", "commit": "669cb4c755db20b26c3af3d923c042ae224c7496", "license": "Unlicense", "lock_packages": 64, "profile": "petit binaire, workspace de crates internes" },
+    { "id": "medium", "name": "typos", "repo": "https://github.com/crate-ci/typos", "tag": "v1.53.0", "commit": "530a344fe896d73d3051f14d9985d10463c95fba", "license": "Apache-2.0", "lock_packages": 230, "profile": "workspace moyen" },
+    { "id": "heavy", "name": "axum", "repo": "https://github.com/tokio-rs/axum", "tag": "axum-v0.8.9", "commit": "c59208c86fded335cd85e388030ad59347b0e5ae", "license": "MIT", "lock_packages": 611, "profile": "lourd en async et proc-macros (tokio, serde)" }
+  ]
+}

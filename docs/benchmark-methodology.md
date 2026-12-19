@@ -27,5 +27,9 @@ Une recette n'est utile que si elle démontre un gain **sans dégrader** les tes
 - Rapporter les gains par scénario. Ne jamais extrapoler un gain `cold` à un `incremental`.
 - Économie en argent : seulement à partir d'un tarif renseigné par le client (minute CI, coût machine). Le résultat est marqué `estimated`, avec son calcul.
 
-## Projets de référence (à figer, phase 3)
-Un petit binaire (~50 dépendances), un workspace moyen, un projet à forte proc-macro (serde/tokio). Versions épinglées par tag.
+## Projets de référence (figés le 2026-12-19)
+Liste et commits exacts : `catalog/benchmarks/reference-projects.json`.
+Ce sont ripgrep 16.0.0 (petit), typos v1.53.0 (moyen) et axum 0.8.9 (lourd).
+`scripts/benchmark/fetch-refs.sh` les clone hors du dépôt (`$HOPLA_REFS_DIR`, par défaut `~/.cache/hopla/refs`) et refuse tout commit différent.
+
+Compiler du code tiers exécute ses `build.rs` et ses proc-macros : lancer les benchmarks dans un conteneur jetable, sans secrets montés.

@@ -274,6 +274,13 @@ impl Recipe {
                 e.push("status=verified exige des benchmarks avant/après".into());
             }
             for b in self.benchmark_before.iter().chain(&self.benchmark_after) {
+                // Traçabilité : un chiffre publié doit pointer vers ses mesures brutes.
+                if b.raw_results.as_deref().unwrap_or("").is_empty() {
+                    e.push(format!(
+                        "benchmark {:?} : raw_results obligatoire pour status=verified",
+                        b.scenario
+                    ));
+                }
                 if b.runs < 3 {
                     e.push(format!(
                         "benchmark {:?} : {} exécution(s), minimum 3 pour une médiane",
@@ -388,5 +395,31 @@ mod tests {
             "{e:?}"
         );
         assert!(!r.validate("autre-nom").is_empty());
+        // Benchmark complet mais sans mesures brutes : refusé.
+        let env = Environment {
+            os: "l".into(),
+            cpu: "c".into(),
+            rustc: "r".into(),
+            cargo: "g".into(),
+        };
+        let b = Benchmark {
+            scenario: Scenario::Cold,
+            project: "p".into(),
+            runs: 5,
+            median_seconds: 1.0,
+            peak_rss_mb: None,
+            target_size_mb: None,
+            environment: env,
+            date: "2026-12-19".into(),
+            raw_results: None,
+        };
+        r.benchmark_before = vec![b.clone()];
+        r.benchmark_after = vec![b];
+        r.verification_date = Some("2026-12-19".into());
+        let e = r.validate("rust-sccache-local");
+        assert!(
+            e.iter().any(|m| m.contains("raw_results obligatoire")),
+            "{e:?}"
+        );
     }
 }

@@ -135,6 +135,34 @@ fn human(bytes: u64) -> String {
     format!("{v:.1} {}", U[i])
 }
 
+/// Heuristique textuelle volontairement prudente : en cas de doute, c'est une release.
+fn is_release_workflow(name: &str, txt: &str) -> bool {
+    let lname = name.to_lowercase();
+    if lname.contains("release") || lname.contains("publish") || lname.contains("deploy") {
+        return true;
+    }
+    // Section `on:` uniquement (jusqu'à la clé suivante de premier niveau).
+    let on: String = txt
+        .lines()
+        .skip_while(|l| !l.starts_with("on:"))
+        .take_while(|l| {
+            l.starts_with("on:")
+                || l.starts_with(' ')
+                || l.starts_with('\t')
+                || l.trim().is_empty()
+                || l.trim_start().starts_with('#')
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let dev = ["pull_request", "branches", "schedule", "merge_group"]
+        .iter()
+        .any(|k| on.contains(k))
+        || on.trim() == "on: push"
+        || on.contains("on: [push");
+    let rel = on.contains("tags") || on.contains("release") || on.contains("workflow_dispatch");
+    rel && !dev
+}
+
 pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
     let root = root
         .canonicalize()
@@ -262,6 +290,19 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
             continue;
         }
         let name = rel(&root, &wf);
+        // Workflow de release (tags, déclenchement manuel seul, nom explicite) : on n'y
+        // conseille pas de cache, c'est un vecteur connu d'empoisonnement de cache.
+        if is_release_workflow(&name, &txt) {
+            f.push(Finding {
+                id: "ci-release-no-cache-ok",
+                severity: Severity::Info,
+                title: format!("{name} : workflow de release, pas de cache conseillé"),
+                evidence: "déclenché par tag, release ou manuellement : build propre préférable"
+                    .into(),
+                recipe: None,
+            });
+            continue;
+        }
         let rust_cache = txt.contains("Swatinem/rust-cache");
         if !rust_cache && !txt.contains("actions/cache") && !txt.contains("sccache") {
             f.push(Finding {

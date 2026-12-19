@@ -37,6 +37,15 @@ fn audit_projet_temoin() {
     ] {
         assert!(ids.contains(&expected), "{expected} absent de {ids:?}");
     }
+    // Le workflow déclenché par tag est une release : aucun conseil de cache.
+    let release: Vec<&serde_json::Value> = v["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| f["title"].as_str().unwrap().contains("tag-build.yml"))
+        .collect();
+    assert_eq!(release.len(), 1, "{release:?}");
+    assert_eq!(release[0]["id"], "ci-release-no-cache-ok");
 }
 
 #[test]

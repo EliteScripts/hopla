@@ -30,7 +30,7 @@
   ],
   "validation_tests": [
     "cargo build et cargo test passent avec et sans wrapper, sans différence de résultat.",
-    "Second build à froid (cargo clean puis cargo build) : sccache --show-stats montre des cache hits Rust."
+    "Deux builds dans deux target-dir neufs (CARGO_TARGET_DIR=$(mktemp -d) cargo build, deux fois) : sccache --show-stats montre des cache hits Rust au second. Ne pas utiliser cargo clean : avec un build.target-dir global, il viderait le cache de tous les projets."
   ],
   "benchmark_before": [],
   "benchmark_after": [],

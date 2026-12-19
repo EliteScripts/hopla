@@ -31,6 +31,6 @@
     "status": "proposed",
     "confidence": "medium",
     "path": "recipes/rust-sccache-local.json",
-    "sha256": "efd2ecf2af0e2a70a448b9e83000f3ded5c7e2f1c381d1669e6863b55d2cc530"
+    "sha256": "716250cc588125f0b280e78ac8efca418a3ae5cad1c49fc0fffdacdbc0bae442"
   }
 ]

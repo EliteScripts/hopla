@@ -49,4 +49,4 @@ docs/                 architecture, modèle économique, méthode de benchmark, 
 
 Une économie non mesurée est marquée `unknown` ou `estimated` (méthode obligatoire), jamais présentée comme acquise.
 
-Voir `docs/architecture.md`, `docs/business-model.md`, `docs/benchmark-methodology.md`, `docs/roadmap.md`.
+Voir `docs/catalog-pipeline.md` (alimentation du catalogue, schémas), `docs/architecture.md`, `docs/business-model.md`, `docs/benchmark-methodology.md`, `docs/roadmap.md`.

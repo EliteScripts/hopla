@@ -1,0 +1,13 @@
+{
+  "_note": "license : identifiant SPDX détecté par l'API GitHub le 2026-12-19 (un double licenciement peut n'apparaître que partiellement) ; null = non vérifié.",
+  "sources": [
+    { "id": "cargo-book", "url": "https://doc.rust-lang.org/cargo/", "repo": "rust-lang/cargo", "kind": "doc", "license": "Apache-2.0" },
+    { "id": "rust-perf-book", "url": "https://nnethercote.github.io/perf-book/", "repo": "nnethercote/perf-book", "kind": "doc", "license": "Apache-2.0" },
+    { "id": "rust-blog", "url": "https://blog.rust-lang.org/", "repo": "rust-lang/blog.rust-lang.org", "kind": "releases", "license": "Apache-2.0" },
+    { "id": "sccache", "url": "https://github.com/mozilla/sccache", "repo": "mozilla/sccache", "kind": "tool", "license": "Apache-2.0" },
+    { "id": "cargo-chef", "url": "https://github.com/LukeMathWalker/cargo-chef", "repo": "LukeMathWalker/cargo-chef", "kind": "tool", "license": "Apache-2.0" },
+    { "id": "rust-cache", "url": "https://github.com/Swatinem/rust-cache", "repo": "Swatinem/rust-cache", "kind": "tool", "license": "LGPL-3.0" },
+    { "id": "nextest", "url": "https://nexte.st/", "repo": "nextest-rs/nextest", "kind": "tool", "license": "Apache-2.0" },
+    { "id": "cargo-sweep", "url": "https://github.com/holmgr/cargo-sweep", "repo": "holmgr/cargo-sweep", "kind": "tool", "license": "MIT" }
+  ]
+}

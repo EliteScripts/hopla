@@ -1,0 +1,5 @@
+/target
+*.json.tmp
+.env
+.env.*
+__pycache__/

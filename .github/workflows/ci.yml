@@ -1,0 +1,26 @@
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: always
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # TODO : épingler les actions par SHA de commit avant la mise en production.
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal -c clippy,rustfmt && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - name: Catalogue valide et index à jour
+        run: |
+          cargo run -q --locked -- catalog validate
+          cargo run -q --locked -- catalog index --check
+      - name: Script de benchmark (syntaxe)
+        run: python3 -I -m py_compile scripts/benchmark/bench.py

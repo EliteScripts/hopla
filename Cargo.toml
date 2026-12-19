@@ -1,0 +1,13 @@
+[workspace]
+resolver = "3"
+members = ["crates/hopla-cli"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.85"
+license = "UNLICENSED"
+publish = false
+
+[profile.dev]
+# Infos de débogage réduites : compilation plus rapide et target/ plus léger.
+debug = "line-tables-only"

@@ -1,0 +1,36 @@
+[
+  {
+    "id": "rust-dev-debuginfo-reduce",
+    "title": "Réduire les infos de débogage du profil dev",
+    "category": "compilation",
+    "language": "rust",
+    "tags": [
+      "profile",
+      "debuginfo",
+      "dev",
+      "target-size",
+      "link-time"
+    ],
+    "status": "proposed",
+    "confidence": "high",
+    "path": "recipes/rust-dev-debuginfo-reduce.json",
+    "sha256": "246932b69c8a6a774be3f4f26874d6ab7d2c54dd41a629dc0eeae55baaf32648"
+  },
+  {
+    "id": "rust-sccache-local",
+    "title": "Cache de compilation local avec sccache",
+    "category": "compilation",
+    "language": "rust",
+    "tags": [
+      "cache",
+      "sccache",
+      "rustc-wrapper",
+      "dependencies",
+      "clean-build"
+    ],
+    "status": "proposed",
+    "confidence": "medium",
+    "path": "recipes/rust-sccache-local.json",
+    "sha256": "efd2ecf2af0e2a70a448b9e83000f3ded5c7e2f1c381d1669e6863b55d2cc530"
+  }
+]

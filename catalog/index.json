@@ -47,7 +47,7 @@
     "kind": "compilation",
     "recipe": {
       "path": "recipes/rust-ci-rust-cache.toml",
-      "sha256": "24bb6d2fd37de72a372167bb30bca30d8320289b407ea48bd88b330be11c039d"
+      "sha256": "767ee877b98753a1bb080808e4a64ef01dd7a6bae808f283d374a5929bf97b32"
     },
     "evidence": [
       {
@@ -56,11 +56,30 @@
       },
       {
         "path": "evidence/rust-ci-rust-cache/roundtrip.json",
-        "sha256": "650009d528c5babfb18c787b13550a8edd0c3822d4b3ff1b334338cf6975c41d"
+        "sha256": "10102dfc8facf30b61425462a042337812723c716031307d6b9f4655169c2cf2"
       },
       {
         "path": "evidence/rust-ci-rust-cache/sources.json",
-        "sha256": "aafc8021ba58e3a932291afb0f898b5f9c13eb28d1dd7e8272c83e32c06008be"
+        "sha256": "d9a1a4458d240bfa1bbad38879e2e3453dc2608cfdafe8cb647537dd29af70e4"
+      }
+    ]
+  },
+  {
+    "id": "rust-ci-sccache",
+    "title": "Cache rustc outputs in GitHub Actions with sccache",
+    "kind": "compilation",
+    "recipe": {
+      "path": "recipes/rust-ci-sccache.toml",
+      "sha256": "d71d93a75eec0603c65c06b6d47dd30fd2f8dab7387e13497ac85e8583fece9f"
+    },
+    "evidence": [
+      {
+        "path": "evidence/rust-ci-sccache/roundtrip.json",
+        "sha256": "8e42497e51865d5b0541b35e0cecb150df77f53831edf46b12280805e90c5feb"
+      },
+      {
+        "path": "evidence/rust-ci-sccache/sources.json",
+        "sha256": "b5c75ff61006980067dc08b88a13f7d4e976ba5764a211fb91b6a59c65374a04"
       }
     ]
   },

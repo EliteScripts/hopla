@@ -1,0 +1,103 @@
+{
+ "comparison": {
+  "recipe_vs_base": {
+   "ci95_s": [
+    -12.21,
+    27.376
+   ],
+   "delta_median_s": 13.533,
+   "delta_pct": 21.6,
+   "significant": false
+  }
+ },
+ "fingerprint": {
+  "cold": false,
+  "command": "cargo build --locked",
+  "governor": null,
+  "hopla_commit": "0086ddce4b8fdc83a2051c43563f25935029141e",
+  "interleaved": true,
+  "isolated": true,
+  "isolation": "github-hosted",
+  "loadavg_start": null,
+  "lock_sha256": "8f90a6f7346bf3ba38376a6bf86521a7c2f0439ee6e59d243863273350b2f3ee",
+  "lockfile": "Cargo.lock",
+  "nproc": 2,
+  "prepare": null,
+  "project_commit": "530a344fe896d73d3051f14d9985d10463c95fba",
+  "recipe": "rust-ci-incremental-off",
+  "runner_images": [
+   "ubuntu26 20261214.36.1"
+  ],
+  "tracked_env": {},
+  "warmup": 1,
+  "workflow_run": "https://github.com/EliteScripts/hopla/actions/runs/50610805324"
+ },
+ "variants": {
+  "base": {
+   "benchmark": {
+    "date": "2026-12-20",
+    "environment": {
+     "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+     "cpu": "GitHub-hosted runner, 2 vCPU",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+     "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+    },
+    "median_seconds": 62.763,
+    "peak_rss_mb": null,
+    "project": "typos@v1.53.0",
+    "raw_results": null,
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": 880.0
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    62.763,
+    49.478,
+    72.736,
+    50.822,
+    76.255
+   ]
+  },
+  "recipe": {
+   "benchmark": {
+    "date": "2026-12-20",
+    "environment": {
+     "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+     "cpu": "GitHub-hosted runner, 2 vCPU",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+     "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+    },
+    "median_seconds": 76.296,
+    "peak_rss_mb": null,
+    "project": "typos@v1.53.0",
+    "raw_results": null,
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": 880.0
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    76.854,
+    76.296,
+    60.526,
+    62.192,
+    82.735
+   ]
+  }
+ }
+}

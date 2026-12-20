@@ -312,7 +312,7 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
                 severity: Severity::Suggestion,
                 title: format!("{name}: no Cargo cache in CI"),
                 evidence: "none of Swatinem/rust-cache, actions/cache, sccache".into(),
-                recipe: Some("rust-ci-cache"),
+                recipe: Some("rust-ci-rust-cache"),
             });
         }
         // rust-cache already disables incremental; otherwise report it.
@@ -321,8 +321,9 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
                 id: "ci-incremental",
                 severity: Severity::Info,
                 title: format!("{name}: incremental compilation not disabled in CI"),
-                evidence: "CARGO_INCREMENTAL absent".into(),
-                recipe: Some("rust-ci-incremental-off"),
+                // Measured alone on GitHub runners (typos, run 50610805324): no significant gain.
+                evidence: "CARGO_INCREMENTAL absent; rust-cache sets it to 0. Alone, no significant gain measured".into(),
+                recipe: None,
             });
         }
         if txt.contains("cargo test") && !txt.contains("nextest") {

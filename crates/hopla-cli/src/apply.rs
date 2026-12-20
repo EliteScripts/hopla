@@ -41,7 +41,7 @@ fn digest(path: &Path) -> Result<Option<String>> {
 fn touched(root: &Path, e: &Entry) -> Result<Vec<String>> {
     let mut out = Vec::new();
     for op in &e.recipe.apply {
-        if op.workflow_step.is_some() || op.workflow_input.is_some() {
+        if op.workflow_step.is_some() || op.workflow_input.is_some() || op.workflow_env.is_some() {
             if let Ok(rd) = fs::read_dir(root.join(gha::WORKFLOWS)) {
                 for f in rd.flatten() {
                     let n = f.file_name().to_string_lossy().into_owned();

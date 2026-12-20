@@ -1,0 +1,103 @@
+{
+ "comparison": {
+  "recipe_vs_base": {
+   "ci95_s": [
+    -46.931,
+    -5.986
+   ],
+   "delta_median_s": -26.061,
+   "delta_pct": -27.5,
+   "significant": true
+  }
+ },
+ "fingerprint": {
+  "cold": false,
+  "command": "docker buildx build (cargo build --release --locked) after a one-literal edit",
+  "governor": null,
+  "hopla_commit": "0086ddce4b8fdc83a2051c43563f25935029141e",
+  "interleaved": true,
+  "isolated": true,
+  "isolation": "github-hosted",
+  "loadavg_start": null,
+  "lock_sha256": "4216c9689e2f80812a51abde30731dbbf5f36d404fda3945bb50f10973336361",
+  "lockfile": "Cargo.lock",
+  "nproc": 2,
+  "prepare": null,
+  "project_commit": "669cb4c755db20b26c3af3d923c042ae224c7496",
+  "recipe": "rust-docker-cargo-chef",
+  "runner_images": [
+   "ubuntu26 20261214.36.1"
+  ],
+  "tracked_env": {},
+  "warmup": 1,
+  "workflow_run": "https://github.com/EliteScripts/hopla/actions/runs/50610808702"
+ },
+ "variants": {
+  "base": {
+   "benchmark": {
+    "date": "2026-12-20",
+    "environment": {
+     "cargo-chef": "0.1.78",
+     "cpu": "GitHub-hosted runner, 2 vCPU",
+     "image": "rust:1.100.0-trixie@sha256:e84068000361bf3d4a5ba2b7647f62893528b1eb9f847d7a23b493f5ce8ea254",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43"
+    },
+    "median_seconds": 94.706,
+    "peak_rss_mb": null,
+    "project": "ripgrep@16.0.0",
+    "raw_results": null,
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": null
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    94.695,
+    74.631,
+    115.576,
+    94.706,
+    100.154
+   ]
+  },
+  "recipe": {
+   "benchmark": {
+    "date": "2026-12-20",
+    "environment": {
+     "cargo-chef": "0.1.78",
+     "cpu": "GitHub-hosted runner, 2 vCPU",
+     "image": "rust:1.100.0-trixie@sha256:e84068000361bf3d4a5ba2b7647f62893528b1eb9f847d7a23b493f5ce8ea254",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43"
+    },
+    "median_seconds": 68.645,
+    "peak_rss_mb": null,
+    "project": "ripgrep@16.0.0",
+    "raw_results": null,
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": null
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    76.416,
+    67.769,
+    67.987,
+    68.645,
+    75.972
+   ]
+  }
+ }
+}

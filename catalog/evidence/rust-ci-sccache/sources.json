@@ -1,0 +1,18 @@
+{
+  "recipe_sha256": "d71d93a75eec0603c65c06b6d47dd30fd2f8dab7387e13497ac85e8583fece9f",
+  "checked": "2026-12-20",
+  "results": [
+    {
+      "url": "https://github.com/mozilla-actions/sccache-action",
+      "found": true
+    },
+    {
+      "url": "https://github.com/mozilla-actions/sccache-action",
+      "found": true
+    },
+    {
+      "url": "https://github.com/mozilla/sccache",
+      "found": true
+    }
+  ]
+}

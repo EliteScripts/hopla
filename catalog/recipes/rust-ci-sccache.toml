@@ -1,0 +1,48 @@
+schema = 2
+id = "rust-ci-sccache"
+title = "Cache rustc outputs in GitHub Actions with sccache"
+kind = "compilation"
+applies = { tool = "cargo", rustc = ">=1.70", os = ["linux", "macos", "windows"] }
+
+[[detect]]
+workflow_missing = "mozilla-actions/sccache-action"
+
+[[detect]]
+workflow_without = "Swatinem/rust-cache"
+
+[[detect]]
+workflow_env_missing = "RUSTC_WRAPPER"
+
+[[detect]]
+workflow_env_missing = "SCCACHE_GHA_ENABLED"
+
+[[apply]]
+file = ".github/workflows"
+workflow_step = { uses = "mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba", comment = "v0.0.11" }
+
+[[apply]]
+file = ".github/workflows"
+workflow_env = { key = "SCCACHE_GHA_ENABLED", value = "true" }
+
+[[apply]]
+file = ".github/workflows"
+workflow_env = { key = "RUSTC_WRAPPER", value = "sccache" }
+
+[verify]
+run = ["cargo build --offline"]
+
+[bench]
+env = {}
+scenarios = ["ci"]
+
+[[source]]
+url = "https://github.com/mozilla-actions/sccache-action"
+quote = "sccache can easily use GitHub actions cache with almost no configuration."
+
+[[source]]
+url = "https://github.com/mozilla-actions/sccache-action"
+quote = "For Rust code, the following environment variables should be set:"
+
+[[source]]
+url = "https://github.com/mozilla/sccache"
+quote = "Incrementally compiled crates are not cached by default"

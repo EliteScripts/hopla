@@ -169,6 +169,9 @@ fn plan(name: &str, text: &str, uses: &str) -> Vec<(usize, usize)> {
     }
     let lines: Vec<&str> = text.split_inclusive('\n').collect();
     let scalar = scalar_mask(&lines);
+    if privileged(&lines, &scalar) {
+        return Vec::new();
+    }
     let mut at: Vec<(usize, usize)> = steps_blocks(&lines, &scalar)
         .iter()
         .filter_map(|s| insertion_line(&lines, &scalar, s, action_name(uses)).map(|l| (l, s.dash)))
@@ -352,6 +355,87 @@ pub fn set_input(name: &str, text: &str, action: &str, key: &str, value: &str) -
     splice(text, input_plan(name, text, (action, key, value)))
 }
 
+/// HCS-026: where `KEY: "value"` goes in the workflow-level `env:`, as (line, lines), or `None`.
+/// The workflow must not be a release workflow, must run cargo in a `steps:` list, and must not
+/// mention `KEY` anywhere (YAML key, script or expression: any existing setting is kept).
+fn env_at(name: &str, text: &str, key: &str, value: &str) -> Option<(usize, Vec<String>)> {
+    if crate::audit::is_release_workflow(name, text) {
+        return None;
+    }
+    let lines: Vec<&str> = text.split_inclusive('\n').collect();
+    let scalar = scalar_mask(&lines);
+    let mentions = lines.iter().any(|l| {
+        let t = body(l).trim_start();
+        !t.starts_with('#')
+            && t.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                .any(|w| w == key)
+    });
+    // Every list that runs cargo must check out the code: those are the lists a HCS-024 step
+    // reaches, so a variable such as RUSTC_WRAPPER never lands in a job without its tool.
+    let lists = steps_blocks(&lines, &scalar);
+    let cargo: Vec<&Steps> = lists
+        .iter()
+        .filter(|s| {
+            s.steps
+                .iter()
+                .any(|&(a, b)| runs_cargo(&lines[a..b].concat()))
+        })
+        .collect();
+    let all_checkout = cargo.iter().all(|s| {
+        s.steps
+            .iter()
+            .any(|&r| uses_action(&lines, &scalar, r, "actions/checkout"))
+    });
+    if mentions || cargo.is_empty() || !all_checkout || privileged(&lines, &scalar) {
+        return None;
+    }
+    let top = |k: usize| {
+        (!scalar[k] && indent(lines[k]) == 0 && !blank_or_comment(lines[k])).then(|| body(lines[k]))
+    };
+    let entry = format!("{key}: \"{value}\"");
+    if let Some(e) = (0..lines.len()).find(|&k| top(k).is_some_and(|t| t.starts_with("env:"))) {
+        let rest = body(lines[e])["env:".len()..].trim();
+        if !(rest.is_empty() || rest.starts_with('#')) {
+            return None; // flow mapping: never edited
+        }
+        let end = (e + 1..lines.len())
+            .find(|&k| top(k).is_some())
+            .unwrap_or(lines.len());
+        let ci = (e + 1..end)
+            .find(|&k| !scalar[k] && !blank_or_comment(lines[k]))
+            .map_or(2, |k| indent(lines[k]));
+        let at = after_content(&lines, &scalar, e, end)?;
+        return Some((at, vec![format!("{}{entry}", " ".repeat(ci))]));
+    }
+    // No workflow-level env: create it right before `jobs:`.
+    let jobs = (0..lines.len()).find(|&k| top(k).is_some_and(|t| t.starts_with("jobs:")))?;
+    if jobs == 0 {
+        return None;
+    }
+    Some((jobs, vec!["env:".to_string(), format!("  {entry}")]))
+}
+
+/// True if a `steps:` list of the workflow uses `action` (its own `uses:`, any version).
+pub fn uses_anywhere(text: &str, action: &str) -> bool {
+    let lines: Vec<&str> = text.split_inclusive('\n').collect();
+    let scalar = scalar_mask(&lines);
+    steps_blocks(&lines, &scalar).iter().any(|s| {
+        s.steps
+            .iter()
+            .any(|&r| uses_action(&lines, &scalar, r, action))
+    })
+}
+
+/// True if the workflow could receive the variable (HCS-026 detect).
+pub fn env_missing(name: &str, text: &str, key: &str) -> bool {
+    env_at(name, text, key, "x").is_some()
+}
+
+/// Add `KEY: "value"` to the workflow-level `env:`. `None` if nothing changes.
+pub fn set_env(name: &str, text: &str, key: &str, value: &str) -> Option<String> {
+    splice(text, env_at(name, text, key, value).into_iter().collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -532,5 +616,49 @@ jobs:
             out,
             format!("{src}\r\n        with:\r\n          cache: pip")
         );
+    }
+
+    #[test]
+    fn workflow_env_added_once_and_existing_settings_kept_hcs026() {
+        let with_env = "on: push\nenv:\n  RUST_LOG: info # keep\n\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n      - run: cargo test\n";
+        let out = set_env("ci.yml", with_env, "CARGO_INCREMENTAL", "0").unwrap();
+        assert_eq!(
+            out,
+            with_env.replace(
+                "  RUST_LOG: info # keep\n",
+                "  RUST_LOG: info # keep\n  CARGO_INCREMENTAL: \"0\"\n"
+            )
+        );
+        assert!(!env_missing("ci.yml", &out, "CARGO_INCREMENTAL"));
+        let no_env = "on: push\r\njobs:\r\n  a:\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - run: cargo build\r\n";
+        let out = set_env("ci.yml", no_env, "CARGO_INCREMENTAL", "0").unwrap();
+        assert_eq!(
+            out,
+            "on: push\r\nenv:\r\n  CARGO_INCREMENTAL: \"0\"\r\njobs:\r\n  a:\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - run: cargo build\r\n"
+        );
+        for kept in [
+            "on: push\nenv: { A: 1 }\njobs:\n  a:\n    steps:\n      - run: cargo build\n",
+            "on: push\njobs:\n  a:\n    steps:\n      - run: |\n          echo CARGO_INCREMENTAL=1 >> $GITHUB_ENV\n          cargo build\n",
+            "on: push\njobs:\n  a:\n    steps:\n      - run: npm test\n",
+        ] {
+            assert!(!env_missing("ci.yml", kept, "CARGO_INCREMENTAL"), "{kept}");
+        }
+        let rel =
+            "on:\n  push:\n    tags: ['v*']\njobs:\n  a:\n    steps:\n      - run: cargo build\n";
+        assert!(!env_missing("release.yml", rel, "CARGO_INCREMENTAL"));
+    }
+
+    #[test]
+    fn env_needs_checkout_in_every_cargo_job_and_privileged_is_untouched() {
+        let mixed = "on: push\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n      - run: cargo build\n  b:\n    steps:\n      - run: cargo install typos-cli\n";
+        assert!(!env_missing("ci.yml", mixed, "RUSTC_WRAPPER"));
+        let prt = "on: pull_request_target\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n      - run: cargo build\n";
+        assert!(!env_missing("ci.yml", prt, "RUSTC_WRAPPER"));
+        assert!(
+            !missing("ci.yml", prt, RC),
+            "no cache step in privileged workflows"
+        );
+        assert!(uses_anywhere(CI, "actions/checkout"));
+        assert!(!uses_anywhere(CI, "Swatinem/rust-cache"));
     }
 }

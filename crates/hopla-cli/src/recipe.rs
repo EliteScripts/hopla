@@ -46,6 +46,10 @@ pub struct Cond {
     pub workflow_input_missing: Option<WorkflowInput>,
     /// HCS-020: at least one of these project files exists (relative, no `..`).
     pub exists_any: Option<Vec<String>>,
+    /// HCS-026: a non-release workflow runs cargo and never mentions this variable.
+    pub workflow_env_missing: Option<String>,
+    /// HCS-027: no workflow uses this action (`owner/repo`): keeps alternative recipes apart.
+    pub workflow_without: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -58,6 +62,23 @@ pub struct Op {
     pub workflow_step: Option<WorkflowStep>,
     /// HCS-025: add `key: value` under `with:` of steps using `uses`.
     pub workflow_input: Option<WorkflowInput>,
+    /// HCS-026: add `key: "value"` to the workflow-level `env:`.
+    pub workflow_env: Option<WorkflowEnv>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkflowEnv {
+    pub key: String,
+    pub value: String,
+}
+
+/// HCS-026: an environment variable name, `[A-Z][A-Z0-9_]*`, at most 64 chars.
+fn env_name(s: &str) -> bool {
+    (1..=64).contains(&s.len())
+        && s.starts_with(|c: char| c.is_ascii_uppercase())
+        && s.chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
@@ -296,6 +317,8 @@ impl Recipe {
                 c.workflow_missing.is_some(),
                 c.workflow_input_missing.is_some(),
                 c.exists_any.is_some(),
+                c.workflow_env_missing.is_some(),
+                c.workflow_without.is_some(),
             ]
             .iter()
             .filter(|b| **b)
@@ -329,6 +352,24 @@ impl Recipe {
                     format!("detect[{i}] exists_any needs relative paths"),
                 ));
             }
+            if c.workflow_without
+                .as_deref()
+                .is_some_and(|a| !action_name_ok(a))
+            {
+                e.push(v(
+                    "HCS-027",
+                    format!("detect[{i}] workflow_without needs owner/repo"),
+                ));
+            }
+            if c.workflow_env_missing
+                .as_deref()
+                .is_some_and(|k| !env_name(k))
+            {
+                e.push(v(
+                    "HCS-026",
+                    format!("detect[{i}] workflow_env_missing needs a variable name"),
+                ));
+            }
             if let Some(w) = &c.workflow_input_missing
                 && (w.value.is_some() || !action_name_ok(&w.uses) || !plain_token(&w.key))
             {
@@ -349,6 +390,21 @@ impl Recipe {
             e.push(v("HCS-021", "apply must not be empty"));
         }
         for (i, op) in self.apply.iter().enumerate() {
+            if let Some(w) = &op.workflow_env {
+                if op.file != crate::gha::WORKFLOWS
+                    || !op.set.is_empty()
+                    || op.workflow_step.is_some()
+                    || op.workflow_input.is_some()
+                    || !env_name(&w.key)
+                    || !plain_token(&w.value)
+                {
+                    e.push(v(
+                        "HCS-026",
+                        format!("apply[{i}] workflow_env needs file = \"{}\", a variable name and a plain value, nothing else", crate::gha::WORKFLOWS),
+                    ));
+                }
+                continue;
+            }
             if let Some(w) = &op.workflow_input {
                 if op.file != crate::gha::WORKFLOWS
                     || !op.set.is_empty()
@@ -463,6 +519,25 @@ impl Recipe {
             e.push(v(
                 "HCS-025",
                 "workflow_input_missing and workflow_input must name the same action and key",
+            ));
+        }
+        let mut detected: Vec<&str> = self
+            .detect
+            .iter()
+            .filter_map(|c| c.workflow_env_missing.as_deref())
+            .collect();
+        let mut applied: Vec<&str> = self
+            .apply
+            .iter()
+            .filter_map(|o| o.workflow_env.as_ref())
+            .map(|w| w.key.as_str())
+            .collect();
+        detected.sort_unstable();
+        applied.sort_unstable();
+        if detected != applied {
+            e.push(v(
+                "HCS-026",
+                "workflow_env_missing and workflow_env must name the same variables",
             ));
         }
         if self.verify.run.iter().all(|c| c.trim().is_empty()) {

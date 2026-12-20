@@ -9,6 +9,7 @@ mod evidence;
 mod gha;
 mod ops;
 mod recipe;
+mod report;
 
 use anyhow::{Result, bail};
 use catalog::Catalog;
@@ -40,6 +41,9 @@ enum Cmd {
         /// Skip measuring the target dir (faster on large projects)
         #[arg(long)]
         no_target_size: bool,
+        /// Markdown report: findings plus applicable recipes with their measured gains
+        #[arg(long, conflicts_with = "json")]
+        report: bool,
         /// Catalog directory (default: the catalog built into this binary)
         #[arg(long, env = "HOPLA_CATALOG")]
         catalog: Option<PathBuf>,
@@ -161,10 +165,19 @@ fn run() -> Result<ExitCode> {
             path,
             json,
             no_target_size,
+            report: md,
             catalog,
         } => {
             let report = audit::run(&path, !no_target_size)?;
-            if json {
+            if md {
+                let (dir, today) = resolve_catalog(catalog)?;
+                let cat = Catalog::load(&dir)?;
+                let apps = report::applicable(&cat, &path, &today)?;
+                print!(
+                    "{}",
+                    report::markdown(&report, &apps, &format!("evidence as of {today}"))
+                );
+            } else if json {
                 println!("{}", serde_json::to_string_pretty(&report)?);
             } else {
                 // Without a readable catalog, recipe ids are shown unlabeled.

@@ -1,0 +1,100 @@
+//! Audit report for a project: findings plus every catalog recipe whose `detect` holds,
+//! each with its computed status and its best valid measurement (HCS-040/041). Never an estimate.
+
+use crate::audit::Report;
+use crate::catalog::Catalog;
+use crate::evidence::bench_problems;
+use crate::ops;
+use anyhow::Result;
+use std::fs;
+use std::path::Path;
+
+pub struct Applicable {
+    pub id: String,
+    pub title: String,
+    pub status: String,
+    /// "−50.5 % (ripgrep@16.0.0, cold)": best significant improvement among valid evidence.
+    pub best: Option<String>,
+}
+
+pub fn applicable(cat: &Catalog, root: &Path, today: &str) -> Result<Vec<Applicable>> {
+    let env = |k: &str| std::env::var(k).ok();
+    let mut out = Vec::new();
+    for e in &cat.entries {
+        let r = &e.recipe;
+        if !crate::recipe::manifests(&r.applies.tool)
+            .iter()
+            .any(|m| root.join(m).is_file())
+            || !ops::detect(root, &r.detect, &env)?
+        {
+            continue;
+        }
+        let mut best: Option<(f64, String)> = None;
+        let dir = cat.root.join("evidence").join(&r.id).join("bench");
+        for f in fs::read_dir(&dir).into_iter().flatten().flatten() {
+            let Ok(text) = fs::read_to_string(f.path()) else {
+                continue;
+            };
+            let Ok(b) = serde_json::from_str::<serde_json::Value>(&text) else {
+                continue;
+            };
+            if !bench_problems(r, &b, &cat.reference_projects).is_empty() {
+                continue;
+            }
+            let pct = b["comparison"]["recipe_vs_base"]["delta_pct"]
+                .as_f64()
+                .unwrap_or(0.0);
+            let bm = &b["variants"]["recipe"]["benchmark"];
+            let label = format!(
+                "{pct:+.1} % ({}, {})",
+                bm["project"].as_str().unwrap_or("?"),
+                bm["scenario"].as_str().unwrap_or("?")
+            );
+            if best.as_ref().is_none_or(|(p, _)| pct < *p) {
+                best = Some((pct, label));
+            }
+        }
+        out.push(Applicable {
+            id: r.id.clone(),
+            title: r.title.clone(),
+            status: format!("{:?}", cat.assess(e, today).status).to_lowercase(),
+            best: best.map(|(_, l)| l),
+        });
+    }
+    Ok(out)
+}
+
+/// Markdown report, to hand to the project's owner.
+pub fn markdown(r: &Report, apps: &[Applicable], catalog_note: &str) -> String {
+    let mut s = format!("# HOPLA audit: {}\n\n", r.project);
+    s += &format!("- rustc: {}\n", r.rustc.as_deref().unwrap_or("not found"));
+    if let Some(b) = r.target_size_bytes {
+        s += &format!(
+            "- target/ size: {:.1} GiB (measured)\n",
+            b as f64 / 1024f64.powi(3)
+        );
+    }
+    s += &format!("- catalog: {catalog_note}\n\n## Recipes that apply\n\n");
+    if apps.is_empty() {
+        s += "None: no catalog recipe applies to this project.\n";
+    } else {
+        s += "| Recipe | Status | Best measured gain |\n|---|---|---|\n";
+        for a in apps {
+            s += &format!(
+                "| `{}` {} | {} | {} |\n",
+                a.id,
+                a.title,
+                a.status,
+                a.best.as_deref().unwrap_or("not measured")
+            );
+        }
+        s += "\nGains are medians of interleaved A/B runs on public reference projects, kept only if the 95 % \
+interval excludes zero. Your gain depends on your project: measure it after `hopla apply`.\n";
+    }
+    s += "\n## Findings\n\n";
+    for f in &r.findings {
+        s += &format!("- **{}**: {}\n", f.title, f.evidence);
+    }
+    s += "\nApply: `hopla apply <recipe>` (dry run), then `--yes --verify`. Undo: `hopla rollback <recipe>`.\n";
+    s
+}

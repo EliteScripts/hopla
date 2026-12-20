@@ -9,6 +9,7 @@ prefixes = [
   "https://github.com/mozilla/sccache",
   "https://github.com/LukeMathWalker/cargo-chef",
   "https://github.com/Swatinem/rust-cache",
+  "https://github.com/mozilla-actions/sccache-action",
   "https://github.com/nextest-rs/nextest",
   "https://nexte.st/",
   "https://github.com/holmgr/cargo-sweep",

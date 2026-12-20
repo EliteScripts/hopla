@@ -7,6 +7,9 @@ applies = { tool = "cargo", rustc = ">=1.70", os = ["linux", "macos", "windows"]
 [[detect]]
 workflow_missing = "Swatinem/rust-cache"
 
+[[detect]]
+workflow_without = "mozilla-actions/sccache-action"
+
 [[apply]]
 file = ".github/workflows"
 workflow_step = { uses = "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0", comment = "v2.9.3" }

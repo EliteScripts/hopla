@@ -47,7 +47,8 @@ jobs:
         with: { version: "${{ env.SCCACHE_VERSION }}" }
       - if: inputs.recipe == 'rust-ci-sccache'
         run: printf 'SCCACHE_GHA_ENABLED=true\nRUSTC_WRAPPER=sccache\n' >> "$GITHUB_ENV"
-      - run: CARGO_INCREMENTAL=0 cargo build --locked
+      # Same incremental setting as the measured jobs (never an empty value: Cargo reads it).
+      - run: if [ "$RECIPE" = rust-ci-rust-cache ]; then export CARGO_INCREMENTAL=0; fi; cargo build --locked
         working-directory: proj
 
   measure:
@@ -68,11 +69,12 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: "${{ steps.ref.outputs.repo }}", ref: "${{ steps.ref.outputs.commit }}", path: proj, persist-credentials: false }
       - run: rustup toolchain install "$TOOLCHAIN" --profile minimal && rustup default "$TOOLCHAIN"
-      # Cache recipes: incremental off in both variants, so the cache is the only difference.
+      # rust-ci-rust-cache: incremental off in both variants (the action sets it anyway).
+      # rust-ci-sccache: Cargo default in both, as the recipe leaves it.
       # rust-ci-incremental-off: the setting is the only difference (base = Cargo default).
       - name: Incremental setting
         env:
-          OFF: ${{ inputs.recipe != 'rust-ci-incremental-off' || matrix.variant == 'recipe' }}
+          OFF: ${{ inputs.recipe == 'rust-ci-rust-cache' || (inputs.recipe == 'rust-ci-incremental-off' && matrix.variant == 'recipe') }}
         run: if [ "$OFF" = true ]; then echo CARGO_INCREMENTAL=0 >> "$GITHUB_ENV"; fi
       - name: Start timer
         run: echo "T0=$(date +%s.%N)" >> "$GITHUB_ENV"
@@ -92,7 +94,7 @@ jobs:
         # Not timed. Hit ratio recorded as evidence that the cache was really used.
         run: |
           "$SCCACHE_PATH" --show-stats | tee stats.txt
-          echo "hit=$(awk '/^Cache hits /{h=$3} /^Cache misses /{m=$3} END{print h "/" h+m}' stats.txt)" >> "$GITHUB_OUTPUT"
+          echo "hit=$(awk '/^Cache hits +[0-9]/{h=$3} /^Cache misses +[0-9]/{m=$3} END{print h "/" h+m}' stats.txt)" >> "$GITHUB_OUTPUT"
       - name: Record
         env:
           VARIANT: ${{ matrix.variant }}

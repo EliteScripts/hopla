@@ -1,0 +1,11 @@
+{
+  "recipe_sha256": "81a5a74b468488283dc753a771ee79aa514924528677e691d051cea269f1470d",
+  "reviewer": "model:gemini/gemini-3.8-flash",
+  "vendor": "gemini",
+  "verdict": "pass",
+  "date": "2026-12-20",
+  "findings": [
+    "Setting `profile.dev.debug = \"line-tables-only\"` strips variable and type information from debug symbols. While stack traces retain file and line numbers, interactive debugging via GDB/LLDB/IDE debuggers will not be able to inspect local variables.",
+    "The recipe is restricted to `os = [\"linux\"]`, but Cargo profile settings are platform-independent and `line-tables-only` is supported on macOS and Windows as well."
+  ]
+}

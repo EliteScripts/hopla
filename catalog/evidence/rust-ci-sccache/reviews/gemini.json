@@ -1,0 +1,11 @@
+{
+  "recipe_sha256": "1a84452d1e96dffad969f316284b4dc9829f33f8f073a190d4ecd5aba92432cb",
+  "reviewer": "model:gemini/gemini-3.8-flash",
+  "vendor": "gemini",
+  "verdict": "pass",
+  "date": "2026-12-20",
+  "findings": [
+    "Cargo enables incremental compilation by default for dev/test profiles, which sccache skips caching for local workspace crates unless CARGO_INCREMENTAL=0 is set; third-party dependencies are non-incremental and will still be cached.",
+    "GitHub Actions cache access is restricted on pull requests from forks, where sccache cache writes will be disabled."
+  ]
+}

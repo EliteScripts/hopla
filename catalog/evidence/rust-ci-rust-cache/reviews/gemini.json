@@ -1,0 +1,10 @@
+{
+  "recipe_sha256": "40ca39431c28ddd416b21898327b7ce4f161bf6aa94a815411b7a7062da60555",
+  "reviewer": "model:gemini/gemini-3.8-flash",
+  "vendor": "gemini",
+  "verdict": "pass",
+  "date": "2026-12-20",
+  "findings": [
+    "Caching `target/` dependencies via rust-cache can quickly consume GitHub Actions' 10 GB repository cache quota on large workspaces or matrices."
+  ]
+}

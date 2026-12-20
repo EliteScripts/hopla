@@ -1,0 +1,12 @@
+{
+  "recipe_sha256": "cfd5e379a935d51010ae8bdd0768592db1d06a552d9050710015fec265816aed",
+  "reviewer": "model:gemini/gemini-3.8-flash",
+  "vendor": "gemini",
+  "verdict": "pass",
+  "date": "2026-12-20",
+  "findings": [
+    "Configuring 'build.rustc-wrapper = \"sccache\"' in project-level '.cargo/config.toml' will cause 'cargo build' to fail for collaborators or CI runners that do not have 'sccache' installed in PATH.",
+    "Cargo enables incremental compilation by default for local debug builds of workspace crates, which sccache bypasses unless 'SCCACHE_CACHE_INCREMENTAL=1' is set; however, external dependency crates remain non-incremental and will benefit from caching.",
+    "The detect block only checks '.cargo/config.toml' and does not detect wrapper configuration in the legacy '.cargo/config' path."
+  ]
+}

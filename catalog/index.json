@@ -13,6 +13,14 @@
         "sha256": "c10b92837ed651de4ffe7f27b7b38c3d6e5b890aa58f5af938965f334bd5add0"
       },
       {
+        "path": "evidence/rust-ci-rust-cache/reviews/gemini.json",
+        "sha256": "32558da9e51989488d0181e2ea03ea253d09a7f22cdcf151afaf176370d8a940"
+      },
+      {
+        "path": "evidence/rust-ci-rust-cache/reviews/groq.json",
+        "sha256": "19c7f6876b053c247527e5761585670178844a1850104f714180fb302f711a4a"
+      },
+      {
         "path": "evidence/rust-ci-rust-cache/roundtrip.json",
         "sha256": "1316ba892548b1639bea1de6c6ed6d7d52c4c9f135b59868859e7825078ea945"
       },
@@ -34,6 +42,14 @@
       {
         "path": "evidence/rust-ci-sccache/bench/typos@v1.53.0-ci.json",
         "sha256": "ab1a2462ffdfd9d12a6307af878ee07647a2049b7a2843382fa3b4711a380756"
+      },
+      {
+        "path": "evidence/rust-ci-sccache/reviews/gemini.json",
+        "sha256": "a5da34c6083cb6815f7262888ce81b93104749a93acbbe182f5799b1b7253498"
+      },
+      {
+        "path": "evidence/rust-ci-sccache/reviews/groq.json",
+        "sha256": "b2752530c043de09466b28bf3d08c8e72cf9ac2e85e118891c779d471b6c6e01"
       },
       {
         "path": "evidence/rust-ci-sccache/roundtrip.json",
@@ -79,6 +95,14 @@
         "sha256": "9b8037c7ef508d7d756b67eb3e8d3da43529eaeb5446f3fe2eb37dacfd90fe54"
       },
       {
+        "path": "evidence/rust-dev-debuginfo-reduce/reviews/gemini.json",
+        "sha256": "ca7d0cd25b80338ee9a8b34ad8e91dc4bfaac98f207dba9b9d647fc755621ac1"
+      },
+      {
+        "path": "evidence/rust-dev-debuginfo-reduce/reviews/groq.json",
+        "sha256": "901c7ea27f7887c96f96eda2e3fbdc4b5f7f7a36a50be2a2c891aa6495f7316e"
+      },
+      {
         "path": "evidence/rust-dev-debuginfo-reduce/roundtrip.json",
         "sha256": "cf5747b9f06e439b8aff65ddb41a12dc0022587f7d489f807f0e555e5c02fb3e"
       },
@@ -108,6 +132,14 @@
       {
         "path": "evidence/rust-sccache-local/bench/typos@v1.53.0-cold.json",
         "sha256": "8ab6c76f4d95fdb907124edea7e64e170d64dbb0d658bd1e5d3115fe8818473d"
+      },
+      {
+        "path": "evidence/rust-sccache-local/reviews/gemini.json",
+        "sha256": "279286fcebf679649e47213bdf1a683f2dff6319a8c120ae495b7125a00aebf3"
+      },
+      {
+        "path": "evidence/rust-sccache-local/reviews/groq.json",
+        "sha256": "a58f55fb3b398ec2a11f6cc8789fc02b519d53c5553c650e6a9a31c529513534"
       },
       {
         "path": "evidence/rust-sccache-local/roundtrip.json",

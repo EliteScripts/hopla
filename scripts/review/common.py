@@ -38,7 +38,7 @@ def payload(recipe_id: str) -> tuple[str, str]:
         for p in sorted(ev_dir.rglob("*.json"))
         if "reviews" not in p.parts
     }
-    user = f"<recipe>\n{raw.decode()}\n</recipe>\n<evidence>\n{json.dumps(evidence, indent=1)}\n</evidence>"
+    user = f"<recipe>\n{raw.decode()}\n</recipe>\n<evidence>\n{json.dumps(evidence, separators=(",", ":"))}\n</evidence>"
     return hashlib.sha256(raw).hexdigest(), user
 
 

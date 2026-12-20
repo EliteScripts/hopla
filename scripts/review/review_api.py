@@ -3,7 +3,7 @@
 Each vendor needs its key and its model id in the environment; the model is not defaulted on purpose:
 pick it from the vendor's model list. HCS-051: use a key with a provider-side spending cap (or a free
 tier that cannot bill), never a personal chat subscription.
-Usage: python3 -I review_api.py <vendor> <recipe-id>     vendors: groq, mistral, openai"""
+Usage: python3 -I review_api.py <vendor> <recipe-id>     vendors: groq, mistral, gemini, cerebras, nvidia, openai"""
 
 import json
 import os
@@ -18,6 +18,9 @@ from common import SYSTEM, payload, save  # noqa: E402
 VENDORS = {
     "groq": ("https://api.groq.com/openai/v1/chat/completions", "GROQ_API_KEY", "HOPLA_REVIEW_GROQ_MODEL"),
     "mistral": ("https://api.mistral.ai/v1/chat/completions", "MISTRAL_API_KEY", "HOPLA_REVIEW_MISTRAL_MODEL"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "GEMINI_API_KEY", "HOPLA_REVIEW_GEMINI_MODEL"),
+    "cerebras": ("https://api.cerebras.ai/v1/chat/completions", "CEREBRAS_API_KEY", "HOPLA_REVIEW_CEREBRAS_MODEL"),
+    "nvidia": ("https://integrate.api.nvidia.com/v1/chat/completions", "NVIDIA_API_KEY", "HOPLA_REVIEW_NVIDIA_MODEL"),
     "openai": ("https://api.openai.com/v1/chat/completions", "OPENAI_API_KEY", "HOPLA_REVIEW_OPENAI_MODEL"),
 }
 

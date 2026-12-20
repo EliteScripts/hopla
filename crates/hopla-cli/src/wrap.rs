@@ -331,10 +331,20 @@ mod tests {
         let none = |_: &str| None;
         let ids = |u: &[Use]| u.iter().map(|x| x.id.clone()).collect::<Vec<_>>();
 
-        // Tested recipes need the opt-in: nothing is used, both are reported.
+        // Sans opt-in : seules les recettes vérifiées servent, les autres sont signalées.
+        // (Indépendant du statut réel du catalogue, qui évolue avec les preuves.)
+        let both = ["rust-dev-debuginfo-reduce", "rust-sccache-local"];
+        let verified =
+            |id: &str| cat.assess(cat.get(id).unwrap(), today).status == Status::Verified;
         let (u, s) = plan(&cat, today, &fx, false, &none, &|_| true).unwrap();
-        assert!(u.is_empty());
-        assert_eq!(s.len(), 2);
+        let want: Vec<_> = both.iter().copied().filter(|i| verified(i)).collect();
+        assert_eq!(ids(&u), want);
+        let unproven: Vec<_> = both
+            .iter()
+            .filter(|i| !verified(i))
+            .map(|i| Skip::Unproven(i.to_string()))
+            .collect();
+        assert_eq!(s, unproven);
 
         // Opt-in: exactly the benchmark env of each recipe.
         let (u, _) = plan(&cat, today, &fx, true, &none, &|_| true).unwrap();

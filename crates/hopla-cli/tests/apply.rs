@@ -31,6 +31,18 @@ fn copy(src: &Path, dst: &Path) {
     }
 }
 
+/// Copie du catalogue sans relectures : ses recettes redeviennent `tested` (HCS-050), quel que
+/// soit l'état des relectures dans le dépôt. Sert aux tests de la barrière de statut.
+fn unreviewed_catalog(name: &str) -> PathBuf {
+    let dst = std::env::temp_dir().join(format!("hopla-unreviewed-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dst);
+    copy(&repo().join("catalog"), &dst);
+    for e in fs::read_dir(dst.join("evidence")).unwrap().flatten() {
+        let _ = fs::remove_dir_all(e.path().join("reviews"));
+    }
+    dst
+}
+
 fn project(name: &str) -> PathBuf {
     let dst = std::env::temp_dir().join(format!("hopla-apply-test-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dst);
@@ -63,6 +75,15 @@ const ID: &str = "rust-ci-rust-cache";
 #[test]
 fn dry_run_writes_nothing_and_unproven_needs_consent() {
     let p = project("dry");
+    let cat = unreviewed_catalog("dry");
+    let hopla = |cwd: &Path, args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_hopla"))
+            .args(args)
+            .current_dir(cwd)
+            .env("HOPLA_CATALOG", &cat)
+            .output()
+            .unwrap()
+    };
     let before = read_all(&p);
     let o = hopla(&p, &["apply", ID, "--allow-unproven"]);
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
@@ -75,6 +96,7 @@ fn dry_run_writes_nothing_and_unproven_needs_consent() {
     );
     assert_eq!(read_all(&p), before);
     fs::remove_dir_all(&p).unwrap();
+    fs::remove_dir_all(&cat).unwrap();
 }
 
 #[test]
@@ -141,12 +163,14 @@ fn refuses_recipes_below_tested() {
 
 #[test]
 fn dry_run_shows_a_tested_recipe_but_writing_needs_allow_unproven() {
-    // rust-sccache-local is `tested`: the diff is shown, nothing is written without the flag.
+    // rust-sccache-local, made `tested` by removing its reviews: the diff is shown, nothing is written without the flag.
     let p = project("tested-dry-run");
+    let cat = unreviewed_catalog("tested-dry-run");
     let run = |args: &[&str]| {
         Command::new(env!("CARGO_BIN_EXE_hopla"))
             .args(args)
             .current_dir(&p)
+            .env("HOPLA_CATALOG", &cat)
             .output()
             .unwrap()
     };
@@ -157,4 +181,5 @@ fn dry_run_shows_a_tested_recipe_but_writing_needs_allow_unproven() {
     assert!(!o.status.success());
     assert!(!p.join(".cargo/config.toml").exists(), "nothing written");
     fs::remove_dir_all(&p).unwrap();
+    fs::remove_dir_all(&cat).unwrap();
 }

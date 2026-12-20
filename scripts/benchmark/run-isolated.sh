@@ -21,6 +21,16 @@ case $scenario in
   *) echo "scenario $scenario not supported yet" >&2; exit 1 ;;
 esac
 env=$(python3 -I -c 'import sys,tomllib; e=tomllib.load(open(sys.argv[1],"rb"))["bench"]["env"]; print(",".join(f"{k}={v}" for k,v in sorted(e.items())))' "$root/catalog/recipes/$recipe.toml")
+requires=$(python3 -I -c 'import sys,tomllib; print(" ".join(tomllib.load(open(sys.argv[1],"rb")).get("requires",[])))' "$root/catalog/recipes/$recipe.toml")
+extra=()
+if [ -n "$requires" ]; then
+  for t in $requires; do grep -q "^$t " "$root/scripts/benchmark/tools.lock" || { echo "tool $t not in tools.lock" >&2; exit 1; }; done
+  image=$("$root/scripts/benchmark/tools-image.sh")
+  # Compiler cache lives outside the per-variant target: --cold empties the target, not the cache.
+  # Fresh cache per series; the uncounted warm-up run fills it.
+  rm -rf "$iso/target/tool-cache/$project"
+  extra=(-e "SCCACHE_DIR=/bench-target/tool-cache/$project" -e SCCACHE_IDLE_TIMEOUT=0)
+fi
 mkdir -p "$iso/cargo" "$iso/target" "$out"
 common=(--rm --init --label hopla-bench=1 --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges
   -e CARGO_HOME=/cargo -e HOME=/tmp -v "$iso/cargo:/cargo" -v "$src:/src:ro" -w /src)
@@ -28,7 +38,7 @@ common=(--rm --init --label hopla-bench=1 --user "$(id -u):$(id -g)" --cap-drop 
 docker run "${common[@]}" "$image" cargo fetch --locked
 docker run "${common[@]}" --network none \
   -e HOPLA_ISOLATED=1 -e HOPLA_PROJECT_COMMIT="$(git -C "$src" rev-parse HEAD)" -e HOPLA_COMMIT="$(git -C "$root" rev-parse HEAD)$(git -C "$root" diff --quiet HEAD -- scripts/benchmark && [ -z "$(git -C "$root" ls-files -o --exclude-standard scripts/benchmark)" ] || echo -dirty)" \
-  -v "$iso/target:/bench-target" -v "$root/scripts/benchmark:/hopla:ro" -v "$out:/out" \
+  -v "$iso/target:/bench-target" -v "$root/scripts/benchmark:/hopla:ro" -v "$out:/out" "${extra[@]}" \
   "$image" python3 -I /hopla/bench.py --scenario "$scenario" --project "$project" --cwd /src --runs "$runs" "${mode[@]}" \
     --variant base --variant "recipe=$env" --target-root /bench-target \
     --out "/out/$project-$scenario.json" --record-as "catalog/evidence/$recipe/bench/$project-$scenario.json" \

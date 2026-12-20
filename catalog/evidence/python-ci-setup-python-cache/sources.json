@@ -1,0 +1,18 @@
+{
+  "recipe_sha256": "8a3b6fd772ed76755c4e81fcaf65510b1c8ebe5d0f058d8a1fc34e9f16f5a464",
+  "checked": "2026-12-20",
+  "results": [
+    {
+      "url": "https://github.com/actions/setup-python",
+      "found": true
+    },
+    {
+      "url": "https://github.com/actions/setup-python",
+      "found": true
+    },
+    {
+      "url": "https://github.com/actions/setup-python",
+      "found": true
+    }
+  ]
+}

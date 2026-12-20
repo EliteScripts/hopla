@@ -40,6 +40,15 @@ pub fn detect(root: &Path, conds: &[Cond], env: &dyn Fn(&str) -> Option<String>)
             workflows(root)?
                 .iter()
                 .any(|(name, text)| crate::gha::missing(name, text, action))
+        } else if let Some(w) = &c.workflow_input_missing {
+            workflows(root)?
+                .iter()
+                .any(|(name, text)| crate::gha::input_missing(name, text, &w.uses, &w.key))
+        } else if let Some(paths) = &c.exists_any {
+            // Regular files only: a symlink is not followed out of the project.
+            paths
+                .iter()
+                .any(|p| fs::symlink_metadata(root.join(p)).is_ok_and(|m| m.is_file()))
         } else {
             let file = c.file.as_deref().context("condition without file")?;
             let doc = load(&root.join(file))?;
@@ -125,9 +134,20 @@ pub type Backup = BTreeMap<String, Option<Vec<u8>>>;
 
 pub fn apply(root: &Path, ops: &[Op], backup: &mut Backup) -> Result<()> {
     for op in ops {
-        if let Some(w) = &op.workflow_step {
+        if op.workflow_step.is_some() || op.workflow_input.is_some() {
             for (name, text) in workflows(root)? {
-                if let Some(new) = crate::gha::insert(&name, &text, &w.uses, w.comment.as_deref()) {
+                let new = match (&op.workflow_step, &op.workflow_input) {
+                    (Some(w), _) => crate::gha::insert(&name, &text, &w.uses, w.comment.as_deref()),
+                    (None, Some(w)) => {
+                        let value = w
+                            .value
+                            .as_deref()
+                            .context("HCS-025: workflow_input without value")?;
+                        crate::gha::set_input(&name, &text, &w.uses, &w.key, value)
+                    }
+                    (None, None) => None,
+                };
+                if let Some(new) = new {
                     let rel = format!("{}/{name}", crate::gha::WORKFLOWS);
                     let path = root.join(&rel);
                     if let std::collections::btree_map::Entry::Vacant(e) = backup.entry(rel) {

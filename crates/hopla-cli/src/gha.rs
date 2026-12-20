@@ -1,5 +1,6 @@
-//! GitHub Actions workflow edits (HCS-024): insert one pinned `uses:` step, line-based, so every
-//! other byte of the file is kept. No YAML re-serialization.
+//! GitHub Actions workflow edits, line-based so every other byte of the file is kept
+//! (no YAML re-serialization): insert one pinned `uses:` step (HCS-024), or add one input under
+//! an existing step's `with:` (HCS-025).
 
 /// Directory a workflow op targets (the `file` value of such an op).
 pub const WORKFLOWS: &str = ".github/workflows";
@@ -159,12 +160,7 @@ fn insertion_line(lines: &[&str], scalar: &[bool], s: &Steps, action: &str) -> O
     });
     let anchor = toolchain.map_or(checkout, |tc| tc.max(checkout));
     let (start, end) = s.steps[anchor];
-    // After the anchor's last content line, before trailing blanks/comments.
-    Some(
-        (start..end).rev().find(|&k| {
-            scalar[k] && !body(lines[k]).trim().is_empty() || !blank_or_comment(lines[k])
-        })? + 1,
-    )
+    after_content(lines, scalar, start, end)
 }
 
 fn plan(name: &str, text: &str, uses: &str) -> Vec<(usize, usize)> {
@@ -189,30 +185,45 @@ pub fn missing(name: &str, text: &str, uses: &str) -> bool {
 /// Insert `- uses: <uses> # <comment>` in every eligible `steps:` list. `None` if nothing changes.
 /// Every original byte is kept, line endings included.
 pub fn insert(name: &str, text: &str, uses: &str, comment: Option<&str>) -> Option<String> {
-    let at = plan(name, text, uses);
-    if at.is_empty() {
-        return None;
-    }
-    let lines: Vec<&str> = text.split_inclusive('\n').collect();
     let step = match comment {
         Some(c) => format!("- uses: {uses} # {c}"),
         None => format!("- uses: {uses}"),
     };
+    let at = plan(name, text, uses)
+        .into_iter()
+        .map(|(line, dash)| (line, vec![format!("{}{step}", " ".repeat(dash))]))
+        .collect();
+    splice(text, at)
+}
+
+/// Insert whole lines (given without ending) before line indexes, sorted. `None` if `at` is empty.
+fn splice(text: &str, at: Vec<(usize, Vec<String>)>) -> Option<String> {
+    if at.is_empty() {
+        return None;
+    }
+    let lines: Vec<&str> = text.split_inclusive('\n').collect();
     let mut out = String::with_capacity(text.len() + at.len() * 80);
     let mut next = at.iter().peekable();
     for i in 0..=lines.len() {
-        while let Some(&&(line, dash)) = next.peek() {
-            if line != i {
+        while let Some((line, new)) = next.peek() {
+            if *line != i {
                 break;
             }
-            // The line before ends the anchor step: reuse its ending, add one if the file had none.
+            // Reuse the ending of the line before (of the last ended line if it has none);
+            // add one if the file had none.
             let prev = lines[i - 1];
-            let nl = if prev.ends_with("\r\n") { "\r\n" } else { "\n" };
-            if !prev.ends_with('\n') {
-                out.push_str(nl);
+            let ended = lines[..i].iter().rev().find(|l| l.ends_with('\n'));
+            let nl = if ended.is_some_and(|l| l.ends_with("\r\n")) {
+                "\r\n"
+            } else {
+                "\n"
+            };
+            for (n, l) in new.iter().enumerate() {
+                if n > 0 || !prev.ends_with('\n') {
+                    out.push_str(nl);
+                }
+                out.push_str(l);
             }
-            out.push_str(&" ".repeat(dash));
-            out.push_str(&step);
             if prev.ends_with('\n') {
                 out.push_str(nl);
             }
@@ -223,6 +234,122 @@ pub fn insert(name: &str, text: &str, uses: &str, comment: Option<&str>) -> Opti
         }
     }
     Some(out)
+}
+
+/// Last content line of `[a, b)` + 1 (before trailing blanks and comments).
+fn after_content(lines: &[&str], scalar: &[bool], a: usize, b: usize) -> Option<usize> {
+    (a..b)
+        .rev()
+        .find(|&k| scalar[k] && !body(lines[k]).trim().is_empty() || !blank_or_comment(lines[k]))
+        .map(|k| k + 1)
+}
+
+/// HCS-025: where `key: value` goes in one step, as (line, lines to insert), or `None`.
+/// The step must use `action`, follow a checkout step, and have no `with:` input named `key`,
+/// `<key>-*` or `*-<key>` (an explicit choice, such as `cache: ''` or `package-manager-cache: false`,
+/// is kept). A `with:` that is not a block mapping is never edited.
+fn input_at(
+    lines: &[&str],
+    scalar: &[bool],
+    s: &Steps,
+    n: usize,
+    (action, key, value): (&str, &str, &str),
+) -> Option<(usize, Vec<String>)> {
+    let (a, b) = s.steps[n];
+    if !uses_action(lines, scalar, (a, b), action)
+        || !s.steps[..n]
+            .iter()
+            .any(|&r| uses_action(lines, scalar, r, "actions/checkout"))
+    {
+        return None;
+    }
+    // Column of the step's keys: after `- ` and its padding.
+    let first = body(lines[a]);
+    let kc = s.dash + 1 + first[s.dash + 1..].len() - first[s.dash + 1..].trim_start().len();
+    let key_text = |k: usize| -> Option<&str> {
+        let l = body(lines[k]);
+        (!scalar[k] && !blank_or_comment(lines[k]) && (k == a || indent(l) == kc))
+            .then(|| l.get(kc..).unwrap_or(""))
+    };
+    let Some(w) = (a..b).find(|&k| key_text(k).is_some_and(|t| t.starts_with("with:"))) else {
+        let at = after_content(lines, scalar, a, b)?;
+        let pad = " ".repeat(kc);
+        return Some((
+            at,
+            vec![format!("{pad}with:"), format!("{pad}  {key}: {value}")],
+        ));
+    };
+    let rest = key_text(w)?["with:".len()..].trim();
+    if !(rest.is_empty() || rest.starts_with('#')) {
+        return None; // flow mapping or scalar: never edited
+    }
+    let end = (w + 1..b)
+        .find(|&k| !scalar[k] && !blank_or_comment(lines[k]) && indent(lines[k]) <= kc)
+        .unwrap_or(b);
+    let children: Vec<usize> = (w + 1..end)
+        .filter(|&k| !scalar[k] && !blank_or_comment(lines[k]))
+        .collect();
+    let ci = children.first().map_or(kc + 2, |&k| indent(lines[k]));
+    let taken = children
+        .iter()
+        .filter(|&&k| indent(lines[k]) == ci)
+        .any(|&k| {
+            let t = body(lines[k]).trim_start();
+            t.split_once(':').is_some_and(|(name, _)| {
+                let name = name.trim().trim_matches(['"', '\'']);
+                name == key
+                    || name.starts_with(&format!("{key}-"))
+                    || name.ends_with(&format!("-{key}"))
+            })
+        });
+    if taken {
+        return None;
+    }
+    let at = after_content(lines, scalar, w, end)?;
+    Some((at, vec![format!("{}{key}: {value}", " ".repeat(ci))]))
+}
+
+/// Workflows that run on `pull_request_target` handle untrusted code with elevated rights:
+/// a dependency cache there is a cache-poisoning path, so HCS-025 never edits them.
+fn privileged(lines: &[&str], scalar: &[bool]) -> bool {
+    lines.iter().zip(scalar).any(|(l, s)| {
+        !s && body(l)
+            .split(" #")
+            .next()
+            .unwrap_or("")
+            .contains("pull_request_target")
+    })
+}
+
+fn input_plan(name: &str, text: &str, input: (&str, &str, &str)) -> Vec<(usize, Vec<String>)> {
+    if crate::audit::is_release_workflow(name, text) {
+        return Vec::new();
+    }
+    let lines: Vec<&str> = text.split_inclusive('\n').collect();
+    let scalar = scalar_mask(&lines);
+    if privileged(&lines, &scalar) {
+        return Vec::new();
+    }
+    let mut at: Vec<(usize, Vec<String>)> = steps_blocks(&lines, &scalar)
+        .iter()
+        .flat_map(|s| {
+            let (lines, scalar) = (&lines, &scalar);
+            (0..s.steps.len()).filter_map(move |n| input_at(lines, scalar, s, n, input))
+        })
+        .collect();
+    at.sort();
+    at
+}
+
+/// True if a step of the workflow could receive the input (HCS-025 detect).
+pub fn input_missing(name: &str, text: &str, action: &str, key: &str) -> bool {
+    // The value does not change eligibility.
+    !input_plan(name, text, (action, key, "x")).is_empty()
+}
+
+/// Add `key: value` under `with:` of every eligible step using `action`. `None` if nothing changes.
+pub fn set_input(name: &str, text: &str, action: &str, key: &str, value: &str) -> Option<String> {
+    splice(text, input_plan(name, text, (action, key, value)))
 }
 
 #[cfg(test)]
@@ -313,6 +440,97 @@ jobs:
             format!(
                 "on: push\r\njobs:\r\n  a:\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - uses: {RC}\r\n      - run: cargo test"
             )
+        );
+    }
+
+    const NODE: &str = "on: [push]
+jobs:
+  a:
+    steps:
+      - uses: actions/checkout@v4
+      - name: node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22 # lts
+          # registry stays default
+
+      - run: npm ci
+  b:
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+    - run: npm test
+  c:
+    steps:
+      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+";
+
+    #[test]
+    fn adds_input_under_with_or_creates_with_hcs025() {
+        let out = set_input("ci.yml", NODE, "actions/setup-node", "cache", "npm").unwrap();
+        let want = NODE
+            .replace(
+                "          node-version: 22 # lts\n",
+                "          node-version: 22 # lts\n          cache: npm\n",
+            )
+            .replace(
+                "    - uses: actions/setup-node@v4\n    - run: npm test",
+                "    - uses: actions/setup-node@v4\n      with:\n        cache: npm\n    - run: npm test",
+            );
+        assert_eq!(
+            out, want,
+            "job c has no checkout before setup-node: untouched"
+        );
+        assert!(input_missing("ci.yml", NODE, "actions/setup-node", "cache"));
+        assert!(!input_missing(
+            "ci.yml",
+            &out,
+            "actions/setup-node",
+            "cache"
+        ));
+        assert_eq!(
+            set_input("ci.yml", &out, "actions/setup-node", "cache", "npm"),
+            None
+        );
+    }
+
+    #[test]
+    fn explicit_choices_flow_style_and_privileged_workflows_are_kept_hcs025() {
+        let f = |w: &str| {
+            format!(
+                "on: push\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n{w}"
+            )
+        };
+        for w in [
+            "        with:\n          cache: ''\n",
+            "        with:\n          package-manager-cache: false\n",
+            "        with:\n          cache-dependency-path: web/package-lock.json\n",
+            "        with: { node-version: 22 }\n",
+        ] {
+            assert!(
+                !input_missing("ci.yml", &f(w), "actions/setup-node", "cache"),
+                "{w}"
+            );
+        }
+        let prt = "on: pull_request_target\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n";
+        assert!(!input_missing("ci.yml", prt, "actions/setup-node", "cache"));
+        let scripted = "on: push\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n      - run: |\n          echo pull_request_target\n      - uses: actions/setup-node@v4\n";
+        assert!(input_missing(
+            "ci.yml",
+            scripted,
+            "actions/setup-node",
+            "cache"
+        ));
+    }
+
+    #[test]
+    fn input_keeps_crlf_and_missing_final_newline() {
+        let src = "on: push\r\njobs:\r\n  a:\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - uses: actions/setup-python@v5";
+        let out = set_input("ci.yml", src, "actions/setup-python", "cache", "pip").unwrap();
+        assert_eq!(
+            out,
+            format!("{src}\r\n        with:\r\n          cache: pip")
         );
     }
 }

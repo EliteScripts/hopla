@@ -2,6 +2,13 @@
 // UI strings. Recipe titles and engine messages stay in English (product data, HCS ids).
 window.I18N = {
 en: {
+  "plans.price": "Price",
+  "cta.free": "Install the free CLI",
+  "cta.join": "Join early access: {plan}",
+  "cta.buy": "Subscribe: {plan}",
+  "q6": "What is the MCP server?",
+  "a6": "MCP (Model Context Protocol) is the standard way for AI assistants such as Claude Code to use tools. With it, your assistant can audit your project, propose a HOPLA recipe, apply it with your consent and undo it, without you typing commands. It is in development and will be part of the paid plans.",
+  "mail.subject": "HOPLA early access: {plan}",
   "m.env.gh": "{cpu}, {rustc}, a fresh GitHub runner for every run, {date}.",
   "plain.title": "In plain words",
   "plain.p1": "A Rust program must be compiled, turned into a working app, before it runs. Like a dish that must be cooked before it is served. For Rust developers this cooking is slow, and it happens dozens of times a day.",
@@ -68,6 +75,13 @@ en: {
   "foot": "Figures on this page are generated from the catalog evidence."
 },
 fr: {
+  "plans.price": "Prix",
+  "cta.free": "Installer la CLI gratuite",
+  "cta.join": "Accès anticipé : {plan}",
+  "cta.buy": "S’abonner : {plan}",
+  "q6": "C’est quoi le serveur MCP ?",
+  "a6": "MCP (Model Context Protocol) est le standard qui permet aux assistants IA comme Claude Code d’utiliser des outils. Votre assistant peut alors auditer votre projet, proposer une recette HOPLA, l’appliquer avec votre accord et l’annuler, sans que vous tapiez de commande. Il est en développement et fera partie des offres payantes.",
+  "mail.subject": "Accès anticipé HOPLA : {plan}",
   "m.env.gh": "{cpu}, {rustc}, un runner GitHub neuf pour chaque exécution, {date}.",
   "plain.title": "En clair",
   "plain.p1": "Un programme Rust doit être compilé, c’est-à-dire transformé en application, avant de tourner. Comme un plat qu’on cuisine avant de le servir. Pour les développeurs Rust, cette cuisson est lente, et elle revient des dizaines de fois par jour.",
@@ -134,6 +148,13 @@ fr: {
   "foot": "Les chiffres de cette page sont générés à partir des preuves du catalogue."
 },
 de: {
+  "plans.price": "Preis",
+  "cta.free": "Kostenlose CLI installieren",
+  "cta.join": "Früher Zugang: {plan}",
+  "cta.buy": "Abonnieren: {plan}",
+  "q6": "Was ist der MCP-Server?",
+  "a6": "MCP (Model Context Protocol) ist der Standard, mit dem KI-Assistenten wie Claude Code Werkzeuge nutzen. Damit kann Ihr Assistent Ihr Projekt prüfen, ein HOPLA-Rezept vorschlagen, es mit Ihrer Zustimmung anwenden und rückgängig machen, ohne dass Sie Befehle eingeben. Er ist in Entwicklung und wird Teil der Bezahlpläne.",
+  "mail.subject": "HOPLA früher Zugang: {plan}",
   "m.env.gh": "{cpu}, {rustc}, ein frischer GitHub-Runner pro Lauf, {date}.",
   "plain.title": "Einfach erklärt",
   "plain.p1": "Ein Rust-Programm muss kompiliert, also in eine lauffähige Anwendung übersetzt werden, bevor es läuft. Wie ein Gericht, das vor dem Servieren gekocht wird. Für Rust-Entwickler ist dieses Kochen langsam, und es passiert dutzende Male am Tag.",
@@ -200,6 +221,13 @@ de: {
   "foot": "Die Zahlen auf dieser Seite werden aus den Katalog-Nachweisen erzeugt."
 },
 es: {
+  "plans.price": "Precio",
+  "cta.free": "Instalar la CLI gratuita",
+  "cta.join": "Acceso anticipado: {plan}",
+  "cta.buy": "Suscribirse: {plan}",
+  "q6": "¿Qué es el servidor MCP?",
+  "a6": "MCP (Model Context Protocol) es el estándar con el que los asistentes de IA como Claude Code usan herramientas. Con él, tu asistente puede auditar tu proyecto, proponer una receta de HOPLA, aplicarla con tu permiso y deshacerla, sin que escribas comandos. Está en desarrollo y formará parte de los planes de pago.",
+  "mail.subject": "Acceso anticipado HOPLA: {plan}",
   "m.env.gh": "{cpu}, {rustc}, un runner de GitHub nuevo en cada ejecución, {date}.",
   "plain.title": "En pocas palabras",
   "plain.p1": "Un programa en Rust debe compilarse, es decir, convertirse en una aplicación, antes de ejecutarse. Como un plato que se cocina antes de servirlo. Para los desarrolladores de Rust esta cocción es lenta y se repite decenas de veces al día.",

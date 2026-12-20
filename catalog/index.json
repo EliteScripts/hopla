@@ -1,5 +1,43 @@
 [
   {
+    "id": "node-ci-setup-node-cache",
+    "title": "Cache npm downloads in GitHub Actions with setup-node",
+    "kind": "compilation",
+    "recipe": {
+      "path": "recipes/node-ci-setup-node-cache.toml",
+      "sha256": "1c3d8d80ed558ad9e6961a53b561d598eb2044a69fe177d2c14198a18b2a1453"
+    },
+    "evidence": [
+      {
+        "path": "evidence/node-ci-setup-node-cache/roundtrip.json",
+        "sha256": "7c08ba11949ef7846988cb28203eb5191a376393ce3c1fb554c193e732e25697"
+      },
+      {
+        "path": "evidence/node-ci-setup-node-cache/sources.json",
+        "sha256": "14e8df06045d6f00ca70b64fbc82061cce35d25e68d912274569445671d42549"
+      }
+    ]
+  },
+  {
+    "id": "python-ci-setup-python-cache",
+    "title": "Cache pip downloads in GitHub Actions with setup-python",
+    "kind": "compilation",
+    "recipe": {
+      "path": "recipes/python-ci-setup-python-cache.toml",
+      "sha256": "8a3b6fd772ed76755c4e81fcaf65510b1c8ebe5d0f058d8a1fc34e9f16f5a464"
+    },
+    "evidence": [
+      {
+        "path": "evidence/python-ci-setup-python-cache/roundtrip.json",
+        "sha256": "5c6db0f78bbfc07d0db609d4862fb04183c8f20939e3b7fb6794793f0b04e077"
+      },
+      {
+        "path": "evidence/python-ci-setup-python-cache/sources.json",
+        "sha256": "a498b90cbf060d7caf9cbc0f17d8e62ef42daf6ccd17f6539dddb8aed25f94b3"
+      }
+    ]
+  },
+  {
     "id": "rust-ci-rust-cache",
     "title": "Cache Cargo dependencies in GitHub Actions with rust-cache",
     "kind": "compilation",
@@ -61,7 +99,7 @@
       },
       {
         "path": "evidence/rust-dev-debuginfo-reduce/sources.json",
-        "sha256": "4736525fb179d237630dcb0ded902ae089b56c14753e5e7e0fb950d805987aa1"
+        "sha256": "a405d3f85f0877dfec14c5a941bec9a70d3a47944be59cb989046f9781f60cc9"
       }
     ]
   },
@@ -75,12 +113,24 @@
     },
     "evidence": [
       {
+        "path": "evidence/rust-sccache-local/bench/axum@axum-v0.8.9-cold.json",
+        "sha256": "d143c86464d12a732bf1ec33bedd46f6d42bde9eedb332f4f56c5ad0a099745d"
+      },
+      {
+        "path": "evidence/rust-sccache-local/bench/ripgrep@16.0.0-cold.json",
+        "sha256": "7695fcd16464524eb301da8ae3cf6fee6c6abe4e95016d76c412511b38134d2e"
+      },
+      {
+        "path": "evidence/rust-sccache-local/bench/typos@v1.53.0-cold.json",
+        "sha256": "8ab6c76f4d95fdb907124edea7e64e170d64dbb0d658bd1e5d3115fe8818473d"
+      },
+      {
         "path": "evidence/rust-sccache-local/roundtrip.json",
-        "sha256": "d7fe13fc9ea583dc7564e13cbf27aa6c16c95eb4940b62c9a8e9fc3c7dbdc23b"
+        "sha256": "6b09baf5d3af86f926a28c476d4963ec06a22788c73f8514d47ea22316857275"
       },
       {
         "path": "evidence/rust-sccache-local/sources.json",
-        "sha256": "bff20dd006b2232c502fa88bdd81a0224e02f1b7ff0ae783f9c5903f7c827700"
+        "sha256": "88098124a9a3a8a26b50c663a2ed8ec2cd3a45ce9f5c250bd6ced1ed3ef8ba22"
       }
     ]
   }

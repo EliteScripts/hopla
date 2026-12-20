@@ -120,13 +120,21 @@ fn apply_then_rollback_is_byte_identical_and_guards_later_edits() {
 
 #[test]
 fn refuses_recipes_below_tested() {
-    // rust-sccache-local is `sourced` (verify skipped without sccache): never applied.
+    // A catalog copy without the roundtrip evidence: the recipe falls to `sourced`, never applied.
     let p = project("sourced");
-    let o = hopla(
-        &p,
-        &["apply", "rust-sccache-local", "--yes", "--allow-unproven"],
-    );
+    let cat = std::env::temp_dir().join(format!("hopla-apply-test-cat-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&cat);
+    copy(&repo().join("catalog"), &cat);
+    fs::remove_file(cat.join("evidence/rust-sccache-local/roundtrip.json")).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_hopla"))
+        .args(["apply", "rust-sccache-local", "--yes", "--allow-unproven"])
+        .current_dir(&p)
+        .env("HOPLA_CATALOG", &cat)
+        .output()
+        .unwrap();
     assert!(!o.status.success());
     assert!(String::from_utf8_lossy(&o.stderr).contains("only tested or verified"));
+    assert!(!p.join(".cargo/config.toml").exists(), "nothing written");
     fs::remove_dir_all(&p).unwrap();
+    fs::remove_dir_all(&cat).unwrap();
 }

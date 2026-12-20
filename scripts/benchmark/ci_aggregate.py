@@ -2,7 +2,7 @@
 """Helpers for .github/workflows/bench-ci.yml (HCS-043). Standard library only.
 
   resolve PROJECT      -> repo=<url> / commit=<sha> lines for $GITHUB_OUTPUT
-  record PROJECT_DIR   -> one run as JSON (reads T0, VARIANT, RUN, CACHE_HIT, PROJECT from env)
+  record PROJECT_DIR   -> one run as JSON (reads T0, VARIANT, RUN, CACHE_HIT, PROJECT, RECIPE from env)
   aggregate RUNS_DIR   -> evidence JSON in bench.py's format
 """
 import datetime, hashlib, importlib.util, json, os, pathlib, platform, statistics, subprocess, sys, time
@@ -28,18 +28,29 @@ def dir_mb(path):
     return round(sum(f.stat().st_size for f in p.rglob("*") if f.is_file() and not f.is_symlink()) / 2**20, 1) if p.is_dir() else None
 
 
+# Per tool: lockfile, measured command, version commands, output dir.
+TOOLS = {
+    "cargo": ("Cargo.lock", "cargo build --locked", {"rustc": ["rustc", "-V"], "cargo": ["cargo", "-V"]}, "target"),
+    "npm": ("package-lock.json", "npm ci --ignore-scripts --no-audit --no-fund",
+            {"node": ["node", "--version"], "npm": ["npm", "--version"]}, "node_modules"),
+}
+
+
 def record(proj):
     t1 = time.time()
-    lock = pathlib.Path(proj, "Cargo.lock")
+    p = ref(os.environ["PROJECT"])
+    tool = p.get("tool", "cargo")
+    lockname, _, versions, out = TOOLS[tool]
+    lock = pathlib.Path(proj, lockname)
     print(json.dumps({
         "variant": os.environ["VARIANT"], "run": int(os.environ["RUN"]),
         "seconds": round(t1 - float(os.environ["T0"]), 3),
         "cache_hit": os.environ.get("CACHE_HIT") or None,
-        "target_mb": dir_mb(pathlib.Path(proj, "target")),
-        "project": os.environ["PROJECT"],
+        "target_mb": dir_mb(pathlib.Path(proj, out)),
+        "project": os.environ["PROJECT"], "recipe": os.environ["RECIPE"], "tool": tool,
         "project_commit": first_line("git", "rev-parse", "HEAD", cwd=proj),
-        "cargo_lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest() if lock.is_file() else None,
-        "rustc": first_line("rustc", "-V"), "cargo": first_line("cargo", "-V"),
+        "lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest() if lock.is_file() else None,
+        "versions": {k: first_line(*c) for k, c in versions.items()},
         "runner": {"os": platform.platform(), "nproc": os.cpu_count(),
                    "image": f"{os.environ.get('ImageOS', '?')} {os.environ.get('ImageVersion', '?')}"},
         "hopla_commit": os.environ.get("GITHUB_SHA"),
@@ -58,11 +69,13 @@ def aggregate(runs_dir):
     first = runs[0]
     # One project, commit and lockfile across every job, or the comparison is meaningless.
     # Same runner image and vCPU count too: a mixed fleet would bias base vs recipe. Rerun if not.
-    for k, f in [("project", None), ("project_commit", None), ("cargo_lock_sha256", None), ("rustc", None),
+    for k, f in [("project", None), ("recipe", None), ("project_commit", None), ("lock_sha256", None),
+                 ("tool versions", lambda r: json.dumps(r["versions"], sort_keys=True)),
                  ("runner image", lambda r: r["runner"]["image"]), ("vCPU count", lambda r: r["runner"]["nproc"])]:
         if len({(f or (lambda r: r[k]))(r) for r in runs}) != 1:
             sys.exit(f"runs disagree on {k}: rerun the workflow")
     date = datetime.date.today().isoformat()
+    lockname, command, _, _ = TOOLS[first["tool"]]
 
     def variant(v, env):
         rs = by[v]
@@ -74,7 +87,7 @@ def aggregate(runs_dir):
                 "median_seconds": round(statistics.median(secs), 3), "peak_rss_mb": None,
                 "target_size_mb": round(statistics.median(tgt), 1) if tgt else None,
                 "environment": {"os": rs[0]["runner"]["os"], "cpu": f"GitHub-hosted runner, {rs[0]['runner']['nproc']} vCPU",
-                                "rustc": first["rustc"], "cargo": first["cargo"]},
+                                **first["versions"]},
                 "date": date, "raw_results": None,
             },
             "env": env, "raw_seconds": secs, "cache_hit": [r["cache_hit"] for r in rs],
@@ -89,10 +102,10 @@ def aggregate(runs_dir):
             "delta_median_s": round(mr - mb, 3), "delta_pct": round(100 * (mr - mb) / mb, 1),
             "ci95_s": [round(lo, 3), round(hi, 3)], "significant": lo > 0 or hi < 0}},
         "fingerprint": {
-            "command": "cargo build --locked", "cold": False, "prepare": None, "warmup": 1,
+            "command": command, "cold": False, "prepare": None, "warmup": 1, "recipe": first["recipe"],
             "interleaved": True,  # HCS-043: base and recipe jobs run concurrently in one workflow run
             "isolated": True, "isolation": "github-hosted",
-            "project_commit": first["project_commit"], "cargo_lock_sha256": first["cargo_lock_sha256"],
+            "project_commit": first["project_commit"], "lockfile": lockname, "lock_sha256": first["lock_sha256"],
             "hopla_commit": first["hopla_commit"], "workflow_run": first["workflow_run"],
             "runner_images": sorted({x["runner"]["image"] for x in runs}),
             "nproc": first["runner"]["nproc"], "governor": None, "loadavg_start": None, "tracked_env": {},

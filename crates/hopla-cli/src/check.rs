@@ -197,7 +197,11 @@ pub fn roundtrip(
     let mut dirs: Vec<PathBuf> = fs::read_dir(fixtures)
         .with_context(|| format!("read {}", fixtures.display()))?
         .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.join("Cargo.toml").is_file())
+        .filter(|p| {
+            crate::recipe::manifests(&r.applies.tool)
+                .iter()
+                .any(|m| p.join(m).is_file())
+        })
         .collect();
     dirs.sort();
     let clean_env = |_: &str| None; // fixtures are evaluated against a clean environment

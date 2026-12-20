@@ -13,4 +13,6 @@ prefixes = [
   "https://nexte.st/",
   "https://github.com/holmgr/cargo-sweep",
   "https://docs.github.com/",
+  "https://github.com/actions/setup-node",
+  "https://github.com/actions/setup-python",
 ]

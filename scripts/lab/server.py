@@ -15,7 +15,10 @@ TOKEN = secrets.token_urlsafe(24)
 HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 REFS = pathlib.Path(os.environ.get("HOPLA_REFS_DIR", pathlib.Path.home() / ".cache/hopla/refs"))
 SUPPORTED = {"cold", "incremental"}                      # scenarios run-isolated.sh can measure today
-IMAGE_TOOLS = {"cargo", "rustc"}          # tools present in the pinned bench image
+# Tools in the bench image: the pinned base plus scripts/benchmark/tools.lock (sha256-checked).
+IMAGE_TOOLS = {"cargo", "rustc"} | {
+    l.split()[0] for l in (ROOT / "scripts/benchmark/tools.lock").read_text().splitlines() if l.strip() and not l.startswith("#")}
+CI_WORKFLOWS = {"cargo": "bench-ci.yml", "npm": "bench-ci-node.yml"}  # HCS-043 workflows per tool
 LICENSES = {"MIT", "Apache-2.0", "Unlicense", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib"}
 STALE_DAYS = 365
 
@@ -57,7 +60,8 @@ def health():
         d, checks = REFS / p["key"], []
         head = sh("git", "-C", str(d), "rev-parse", "HEAD").stdout.strip() if (d / ".git").is_dir() else ""
         checks.append(["pinned commit", head == p["commit"], head[:12] or "not fetched"])
-        checks.append(["Cargo.lock committed", (d / "Cargo.lock").is_file(), ""])
+        lock = p.get("lockfile", "Cargo.lock")
+        checks.append([f"{lock} committed", (d / lock).is_file(), ""])
         checks.append(["permissive license", p["license"] in LICENSES, p["license"]])
         try:
             g = github(p["repo"])
@@ -83,14 +87,17 @@ def bench_items():
     for r in recipes():
         b = r.get("bench") or {}
         missing_tools = sorted(set(r.get("requires", [])) - IMAGE_TOOLS)
-        for p in projects():
+        tool = r.get("applies", {}).get("tool", "cargo")
+        for p in (p for p in projects() if p.get("tool", "cargo") == tool):
             for sc in b.get("scenarios", []):
                 ev = CAT / "evidence" / r["id"] / "bench" / f"{p['key']}-{sc}.json"
                 it = {"recipe": r["id"], "project": p["key"], "scenario": sc}
                 if missing_tools:
                     it.update(state="blocked", why="bench image lacks " + ", ".join(missing_tools))
+                elif sc == "ci" and not ev.is_file() and tool not in CI_WORKFLOWS:
+                    it.update(state="blocked", why=f"no CI bench workflow for {tool} yet")
                 elif sc == "ci" and not ev.is_file():
-                    it.update(state="github", why=f"on GitHub: gh workflow run bench-ci.yml -f project={p['key']}, then scripts/benchmark/ci_import.sh <run-id>")
+                    it.update(state="github", why=f"on GitHub: gh workflow run {CI_WORKFLOWS[tool]} -f project={p['key']}, then scripts/benchmark/ci_import.sh <run-id>")
                 elif sc not in SUPPORTED and sc != "ci":
                     it.update(state="blocked", why=f"scenario '{sc}' not supported by run-isolated.sh yet")
                 elif not ev.is_file():

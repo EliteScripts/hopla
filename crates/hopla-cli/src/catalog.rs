@@ -5,7 +5,7 @@ use crate::recipe::{Recipe, Violation, v};
 use anyhow::{Context, Result};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -21,7 +21,8 @@ pub struct Catalog {
     pub entries: Vec<Entry>,
     /// Files that are not even parseable (HCS-002).
     pub broken: Vec<(PathBuf, Violation)>,
-    pub reference_projects: BTreeSet<String>,
+    /// `name@tag` -> tool (`cargo` when absent).
+    pub reference_projects: BTreeMap<String, String>,
 }
 
 pub fn sha256(bytes: &[u8]) -> String {
@@ -75,7 +76,10 @@ impl Catalog {
             .as_array()
             .into_iter()
             .flatten()
-            .filter_map(|p| Some(format!("{}@{}", p["name"].as_str()?, p["tag"].as_str()?)))
+            .filter_map(|p| {
+                let key = format!("{}@{}", p["name"].as_str()?, p["tag"].as_str()?);
+                Some((key, p["tool"].as_str().unwrap_or("cargo").to_string()))
+            })
             .collect();
 
         let mut entries = Vec::new();

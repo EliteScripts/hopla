@@ -42,6 +42,10 @@ pub struct Cond {
     pub env_unset: Option<String>,
     /// HCS-024: a non-release workflow runs cargo and lacks this action.
     pub workflow_missing: Option<String>,
+    /// HCS-025: a non-release workflow has a step using `uses` without the `key` input.
+    pub workflow_input_missing: Option<WorkflowInput>,
+    /// HCS-020: at least one of these project files exists (relative, no `..`).
+    pub exists_any: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -52,6 +56,40 @@ pub struct Op {
     pub set: toml::Table,
     /// HCS-024: insert this step in GitHub Actions workflows (`file` = `.github/workflows`).
     pub workflow_step: Option<WorkflowStep>,
+    /// HCS-025: add `key: value` under `with:` of steps using `uses`.
+    pub workflow_input: Option<WorkflowInput>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(deny_unknown_fields)]
+pub struct WorkflowInput {
+    /// `owner/repo`: any version of the action.
+    pub uses: String,
+    pub key: String,
+    /// Required in `apply`, absent in `detect`.
+    pub value: Option<String>,
+}
+
+/// HCS-025: input names and values are short plain tokens (no quoting, no YAML syntax).
+fn plain_token(s: &str) -> bool {
+    (1..=40).contains(&s.len())
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
+        && !s.starts_with(['-', '.'])
+}
+
+/// HCS-020: a relative project path without `..`, `.` segments or backslashes.
+fn safe_rel_path(s: &str) -> bool {
+    !s.is_empty()
+        && !s.starts_with('/')
+        && !s.contains('\\')
+        && s.split('/').all(|p| {
+            !p.is_empty()
+                && p != "."
+                && p != ".."
+                && p.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
+        })
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -60,6 +98,26 @@ pub struct WorkflowStep {
     /// `owner/repo@<40-hex commit sha>`: actions are pinned by commit.
     pub uses: String,
     pub comment: Option<String>,
+}
+
+/// HCS-005: project manifests of each supported tool; a fixture or project is in scope if it has one.
+pub fn manifests(tool: &str) -> &'static [&'static str] {
+    match tool {
+        "cargo" => &["Cargo.toml"],
+        "npm" => &["package.json"],
+        "pip" => &["requirements.txt", "pyproject.toml"],
+        _ => &[],
+    }
+}
+
+/// `owner/repo`, plain characters only.
+fn action_name_ok(s: &str) -> bool {
+    let ok = |p: &str| {
+        !p.is_empty()
+            && p.chars()
+                .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+    };
+    matches!(s.split_once('/'), Some((o, r)) if ok(o) && ok(r))
 }
 
 /// HCS-024: `owner/repo@<full commit sha>`.
@@ -218,6 +276,15 @@ impl Recipe {
                 ));
             }
         }
+        if manifests(&self.applies.tool).is_empty() {
+            e.push(v(
+                "HCS-005",
+                format!(
+                    "applies.tool `{}` must be cargo, npm or pip",
+                    self.applies.tool
+                ),
+            ));
+        }
         if self.detect.is_empty() {
             e.push(v("HCS-020", "detect must not be empty"));
         }
@@ -227,6 +294,8 @@ impl Recipe {
                 c.present.is_some(),
                 c.env_unset.is_some(),
                 c.workflow_missing.is_some(),
+                c.workflow_input_missing.is_some(),
+                c.exists_any.is_some(),
             ]
             .iter()
             .filter(|b| **b)
@@ -248,9 +317,27 @@ impl Recipe {
                 )),
                 (Some(_), false) => e.push(v(
                     "HCS-020",
-                    format!("detect[{i}] env_unset/workflow_missing take no `file`"),
+                    format!("detect[{i}] only missing/present take a `file`"),
                 )),
                 _ => {}
+            }
+            if let Some(paths) = &c.exists_any
+                && (paths.is_empty() || !paths.iter().all(|p| safe_rel_path(p)))
+            {
+                e.push(v(
+                    "HCS-020",
+                    format!("detect[{i}] exists_any needs relative paths"),
+                ));
+            }
+            if let Some(w) = &c.workflow_input_missing
+                && (w.value.is_some() || !action_name_ok(&w.uses) || !plain_token(&w.key))
+            {
+                e.push(v(
+                    "HCS-025",
+                    format!(
+                        "detect[{i}] workflow_input_missing needs owner/repo and a key, no value"
+                    ),
+                ));
             }
             for k in [&c.missing, &c.present].into_iter().flatten() {
                 if key_path(k).is_none() {
@@ -262,6 +349,32 @@ impl Recipe {
             e.push(v("HCS-021", "apply must not be empty"));
         }
         for (i, op) in self.apply.iter().enumerate() {
+            if let Some(w) = &op.workflow_input {
+                if op.file != crate::gha::WORKFLOWS
+                    || !op.set.is_empty()
+                    || op.workflow_step.is_some()
+                {
+                    e.push(v(
+                        "HCS-025",
+                        format!(
+                            "apply[{i}] workflow_input needs file = \"{}\", no set, no workflow_step",
+                            crate::gha::WORKFLOWS
+                        ),
+                    ));
+                }
+                if !action_name_ok(&w.uses)
+                    || !plain_token(&w.key)
+                    || !w.value.as_deref().is_some_and(plain_token)
+                {
+                    e.push(v(
+                        "HCS-025",
+                        format!(
+                            "apply[{i}] workflow_input needs owner/repo, key and a plain value"
+                        ),
+                    ));
+                }
+                continue;
+            }
             if let Some(w) = &op.workflow_step {
                 if op.file != crate::gha::WORKFLOWS || !op.set.is_empty() {
                     e.push(v(
@@ -329,6 +442,27 @@ impl Recipe {
             e.push(v(
                 "HCS-024",
                 "workflow_missing and workflow_step must name the same actions",
+            ));
+        }
+        // HCS-025: same for inputs (action and key), or apply could leave detect true.
+        let mut detected: Vec<(&str, &str)> = self
+            .detect
+            .iter()
+            .filter_map(|c| c.workflow_input_missing.as_ref())
+            .map(|w| (w.uses.as_str(), w.key.as_str()))
+            .collect();
+        let mut applied: Vec<(&str, &str)> = self
+            .apply
+            .iter()
+            .filter_map(|o| o.workflow_input.as_ref())
+            .map(|w| (w.uses.as_str(), w.key.as_str()))
+            .collect();
+        detected.sort_unstable();
+        applied.sort_unstable();
+        if detected != applied {
+            e.push(v(
+                "HCS-025",
+                "workflow_input_missing and workflow_input must name the same action and key",
             ));
         }
         if self.verify.run.iter().all(|c| c.trim().is_empty()) {
@@ -462,5 +596,47 @@ mod tests {
         ));
         assert!(!url_allowed("https://github.com/mozilla/sccache-evil", &p));
         assert!(!url_allowed("https://doc.rust-lang.org.evil.com/", &p));
+    }
+
+    #[test]
+    fn workflow_inputs_are_plain_and_matched_hcs025_hcs020_hcs005() {
+        let text = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../catalog/recipes/node-ci-setup-node-cache.toml"
+        ))
+        .unwrap();
+        let off = vec!["https://github.com/actions/setup-node".to_string()];
+        let rules = |r: &Recipe| {
+            r.validate("node-ci-setup-node-cache", &off)
+                .into_iter()
+                .map(|v| v.rule)
+                .collect::<Vec<_>>()
+        };
+        let ok: Recipe = toml::from_str(&text).unwrap();
+        assert_eq!(rules(&ok), Vec::<&str>::new());
+        let input = |r: &mut Recipe| r.apply[0].workflow_input.as_mut().unwrap().clone();
+        for bad in ["npm\n  evil: 1", "'npm'", "{a: 1}", "", "-npm"] {
+            let mut r = ok.clone();
+            let mut w = input(&mut r);
+            w.value = Some(bad.into());
+            r.apply[0].workflow_input = Some(w);
+            assert_eq!(rules(&r), ["HCS-025"], "{bad:?}");
+        }
+        let mut r = ok.clone();
+        let mut w = input(&mut r);
+        w.key = "node-version".into();
+        r.apply[0].workflow_input = Some(w);
+        assert!(
+            rules(&r).contains(&"HCS-025"),
+            "detect and apply keys differ"
+        );
+        for bad in ["../secret", "/etc/passwd", "a/./b", ""] {
+            let mut r = ok.clone();
+            r.detect[0].exists_any = Some(vec![bad.into()]);
+            assert_eq!(rules(&r), ["HCS-020"], "{bad:?}");
+        }
+        let mut r = ok.clone();
+        r.applies.tool = "make".into();
+        assert_eq!(rules(&r), ["HCS-005"]);
     }
 }

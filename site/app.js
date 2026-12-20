@@ -50,7 +50,7 @@
     $("m-facts").replaceChildren(...[
       [t("f.median"), `${num(median(b.base_s))} s → ${num(median(b.recipe_s))} s`],
       [t("f.ci"), t("f.ci.v", { a: num(b.ci95_s[0], 2, true), b: num(b.ci95_s[1], 2, true) })],
-      b.target_mb[0] != null && [t("f.target"), `${num(b.target_mb[0])} → ${num(b.target_mb[1])} MB`],
+      b.target_mb[0] != null && b.scenario !== "ci" && [t("f.target"), `${num(b.target_mb[0])} → ${num(b.target_mb[1])} MB`],
       b.rss_mb[0] != null && [t("f.rss"), `${num(b.rss_mb[0])} → ${num(b.rss_mb[1])} MB`],
     ].filter(Boolean).map(([k, val]) => { const d = el("div"); d.append(el("dt", {}, k), el("dd", {}, val)); return d; }));
     $("m-env").textContent = t(b.isolation === "github-hosted" ? "m.env.gh" : "m.env", {
@@ -79,6 +79,29 @@
     });
   }
 
+  // Plans: payment links when configured, else an early-access email, else nothing (config.js).
+  function plans() {
+    const c = window.HOPLA_CONFIG || {}, box = $("plan-ctas");
+    box.querySelectorAll("[data-dyn]").forEach(n => n.remove());
+    let priced = false;
+    for (const plan of ["solo", "pro", "team"]) {
+      const name = plan[0].toUpperCase() + plan.slice(1), price = (c.prices || {})[plan], url = (c.checkout || {})[plan];
+      const cell = document.querySelector(`#plan-row [data-plan="${plan}"]`);
+      cell.textContent = price || ""; priced ||= !!price;
+      let href = null, label;
+      if (url && /^https:\/\//.test(url)) { href = url; label = t("cta.buy", { plan: name }); }
+      else if (c.contact_email) {
+        href = `mailto:${encodeURIComponent(c.contact_email).replace("%40", "@")}?subject=${encodeURIComponent(t("mail.subject", { plan: name }))}`;
+        label = t("cta.join", { plan: name });
+      }
+      if (href) {
+        const a = el("a", { class: "btn", href, "data-dyn": "", rel: "noopener" }, label);
+        box.insertBefore(a, box.querySelector('[data-i18n="cta.free"]'));
+      }
+    }
+    $("plan-row").hidden = !priced;
+  }
+
   function render(l) {
     lang = LANGS.includes(l) ? l : "en";
     document.documentElement.lang = lang;
@@ -86,6 +109,7 @@
     document.querySelectorAll("[data-i18n]").forEach(n => { n.textContent = t(n.dataset.i18n); });
     document.title = "HOPLA — " + t("hero.title");
     measure();
+    plans();
     // Day-to-day table: the target/ figure comes from evidence, never from the text.
     const sz = data.recipes.flatMap(r => r.bench).filter(b => b.target_mb[1] < b.target_mb[0])
       .map(b => ({ pct: (b.target_mb[1] - b.target_mb[0]) / b.target_mb[0] * 100, project: b.project })).sort((x, y) => x.pct - y.pct)[0];

@@ -41,7 +41,7 @@ fn digest(path: &Path) -> Result<Option<String>> {
 fn touched(root: &Path, e: &Entry) -> Result<Vec<String>> {
     let mut out = Vec::new();
     for op in &e.recipe.apply {
-        if op.workflow_step.is_some() {
+        if op.workflow_step.is_some() || op.workflow_input.is_some() {
             if let Ok(rd) = fs::read_dir(root.join(gha::WORKFLOWS)) {
                 for f in rd.flatten() {
                     let n = f.file_name().to_string_lossy().into_owned();
@@ -136,10 +136,15 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
     let root = root
         .canonicalize()
         .with_context(|| format!("path not found: {}", root.display()))?;
-    if !root.join("Cargo.toml").is_file() {
-        bail!("{} is not a Cargo project (no Cargo.toml)", root.display());
-    }
     let e = cat.get(id)?;
+    let m = crate::recipe::manifests(&e.recipe.applies.tool);
+    if !m.iter().any(|f| root.join(f).is_file()) {
+        bail!(
+            "{} has no {}: not a project for `{id}`",
+            root.display(),
+            m.join(" or ")
+        );
+    }
     status_ok(cat.assess(e, today).status, o.allow_unproven)?;
     let bp = backup_path(&root, id);
     if bp.exists() {

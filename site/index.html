@@ -112,9 +112,13 @@
       <tr><th scope="row" data-i18n="p6">History, detailed reports, more projects</th><td></td><td></td><td>✓</td><td>✓</td></tr>
       <tr><th scope="row" data-i18n="p7">Private team catalog, CI time report</th><td></td><td></td><td></td><td>✓</td></tr>
     </tbody>
+    <tfoot id="plan-row" hidden><tr><th scope="row" data-i18n="plans.price">Price</th><td>0</td><td data-plan="solo"></td><td data-plan="pro"></td><td data-plan="team"></td></tr></tfoot>
   </table>
   </div>
   <p class="fine" data-i18n="plans.note">Early access. Prices are not set yet.</p>
+  <p class="ctas" id="plan-ctas">
+    <a class="btn ghost" href="#start" data-i18n="cta.free">Install the free CLI</a>
+  </p>
   <ul class="keep">
     <li data-i18n="k1">Your code stays on your machine.</li>
     <li data-i18n="k2">Your AI account stays yours. HOPLA never resells AI usage.</li>
@@ -128,6 +132,7 @@
   <details><summary data-i18n="q2">Which projects are supported?</summary><p data-i18n="a2">Rust projects built with Cargo, on Linux. Other languages come once Rust recipes are proven.</p></details>
   <details><summary data-i18n="q3">Why trust the numbers?</summary><p data-i18n="a3">Each measurement records the machine, toolchain and project commit, runs offline in a container, and counts only if its 95% interval excludes zero. Anyone can rerun it.</p></details>
   <details><summary data-i18n="q4">Do I need an AI subscription?</summary><p data-i18n="a4">No. The CLI works on its own. If you use an AI assistant, it runs on your own account.</p></details>
+  <details><summary data-i18n="q6">What is the MCP server?</summary><p data-i18n="a6">MCP (Model Context Protocol) is the standard way for AI assistants such as Claude Code to use tools. With it, your assistant can audit your project, propose a HOPLA recipe, apply it with your consent and undo it, without you typing commands. It is in development and will be part of the paid plans.</p></details>
   <details><summary data-i18n="q5">How much does it cost?</summary><p data-i18n="a5">The CLI and the local audit are free. Paid plans are not priced yet.</p></details>
 </section>
 
@@ -143,6 +148,7 @@ hopla audit .</code></pre>
 </main>
 
 <footer class="wrap fine"><span data-i18n="foot">Figures on this page are generated from the catalog evidence.</span></footer>
+<script src="config.js"></script>
 <script src="data.js"></script>
 <script src="i18n.js"></script>
 <script src="app.js"></script>

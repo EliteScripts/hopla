@@ -2,7 +2,7 @@
 
 use crate::recipe::{Recipe, Violation, v};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
@@ -147,7 +147,7 @@ fn json_files(dir: &Path) -> Vec<std::path::PathBuf> {
 pub fn bench_problems(
     r: &Recipe,
     b: &serde_json::Value,
-    reference_projects: &BTreeSet<String>,
+    reference_projects: &BTreeMap<String, String>,
 ) -> Vec<String> {
     let mut p = Vec::new();
     let Some(spec) = &r.bench else {
@@ -175,8 +175,13 @@ pub fn bench_problems(
         p.push("HCS-041: not run in an isolated container".into());
     }
     let project = var("recipe")["benchmark"]["project"].as_str().unwrap_or("");
-    if !reference_projects.contains(project) {
-        p.push(format!("`{project}` is not a reference project"));
+    match reference_projects.get(project) {
+        None => p.push(format!("`{project}` is not a reference project")),
+        Some(tool) if *tool != r.applies.tool => p.push(format!(
+            "`{project}` is a {tool} project, the recipe targets {}",
+            r.applies.tool
+        )),
+        Some(_) => {}
     }
     let c = &b["comparison"]["recipe_vs_base"];
     if c["significant"] != true || c["delta_median_s"].as_f64().unwrap_or(0.0) >= 0.0 {
@@ -196,7 +201,7 @@ pub fn assess(
     recipe_sha: &str,
     static_errors: Vec<Violation>,
     evidence_dir: &Path,
-    reference_projects: &BTreeSet<String>,
+    reference_projects: &BTreeMap<String, String>,
     today: &str,
 ) -> Assessment {
     if !static_errors.is_empty() {

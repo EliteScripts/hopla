@@ -14,6 +14,7 @@ AI systems and humans MAY propose. Only deterministic gates and recorded evidenc
 - **HCS-002** `schema` MUST be `2`. Unknown fields MUST be rejected.
 - **HCS-003** Free text is limited to `title` (1–72 chars). A recipe MUST NOT contain descriptions, prose or savings figures.
 - **HCS-004** `kind` MUST be one of `compilation`, `development`, `ai`. The three kinds are measured separately.
+- **HCS-005** `applies.tool` MUST be `cargo`, `npm` or `pip`. A project or fixture is in scope only if it has the tool's manifest: `Cargo.toml`; `package.json`; `requirements.txt` or `pyproject.toml`.
 
 ```toml
 schema = 2
@@ -54,14 +55,17 @@ quote = "full debug info, default for dev"
 - **HCS-020** `detect` MUST be non-empty. Each condition MUST have exactly one predicate:
   - `missing = "<key.path>"` or `present = "<key.path>"`, with a `file`;
   - or `env_unset = "<VAR>"`;
-  - or `workflow_missing = "<owner/repo>"`: a non-release GitHub Actions workflow has a `steps:` list that runs `cargo`, has a checkout step and lacks that action.
-- **HCS-021** `apply` MUST be declarative: `set` with scalar values on a `file`, or `workflow_step` (HCS-024). Recipes MUST NOT run arbitrary shell to modify a project.
-- **HCS-022** `file` MUST be `Cargo.toml` or `.cargo/config.toml`, or `.github/workflows` for `workflow_step`. Key paths are dot-separated, segments `[A-Za-z0-9_-]+`.
+  - or `workflow_missing = "<owner/repo>"`: a non-release GitHub Actions workflow has a `steps:` list that runs `cargo`, has a checkout step and lacks that action;
+  - or `workflow_input_missing = { uses = "<owner/repo>", key = "<input>" }`: a step eligible under HCS-025 exists;
+  - or `exists_any = ["<relative path>", …]`: at least one is a regular file of the project (no `..`, no symlink followed).
+- **HCS-021** `apply` MUST be declarative: `set` with scalar values on a `file`, `workflow_step` (HCS-024) or `workflow_input` (HCS-025). Recipes MUST NOT run arbitrary shell to modify a project.
+- **HCS-022** `file` MUST be `Cargo.toml` or `.cargo/config.toml`, or `.github/workflows` for `workflow_step` and `workflow_input`. Key paths are dot-separated, segments `[A-Za-z0-9_-]+`.
 - **HCS-023** Rollback is owned by the engine (a byte backup), never by the recipe. On every fixture of `catalog/fixtures/` where `detect` holds, all of the following MUST be true:
   - `apply` makes `detect` false;
   - a second `apply` changes nothing (idempotence);
   - rollback restores every file byte-for-byte, with no leftover file.
 - **HCS-024** `workflow_step = { uses = "<owner/repo>@<40-hex commit sha>", comment = "<tag>" }` inserts one `- uses:` line in every eligible `steps:` list of `.github/workflows/*.yml|yaml`, right after the later of the last checkout step and the last toolchain step. Actions MUST be pinned by full commit SHA. Release workflows (tag, release or manual triggers only) are never edited. Every other byte of the file is kept.
+- **HCS-025** `workflow_input = { uses = "<owner/repo>", key = "<input>", value = "<token>" }` adds `key: value` under `with:` of every step that uses the action (any version) and follows a checkout step in its `steps:` list; `with:` is created if absent. Key and value are plain tokens (`[A-Za-z0-9._-]`, 1–40 chars). A step is never edited if its `with:` is not a block mapping, or already has an input named `key`, `key-*` or `*-key` (an explicit choice is kept). Release workflows and workflows triggered by `pull_request_target` (cache poisoning) are never edited. Detect and apply MUST name the same action and key. Every other byte of the file is kept.
 
 ## 4. Verification
 

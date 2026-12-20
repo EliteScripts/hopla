@@ -1,0 +1,82 @@
+name: bench-ci-node
+# HCS-043: measure scenario `ci` of node-ci-setup-node-cache on fresh GitHub-hosted runners.
+# base = setup-node without cache. recipe = setup-node `cache: npm`, cache filled by `warmup`.
+# Timed span: setup-node (cache restore for recipe) + `npm ci --ignore-scripts`. Manual trigger only.
+# Install scripts never run: third-party code stays inert.
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Reference project (name@tag from catalog/benchmarks/reference-projects.json)
+        type: choice
+        options: ["axios@v1.22.0"]
+        default: "axios@v1.22.0"
+permissions:
+  contents: read
+env:
+  NODE: "24"
+  PROJECT: ${{ inputs.project }}
+  RECIPE: node-ci-setup-node-cache
+  NPM_CONFIG_AUDIT: "false"
+  NPM_CONFIG_FUND: "false"
+jobs:
+  warmup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { path: hopla, persist-credentials: false }
+      - id: ref
+        run: python3 -I hopla/scripts/benchmark/ci_aggregate.py resolve "$PROJECT" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { repository: "${{ steps.ref.outputs.repo }}", ref: "${{ steps.ref.outputs.commit }}", path: proj, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE }}", cache: npm, cache-dependency-path: proj/package-lock.json }
+      - run: npm ci --ignore-scripts
+        working-directory: proj
+
+  measure:
+    needs: warmup
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base, recipe]
+        run: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { path: hopla, persist-credentials: false }
+      - id: ref
+        run: python3 -I hopla/scripts/benchmark/ci_aggregate.py resolve "$PROJECT" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { repository: "${{ steps.ref.outputs.repo }}", ref: "${{ steps.ref.outputs.commit }}", path: proj, persist-credentials: false }
+      - name: Start timer
+        run: echo "T0=$(date +%s.%N)" >> "$GITHUB_ENV"
+      - if: matrix.variant == 'base'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE }}", package-manager-cache: false }
+      - id: cache
+        if: matrix.variant == 'recipe'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE }}", cache: npm, cache-dependency-path: proj/package-lock.json }
+      - run: npm ci --ignore-scripts
+        working-directory: proj
+      - name: Record
+        env:
+          VARIANT: ${{ matrix.variant }}
+          RUN: ${{ matrix.run }}
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        run: python3 -I hopla/scripts/benchmark/ci_aggregate.py record proj > run.json && cat run.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "run-${{ matrix.variant }}-${{ matrix.run }}", path: run.json }
+
+  aggregate:
+    needs: measure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { path: hopla, persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: "run-*", path: runs }
+      - run: python3 -I hopla/scripts/benchmark/ci_aggregate.py aggregate runs > evidence.json && cat evidence.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: evidence, path: evidence.json }

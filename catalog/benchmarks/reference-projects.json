@@ -42,6 +42,17 @@
         "file": "axum/src/routing/mod.rs",
         "anchor": "Nesting at the root is no longer supported. Use merge instead."
       }
+    },
+    {
+      "id": "node-medium",
+      "name": "axios",
+      "repo": "https://github.com/axios/axios",
+      "tag": "v1.22.0",
+      "commit": "c3ce6ee3de8fe82bed2141f14846e2722021865a",
+      "license": "MIT",
+      "tool": "npm",
+      "lockfile": "package-lock.json",
+      "profile": "npm library, package-lock.json"
     }
   ]
 }

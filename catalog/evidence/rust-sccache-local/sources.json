@@ -1,6 +1,6 @@
 {
   "recipe_sha256": "f8a254a34ac76a417fe781322cd66472a9d05591b5ea80ba81d3f9d8d879be20",
-  "checked": "2026-12-19",
+  "checked": "2026-12-20",
   "results": [
     {
       "url": "https://github.com/mozilla/sccache",

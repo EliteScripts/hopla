@@ -9,8 +9,8 @@ EV = ROOT / "catalog/evidence"
 OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "site/media/hopla-fr.mp4"
 
 
-def ev(recipe, name):
-    d = json.loads((EV / recipe / "bench" / name).read_text())
+def ev(recipe, name, path=None):
+    d = json.loads((path or EV / recipe / "bench" / name).read_text())
     c = d["comparison"]["recipe_vs_base"]
     return {"base": d["variants"]["base"]["benchmark"]["median_seconds"],
             "recipe": d["variants"]["recipe"]["benchmark"]["median_seconds"],
@@ -24,6 +24,8 @@ def fr(x, n=1):
 sc = {p: ev("rust-sccache-local", f"{p}-cold.json") for p in ["ripgrep@16.0.0", "typos@v1.53.0", "axum@axum-v0.8.9"]}
 ci = ev("rust-ci-rust-cache", "typos@v1.53.0-ci.json")
 node = ev("node-ci-setup-node-cache", "axios@v1.22.0-ci.json")
+scci = ev("rust-ci-sccache", "typos@v1.53.0-ci.json")
+chef = ev(None, None, ROOT / "catalog/benchmarks/studies/rust-docker-cargo-chef_ripgrep@16.0.0-ci.json")
 dbg = {p: ev("rust-dev-debuginfo-reduce", f"{p}-incremental.json") for p in ["ripgrep@16.0.0", "typos@v1.53.0", "axum@axum-v0.8.9"]}
 status = json.loads(subprocess.run([os.environ.get("HOPLA_BIN", "hopla"), "catalog", "status", "--json"], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
 n_recipes = len(status["recipes"]) if isinstance(status, dict) else len(status)
@@ -71,9 +73,14 @@ SLIDES = [
 <p class=note>Le temps de compilation est divisé par deux environ, sur trois projets connus.</p>"""),
 (10, f"""<h2>Gain mesuré : intégration continue GitHub</h2>
 <p class=sub>Projet typos · vraies machines GitHub · {ci['runs']} jobs par variante, en parallèle</p>
-<div class=legend><i class="sw base"></i>sans cache <i class="sw rec"></i>avec rust-cache</div>
-{bars([('typos (CI)', ci)])}
-<p class=note>Environ {round(ci['base']-ci['recipe'])} secondes économisées à chaque exécution, sur chaque commit.</p>"""),
+<div class=legend><i class="sw base"></i>sans cache <i class="sw rec"></i>avec la recette</div>
+{bars([('rust-cache', ci), ('sccache', scci)])}
+<p class=note>Deux recettes au choix (jamais les deux) : environ {round(min(ci['base']-ci['recipe'], scci['base']-scci['recipe']))} secondes économisées à chaque exécution.</p>"""),
+(9, f"""<h2>Gain mesuré : image Docker en CI</h2>
+<p class=sub>Projet ripgrep · une ligne de code modifiée · image reconstruite · {chef['runs']} jobs par variante</p>
+<div class=legend><i class="sw base"></i>Dockerfile classique <i class="sw rec"></i>avec cargo-chef</div>
+{bars([('ripgrep', chef)])}
+<p class=note>Les dépendances restent en cache. Étude mesurée, recette automatique à venir.</p>"""),
 (11, """<h2>Les preuves : quatre marches</h2><ol class=ladder>
 <li><b>Source officielle</b><span>citation exacte, revérifiée automatiquement sur la page</span></li>
 <li><b>Testée</b><span>appliquée, vérifiée et annulée sur des projets témoins</span></li>
@@ -88,6 +95,7 @@ SLIDES = [
 (11, f"""<h2>Ce qu'on ne cache pas</h2><ul class=big>
 <li>Réduire les infos de débogage : gain modeste ({fr(dbg['ripgrep@16.0.0']['pct'])} % sur ripgrep, {fr(dbg['axum@axum-v0.8.9']['pct'])} % non significatif sur axum).</li>
 <li>Cache npm en CI sur axios : {fr(node['pct'])}\u00a0% en médiane, mais {'significatif' if node['sig'] else 'non significatif'} : {'' if node['sig'] else 'la recette reste non prouvée. '}Cache pip : pas encore mesuré.</li>
+<li>Couper la compilation incrémentale en CI : aucun gain prouvé, donc pas de recette.</li>
 <li>Aucune recette n'a encore le statut « vérifiée » : les relectures indépendantes arrivent.</li>
 <li>Rust d'abord. D'autres langages ensuite, avec la même exigence.</li></ul>"""),
 (8, f"""<div class=hero><div class=logo>HOPLA</div><h1>Moins d'attente. Moins de minutes payées.<br>Des preuves à chaque ligne.</h1>

@@ -714,4 +714,44 @@ mod tests {
         r.applies.tool = "make".into();
         assert_eq!(rules(&r), ["HCS-005"]);
     }
+
+    #[test]
+    fn workflow_env_and_exclusions_are_checked_hcs026_hcs027() {
+        let text = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../catalog/recipes/rust-ci-sccache.toml"
+        ))
+        .unwrap();
+        let off = vec![
+            "https://github.com/mozilla-actions/sccache-action".to_string(),
+            "https://github.com/mozilla/sccache".to_string(),
+        ];
+        let rules = |r: &Recipe| {
+            r.validate("rust-ci-sccache", &off)
+                .into_iter()
+                .map(|v| v.rule)
+                .collect::<Vec<_>>()
+        };
+        let ok: Recipe = toml::from_str(&text).unwrap();
+        assert_eq!(rules(&ok), Vec::<&str>::new());
+        for (k, val) in [
+            ("rustc_wrapper", "sccache"),
+            ("RUSTC_WRAPPER", "a b"),
+            ("RUSTC_WRAPPER", "\"x\""),
+        ] {
+            let mut r = ok.clone();
+            r.apply[2].workflow_env = Some(WorkflowEnv {
+                key: k.into(),
+                value: val.into(),
+            });
+            assert!(rules(&r).contains(&"HCS-026"), "{k}={val}");
+        }
+        let mut r = ok.clone();
+        r.detect
+            .retain(|c| c.workflow_env_missing.as_deref() != Some("RUSTC_WRAPPER"));
+        assert_eq!(rules(&r), ["HCS-026"], "detect and apply variables differ");
+        let mut r = ok.clone();
+        r.detect[1].workflow_without = Some("rust-cache".into());
+        assert_eq!(rules(&r), ["HCS-027"]);
+    }
 }

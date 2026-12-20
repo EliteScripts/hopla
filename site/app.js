@@ -99,6 +99,11 @@
         box.insertBefore(a, box.querySelector('[data-i18n="cta.free"]'));
       }
     }
+    // Free audit first: the offer that comes before any subscription.
+    if (c.contact_email) {
+      const href = `mailto:${encodeURIComponent(c.contact_email).replace("%40", "@")}?subject=${encodeURIComponent(t("mail.audit"))}`;
+      box.insertBefore(el("a", { class: "btn", href, "data-dyn": "", rel: "noopener" }, t("cta.audit")), box.firstChild);
+    }
     $("plan-row").hidden = !priced;
   }
 

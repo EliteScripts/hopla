@@ -74,6 +74,10 @@
     },
     "evidence": [
       {
+        "path": "evidence/rust-ci-sccache/bench/typos@v1.53.0-ci.json",
+        "sha256": "ab1a2462ffdfd9d12a6307af878ee07647a2049b7a2843382fa3b4711a380756"
+      },
+      {
         "path": "evidence/rust-ci-sccache/roundtrip.json",
         "sha256": "8e42497e51865d5b0541b35e0cecb150df77f53831edf46b12280805e90c5feb"
       },

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Récupère les projets de référence au commit exact, hors du dépôt HOPLA.
-# Aucune compilation ici : compiler du code tiers exécute ses build.rs et
-# proc-macros, à faire dans un environnement isolé (voir benchmark-methodology.md).
+# Clone reference projects at their exact commit, outside the HOPLA repo.
+# No build here: third-party build.rs and proc-macros run code, so builds
+# happen only in scripts/benchmark/run-isolated.sh.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 dest=${HOPLA_REFS_DIR:-$HOME/.cache/hopla/refs}
@@ -14,7 +14,7 @@ while read -r name repo tag commit; do
   fi
   got=$(git -C "$dir" rev-parse HEAD)
   if [ "$got" != "$commit" ]; then
-    echo "ÉCHEC $name@$tag : commit $got, attendu $commit" >&2
+    echo "FAIL $name@$tag: commit $got, expected $commit" >&2
     exit 1
   fi
   echo "ok $name@$tag $commit -> $dir"

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="1200" height="660" font-family="Inter, 'Segoe UI', 'DejaVu Sans', Arial, sans-serif" role="img" aria-labelledby="t d">
-  <title id="t">HOPLA : une optimisation vérifiée une fois, réutilisée par tous</title>
-  <desc id="d">Sans HOPLA, chaque développeur refait les mêmes recherches et recompilations. HOPLA vérifie et mesure les optimisations une fois dans un catalogue. L'abonné les applique sur son projet et obtient un gain mesuré.</desc>
+  <title id="t">HOPLA: an optimization proven once, reused by everyone</title>
+  <desc id="d">Without HOPLA every developer repeats the same research and rebuilds. HOPLA proves each optimization once. Subscribers apply it and get a measured gain.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker>
   </defs>
@@ -8,19 +8,19 @@
 
   <!-- Titre -->
   <text x="60" y="70" font-size="44" font-weight="800" fill="#0f172a">HOPLA</text>
-  <text x="60" y="112" font-size="24" fill="#334155">Une optimisation vérifiée une fois, réutilisée par tous.</text>
+  <text x="60" y="112" font-size="24" fill="#334155">Discovered once. Proven once. Reused by everyone.</text>
 
   <!-- Colonne 1 : le problème -->
   <rect x="40" y="140" width="340" height="330" rx="18" fill="#fff" stroke="#fecaca" stroke-width="2"/>
-  <text x="64" y="180" font-size="15" font-weight="700" fill="#b91c1c" letter-spacing="1.5">AUJOURD'HUI</text>
-  <text x="64" y="216" font-size="22" font-weight="700" fill="#0f172a">Chacun refait</text>
-  <text x="64" y="244" font-size="22" font-weight="700" fill="#0f172a">le même travail</text>
+  <text x="64" y="180" font-size="15" font-weight="700" fill="#b91c1c" letter-spacing="1.5">TODAY</text>
+  <text x="64" y="216" font-size="22" font-weight="700" fill="#0f172a">Everyone redoes</text>
+  <text x="64" y="244" font-size="22" font-weight="700" fill="#0f172a">the same work</text>
   <g font-size="16" fill="#334155">
-    <text x="64" y="292">↻  mêmes dépendances recompilées</text>
-    <text x="64" y="328">↻  minutes de CI qui s'accumulent</text>
-    <text x="64" y="364">↻  mêmes recherches, mêmes erreurs</text>
-    <text x="64" y="400">↻  tokens IA dépensés pour</text>
-    <text x="94" y="424">des réponses déjà connues</text>
+    <text x="64" y="292">↻  same dependencies rebuilt</text>
+    <text x="64" y="328">↻  CI minutes piling up</text>
+    <text x="64" y="364">↻  same searches, same mistakes</text>
+    <text x="64" y="400">↻  AI tokens spent on</text>
+    <text x="94" y="424">answers already known</text>
   </g>
 
   <line x1="386" y1="305" x2="424" y2="305" stroke="#94a3b8" stroke-width="3" marker-end="url(#a)"/>
@@ -28,34 +28,34 @@
   <!-- Colonne 2 : HOPLA -->
   <rect x="430" y="140" width="340" height="330" rx="18" fill="#fff" stroke="#bfdbfe" stroke-width="2"/>
   <text x="454" y="180" font-size="15" font-weight="700" fill="#1d4ed8" letter-spacing="1.5">HOPLA</text>
-  <text x="454" y="216" font-size="22" font-weight="700" fill="#0f172a">Découvert une fois,</text>
-  <text x="454" y="244" font-size="22" font-weight="700" fill="#0f172a">prouvé une fois</text>
+  <text x="454" y="216" font-size="22" font-weight="700" fill="#0f172a">Discovered once,</text>
+  <text x="454" y="244" font-size="22" font-weight="700" fill="#0f172a">proven once</text>
   <g font-size="16" fill="#334155">
-    <text x="454" y="292">1  sources officielles suivies</text>
-    <text x="454" y="328">2  testé en environnement isolé</text>
-    <text x="454" y="364">3  mesuré avant / après</text>
-    <text x="454" y="400">4  rangé au catalogue,</text>
-    <text x="480" y="424">avec retour arrière</text>
+    <text x="454" y="292">1  official sources only</text>
+    <text x="454" y="328">2  tested in isolation</text>
+    <text x="454" y="364">3  measured A/B, 95% CI</text>
+    <text x="454" y="400">4  reviewed by 2+ AI vendors,</text>
+    <text x="480" y="424">byte-exact rollback</text>
   </g>
 
   <line x1="776" y1="305" x2="814" y2="305" stroke="#94a3b8" stroke-width="3" marker-end="url(#a)"/>
 
   <!-- Colonne 3 : l'abonné -->
   <rect x="820" y="140" width="340" height="330" rx="18" fill="#fff" stroke="#bbf7d0" stroke-width="2"/>
-  <text x="844" y="180" font-size="15" font-weight="700" fill="#15803d" letter-spacing="1.5">VOTRE PROJET</text>
-  <text x="844" y="216" font-size="22" font-weight="700" fill="#0f172a">Appliqué chez vous,</text>
-  <text x="844" y="244" font-size="22" font-weight="700" fill="#0f172a">gain mesuré, prouvé</text>
+  <text x="844" y="180" font-size="15" font-weight="700" fill="#15803d" letter-spacing="1.5">YOUR PROJECT</text>
+  <text x="844" y="216" font-size="22" font-weight="700" fill="#0f172a">Applied in one step,</text>
+  <text x="844" y="244" font-size="22" font-weight="700" fill="#0f172a">gain measured for you</text>
   <g font-size="16" fill="#334155">
-    <text x="844" y="292">✓  audit local, code jamais envoyé</text>
-    <text x="844" y="328">✓  la bonne recette, pas un pavé</text>
-    <text x="844" y="364">✓  via Claude Code : Skills, MCP</text>
-    <text x="844" y="400">✓  rapport d'économies chiffré</text>
-    <text x="874" y="424">sur votre machine et votre CI</text>
+    <text x="844" y="292">✓  local audit, code never sent</text>
+    <text x="844" y="328">✓  the right recipe, not a wall of text</text>
+    <text x="844" y="364">✓  inside Claude Code: Skills, MCP</text>
+    <text x="844" y="400">✓  savings report in numbers</text>
+    <text x="874" y="424">on your machine and your CI</text>
   </g>
 
   <!-- Bandeau abonnement -->
   <rect x="40" y="500" width="1120" height="120" rx="18" fill="#0f172a"/>
-  <text x="64" y="542" font-size="15" font-weight="700" fill="#86efac" letter-spacing="1.5">POURQUOI S'ABONNER</text>
-  <text x="64" y="580" font-size="21" fill="#f8fafc">Vous ne payez pas des tokens : vous payez des <tspan font-weight="700" fill="#86efac">économies mesurées</tspan>.</text>
-  <text x="64" y="604" font-size="15" fill="#cbd5e1">Catalogue vérifié et tenu à jour · gains prouvés sur votre projet · votre propre compte IA, jamais partagé</text>
+  <text x="64" y="542" font-size="15" font-weight="700" fill="#86efac" letter-spacing="1.5">WHY SUBSCRIBE</text>
+  <text x="64" y="580" font-size="21" fill="#f8fafc">You don't pay for tokens. You pay for <tspan font-weight="700" fill="#86efac">measured speed</tspan>.</text>
+  <text x="64" y="604" font-size="15" fill="#cbd5e1">Verified, always-current catalog · gains proven on your project · your own AI account, never shared</text>
 </svg>

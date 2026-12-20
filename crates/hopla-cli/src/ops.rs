@@ -1,0 +1,212 @@
+//! Declarative detect/apply on TOML files, with an engine-owned byte backup (HCS-021..023).
+//! Uses toml_edit so untouched formatting and comments are preserved.
+
+use crate::recipe::{Cond, Op, Recipe, key_path};
+use anyhow::{Context, Result, bail};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+use toml_edit::{DocumentMut, Item, Table};
+
+fn load(path: &Path) -> Result<DocumentMut> {
+    if !path.exists() {
+        return Ok(DocumentMut::new());
+    }
+    let s = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
+    s.parse::<DocumentMut>()
+        .with_context(|| format!("parse {}", path.display()))
+}
+
+fn has_key(doc: &DocumentMut, key: &str) -> bool {
+    let Some(parts) = key_path(key) else {
+        return false;
+    };
+    let mut item: &Item = doc.as_item();
+    for p in parts {
+        match item.as_table_like().and_then(|t| t.get(p)) {
+            Some(next) => item = next,
+            None => return false,
+        }
+    }
+    !item.is_none()
+}
+
+/// Env conditions are evaluated against `env` (the caller decides: real env, or a clean one for fixtures).
+pub fn detect(root: &Path, conds: &[Cond], env: &dyn Fn(&str) -> Option<String>) -> Result<bool> {
+    for c in conds {
+        let ok = if let Some(var) = &c.env_unset {
+            env(var).is_none_or(|v| v.is_empty())
+        } else if let Some(action) = &c.workflow_missing {
+            workflows(root)?
+                .iter()
+                .any(|(name, text)| crate::gha::missing(name, text, action))
+        } else {
+            let file = c.file.as_deref().context("condition without file")?;
+            let doc = load(&root.join(file))?;
+            match (&c.missing, &c.present) {
+                (Some(k), None) => !has_key(&doc, k),
+                (None, Some(k)) => has_key(&doc, k),
+                _ => bail!("invalid condition"),
+            }
+        };
+        if !ok {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+fn to_edit(v: &toml::Value) -> Result<Item> {
+    Ok(match v {
+        toml::Value::String(s) => toml_edit::value(s.as_str()),
+        toml::Value::Integer(i) => toml_edit::value(*i),
+        toml::Value::Float(f) => toml_edit::value(*f),
+        toml::Value::Boolean(b) => toml_edit::value(*b),
+        _ => bail!("HCS-021: only scalar values"),
+    })
+}
+
+fn set_key(doc: &mut DocumentMut, key: &str, val: Item) -> Result<()> {
+    let parts = key_path(key).with_context(|| format!("HCS-022: invalid key `{key}`"))?;
+    let (last, parents) = parts.split_last().context("empty key")?;
+    let mut table: &mut Table = doc.as_table_mut();
+    let depth = parents.len();
+    for (i, p) in parents.iter().enumerate() {
+        let entry = table.entry(p).or_insert_with(|| {
+            let mut t = Table::new();
+            // Intermediate tables stay implicit: `[profile.dev]` rather than `[profile]` + `[profile.dev]`.
+            t.set_implicit(i + 1 < depth);
+            Item::Table(t)
+        });
+        table = entry
+            .as_table_mut()
+            .with_context(|| format!("`{p}` in `{key}` is not a table"))?;
+    }
+    table.insert(last, val);
+    Ok(())
+}
+
+/// `(file name, text)` of every `.github/workflows/*.yml|yaml`, sorted by name.
+fn workflows(root: &Path) -> Result<Vec<(String, String)>> {
+    let dir = root.join(crate::gha::WORKFLOWS);
+    let mut out = Vec::new();
+    if let Ok(entries) = fs::read_dir(&dir) {
+        for e in entries {
+            let path = e?.path();
+            let name = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or_default()
+                .to_string();
+            if path.is_file() && (name.ends_with(".yml") || name.ends_with(".yaml")) {
+                out.push((
+                    name,
+                    fs::read_to_string(&path)
+                        .with_context(|| format!("read {}", path.display()))?,
+                ));
+            }
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+/// `None` only if the file does not exist; a read error is an error, never "absent".
+fn snapshot(path: &Path) -> Result<Option<Vec<u8>>> {
+    match fs::read(path) {
+        Ok(b) => Ok(Some(b)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e).with_context(|| format!("backup {}", path.display())),
+    }
+}
+
+/// Original bytes of every touched file; `None` = the file did not exist.
+pub type Backup = BTreeMap<String, Option<Vec<u8>>>;
+
+pub fn apply(root: &Path, ops: &[Op], backup: &mut Backup) -> Result<()> {
+    for op in ops {
+        if let Some(w) = &op.workflow_step {
+            for (name, text) in workflows(root)? {
+                if let Some(new) = crate::gha::insert(&name, &text, &w.uses, w.comment.as_deref()) {
+                    let rel = format!("{}/{name}", crate::gha::WORKFLOWS);
+                    let path = root.join(&rel);
+                    if let std::collections::btree_map::Entry::Vacant(e) = backup.entry(rel) {
+                        e.insert(snapshot(&path)?);
+                    }
+                    fs::write(&path, new)?;
+                }
+            }
+            continue;
+        }
+        let path = root.join(&op.file);
+        if let std::collections::btree_map::Entry::Vacant(e) = backup.entry(op.file.clone()) {
+            e.insert(snapshot(&path)?);
+        }
+        let mut doc = load(&path)?;
+        for (k, v) in &op.set {
+            set_key(&mut doc, k, to_edit(v)?)?;
+        }
+        if let Some(dir) = path.parent() {
+            fs::create_dir_all(dir)?;
+        }
+        fs::write(&path, doc.to_string())?;
+    }
+    Ok(())
+}
+
+/// Restores every file byte-for-byte; removes files (and the `.cargo` dir) the apply created.
+pub fn rollback(root: &Path, backup: &Backup) -> Result<()> {
+    for (file, orig) in backup {
+        let path = root.join(file);
+        match orig {
+            Some(bytes) => fs::write(&path, bytes)?,
+            None => {
+                let _ = fs::remove_file(&path);
+                if let Some(dir) = path.parent().filter(|d| *d != root) {
+                    let _ = fs::remove_dir(dir); // only succeeds if empty
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn apply_recipe(root: &Path, r: &Recipe) -> Result<Backup> {
+    let mut b = Backup::new();
+    if let Err(e) = apply(root, &r.apply, &mut b) {
+        // Never leave a half-applied recipe behind.
+        rollback(root, &b).context("rollback after failed apply")?;
+        return Err(e);
+    }
+    Ok(b)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn set_preserves_formatting_and_uses_implicit_parent() {
+        let mut d: DocumentMut = "# keep me\n[package]\nname = \"x\"  # comment\n"
+            .parse()
+            .unwrap();
+        set_key(
+            &mut d,
+            "profile.dev.debug",
+            toml_edit::value("line-tables-only"),
+        )
+        .unwrap();
+        let s = d.to_string();
+        assert!(
+            s.starts_with("# keep me\n[package]\nname = \"x\"  # comment\n"),
+            "{s}"
+        );
+        assert!(
+            s.contains("[profile.dev]\ndebug = \"line-tables-only\""),
+            "{s}"
+        );
+        assert!(!s.contains("[profile]\n"), "{s}");
+        assert!(has_key(&d, "profile.dev.debug"));
+        assert!(!has_key(&d, "profile.release"));
+    }
+}

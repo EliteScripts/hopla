@@ -1,151 +1,202 @@
-//! Chargement, validation, indexation et recherche dans le catalogue local.
+//! Catalog loading, integrity index (HCS-061) and search.
 
-use crate::recipe::{Recipe, Status};
-use anyhow::{Context, Result, bail};
-use serde::{Deserialize, Serialize};
+use crate::evidence::{self, Assessment};
+use crate::recipe::{Recipe, Violation, v};
+use anyhow::{Context, Result};
+use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Fichier rejeté et ses erreurs.
-pub type Invalid = (PathBuf, Vec<String>);
-
-pub struct Loaded {
+pub struct Entry {
     pub path: PathBuf,
     pub sha256: String,
     pub recipe: Recipe,
+    pub violations: Vec<Violation>,
 }
 
-/// Entrée compacte de l'index : ce que la recherche et le MCP renvoient
-/// avant de charger une recette complète (économie de contexte).
-#[derive(Debug, Serialize, Deserialize, PartialEq)]
-pub struct IndexEntry {
-    pub id: String,
-    pub title: String,
-    pub category: crate::recipe::Category,
-    pub language: String,
-    pub tags: Vec<String>,
-    pub status: Status,
-    pub confidence: crate::recipe::Confidence,
-    pub path: String,
-    pub sha256: String,
+pub struct Catalog {
+    pub root: PathBuf,
+    pub entries: Vec<Entry>,
+    /// Files that are not even parseable (HCS-002).
+    pub broken: Vec<(PathBuf, Violation)>,
+    pub reference_projects: BTreeSet<String>,
 }
 
-fn recipe_files(dir: &Path) -> Result<Vec<PathBuf>> {
-    let mut files: Vec<PathBuf> = fs::read_dir(dir)
-        .with_context(|| format!("lecture de {}", dir.display()))?
+pub fn sha256(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+fn files(dir: &Path, ext: &str) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = fs::read_dir(dir)
+        .into_iter()
+        .flatten()
         .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .filter(|p| p.extension().is_some_and(|x| x == ext))
         .collect();
-    files.sort();
-    Ok(files)
+    v.sort();
+    v
 }
 
-/// Charge toutes les recettes ; renvoie aussi les erreurs par fichier.
-pub fn load(dir: &Path) -> Result<(Vec<Loaded>, Vec<Invalid>)> {
-    let mut ok = Vec::new();
-    let mut bad = Vec::new();
-    let mut ids = BTreeSet::new();
-    for path in recipe_files(dir)? {
-        let bytes = fs::read(&path)?;
-        let sha256 = format!("{:x}", Sha256::digest(&bytes));
-        let recipe: Recipe = match serde_json::from_slice(&bytes) {
-            Ok(r) => r,
-            Err(err) => {
-                bad.push((path, vec![format!("JSON non conforme : {err}")]));
-                continue;
-            }
-        };
-        let stem = path
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or_default();
-        let mut errors = recipe.validate(stem);
-        if !ids.insert(recipe.id.clone()) {
-            errors.push(format!("id dupliqué : {}", recipe.id));
-        }
-        if errors.is_empty() {
-            ok.push(Loaded {
-                path,
-                sha256,
-                recipe,
-            });
+fn walk_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    let mut entries: Vec<PathBuf> = fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .collect();
+    entries.sort();
+    for p in entries {
+        if p.is_dir() {
+            walk_files(&p, out);
         } else {
-            bad.push((path, errors));
+            out.push(p);
         }
     }
-    Ok((ok, bad))
 }
 
-pub fn build_index(loaded: &[Loaded], root: &Path) -> Vec<IndexEntry> {
-    loaded
-        .iter()
-        .map(|l| IndexEntry {
-            id: l.recipe.id.clone(),
-            title: l.recipe.title.clone(),
-            category: l.recipe.category,
-            language: l.recipe.language.clone(),
-            tags: l.recipe.tags.clone(),
-            status: l.recipe.status,
-            confidence: l.recipe.confidence,
-            path: l
-                .path
-                .strip_prefix(root)
-                .unwrap_or(&l.path)
-                .to_string_lossy()
-                .replace('\\', "/"),
-            sha256: l.sha256.clone(),
-        })
-        .collect()
-}
+impl Catalog {
+    pub fn load(root: &Path) -> Result<Self> {
+        let official: toml::Table = fs::read_to_string(root.join("official-sources.toml"))
+            .context("catalog/official-sources.toml")?
+            .parse()?;
+        let official: Vec<String> = official
+            .get("prefixes")
+            .and_then(|p| p.as_array())
+            .context("official-sources.toml: `prefixes` array")?
+            .iter()
+            .filter_map(|x| x.as_str().map(String::from))
+            .collect();
+        let refs: serde_json::Value = serde_json::from_slice(
+            &fs::read(root.join("benchmarks/reference-projects.json"))
+                .context("reference-projects.json")?,
+        )?;
+        let reference_projects = refs["projects"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|p| Some(format!("{}@{}", p["name"].as_str()?, p["tag"].as_str()?)))
+            .collect();
 
-pub fn index_json(entries: &[IndexEntry]) -> Result<String> {
-    Ok(serde_json::to_string_pretty(entries)? + "\n")
-}
-
-/// Score simple par mots : suffisant tant que le catalogue reste petit.
-/// Une recherche plein texte (tantivy, SQLite FTS5) ne se justifiera qu'au-delà.
-pub fn search<'a>(
-    loaded: &'a [Loaded],
-    query: &str,
-    language: Option<&str>,
-    include_all: bool,
-) -> Vec<(u32, &'a Recipe)> {
-    let terms: Vec<String> = query.split_whitespace().map(|t| t.to_lowercase()).collect();
-    let mut hits: Vec<(u32, &Recipe)> = loaded
-        .iter()
-        .map(|l| &l.recipe)
-        .filter(|r| language.is_none_or(|lang| r.language.eq_ignore_ascii_case(lang)))
-        .filter(|r| include_all || !matches!(r.status, Status::Deprecated | Status::Rejected))
-        .filter_map(|r| {
-            if terms.is_empty() {
-                return Some((0, r));
-            }
-            let strong = format!("{} {} {}", r.id, r.title, r.tags.join(" ")).to_lowercase();
-            let weak = format!("{} {} {}", r.description, r.problem, r.solution).to_lowercase();
-            let score: u32 = terms
-                .iter()
-                .map(|t| {
-                    if strong.contains(t.as_str()) {
-                        3
-                    } else if weak.contains(t.as_str()) {
-                        1
-                    } else {
-                        0
+        let mut entries = Vec::new();
+        let mut broken = Vec::new();
+        let mut ids = BTreeSet::new();
+        for path in files(&root.join("recipes"), "toml") {
+            let bytes = fs::read(&path)?;
+            let text = String::from_utf8_lossy(&bytes);
+            match toml::from_str::<Recipe>(&text) {
+                Err(e) => broken.push((path, v("HCS-002", e.to_string()))),
+                Ok(recipe) => {
+                    let stem = path
+                        .file_stem()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or_default()
+                        .to_string();
+                    let mut violations = recipe.validate(&stem, &official);
+                    if !ids.insert(recipe.id.clone()) {
+                        violations.push(v("HCS-001", format!("duplicate id {}", recipe.id)));
                     }
-                })
-                .sum();
-            (score > 0).then_some((score, r))
+                    entries.push(Entry {
+                        sha256: sha256(&bytes),
+                        path,
+                        recipe,
+                        violations,
+                    });
+                }
+            }
+        }
+        Ok(Catalog {
+            root: root.to_path_buf(),
+            entries,
+            broken,
+            reference_projects,
         })
-        .collect();
-    hits.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.id.cmp(&b.1.id)));
-    hits
-}
+    }
 
-pub fn get<'a>(loaded: &'a [Loaded], id: &str) -> Result<&'a Recipe> {
-    match loaded.iter().find(|l| l.recipe.id == id) {
-        Some(l) => Ok(&l.recipe),
-        None => bail!("recette inconnue : {id}"),
+    pub fn evidence_dir(&self, id: &str) -> PathBuf {
+        self.root.join("evidence").join(id)
+    }
+
+    pub fn assess(&self, e: &Entry, today: &str) -> Assessment {
+        evidence::assess(
+            &e.recipe,
+            &e.sha256,
+            e.violations.clone(),
+            &self.evidence_dir(&e.recipe.id),
+            &self.reference_projects,
+            today,
+        )
+    }
+
+    pub fn get(&self, id: &str) -> Result<&Entry> {
+        self.entries
+            .iter()
+            .find(|e| e.recipe.id == id)
+            .with_context(|| format!("unknown recipe: {id}"))
+    }
+
+    /// HCS-061: sha256 of every recipe and evidence file. Status is not stored (it depends on today's date).
+    pub fn index_json(&self) -> Result<String> {
+        #[derive(Serialize)]
+        struct File {
+            path: String,
+            sha256: String,
+        }
+        #[derive(Serialize)]
+        struct Item<'a> {
+            id: &'a str,
+            title: &'a str,
+            kind: crate::recipe::Kind,
+            recipe: File,
+            evidence: Vec<File>,
+        }
+        let rel = |p: &Path| {
+            p.strip_prefix(&self.root)
+                .unwrap_or(p)
+                .to_string_lossy()
+                .replace('\\', "/")
+        };
+        let mut items = Vec::new();
+        for e in &self.entries {
+            let mut ev = Vec::new();
+            walk_files(&self.evidence_dir(&e.recipe.id), &mut ev);
+            let evidence = ev
+                .iter()
+                .map(|p| {
+                    Ok(File {
+                        path: rel(p),
+                        sha256: sha256(&fs::read(p)?),
+                    })
+                })
+                .collect::<Result<_>>()?;
+            items.push(Item {
+                id: &e.recipe.id,
+                title: &e.recipe.title,
+                kind: e.recipe.kind,
+                recipe: File {
+                    path: rel(&e.path),
+                    sha256: e.sha256.clone(),
+                },
+                evidence,
+            });
+        }
+        Ok(serde_json::to_string_pretty(&items)? + "\n")
+    }
+
+    /// Word search over id, title and kind; strong enough for hundreds of recipes.
+    pub fn search(&self, query: &str) -> Vec<&Entry> {
+        let terms: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
+        let mut hits: Vec<(usize, &Entry)> = self
+            .entries
+            .iter()
+            .filter_map(|e| {
+                let hay = format!("{} {} {:?}", e.recipe.id, e.recipe.title, e.recipe.kind)
+                    .to_lowercase();
+                let score = terms.iter().filter(|t| hay.contains(t.as_str())).count();
+                (terms.is_empty() || score > 0).then_some((score, e))
+            })
+            .collect();
+        hits.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.recipe.id.cmp(&b.1.recipe.id)));
+        hits.into_iter().map(|(_, e)| e).collect()
     }
 }

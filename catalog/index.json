@@ -1,36 +1,83 @@
 [
   {
+    "id": "rust-ci-rust-cache",
+    "title": "Cache Cargo dependencies in GitHub Actions with rust-cache",
+    "kind": "compilation",
+    "recipe": {
+      "path": "recipes/rust-ci-rust-cache.toml",
+      "sha256": "24bb6d2fd37de72a372167bb30bca30d8320289b407ea48bd88b330be11c039d"
+    },
+    "evidence": [
+      {
+        "path": "evidence/rust-ci-rust-cache/roundtrip.json",
+        "sha256": "650009d528c5babfb18c787b13550a8edd0c3822d4b3ff1b334338cf6975c41d"
+      },
+      {
+        "path": "evidence/rust-ci-rust-cache/sources.json",
+        "sha256": "aafc8021ba58e3a932291afb0f898b5f9c13eb28d1dd7e8272c83e32c06008be"
+      }
+    ]
+  },
+  {
     "id": "rust-dev-debuginfo-reduce",
-    "title": "Réduire les infos de débogage du profil dev",
-    "category": "compilation",
-    "language": "rust",
-    "tags": [
-      "profile",
-      "debuginfo",
-      "dev",
-      "target-size",
-      "link-time"
-    ],
-    "status": "proposed",
-    "confidence": "high",
-    "path": "recipes/rust-dev-debuginfo-reduce.json",
-    "sha256": "246932b69c8a6a774be3f4f26874d6ab7d2c54dd41a629dc0eeae55baaf32648"
+    "title": "Reduce dev-profile debuginfo to line tables",
+    "kind": "compilation",
+    "recipe": {
+      "path": "recipes/rust-dev-debuginfo-reduce.toml",
+      "sha256": "cd84ee521906d34faa2b271a834e8e80a04a486aebead6f437652e53b3e6adc5"
+    },
+    "evidence": [
+      {
+        "path": "evidence/rust-dev-debuginfo-reduce/bench/axum@axum-v0.8.9-cold.json",
+        "sha256": "65995712bc657140da732899aaf6e9886458bc3366d8ce060fd5f5813cb825d3"
+      },
+      {
+        "path": "evidence/rust-dev-debuginfo-reduce/bench/axum@axum-v0.8.9-incremental.json",
+        "sha256": "5c81b118e037ce6b7964569c65c14792ca611403bddd7e197ea5db4f31ad2778"
+      },
+      {
+        "path": "evidence/rust-dev-debuginfo-reduce/bench/ripgrep@16.0.0-cold.json",
+        "sha256": "e44f695c1ed2196ed84c8de1a8e4ae2fe3daa39c177b8d07efd6eb96b83dfe40"
+      },
+      {
+        "path": "evidence/rust-dev-debuginfo-reduce/bench/ripgrep@16.0.0-incremental.json",
+        "sha256": "8e79a24f9db9e07cb6063535d11d6b054e65300e8c92b854c9e391e99c5c9f8c"
+      },
+      {
+        "path": "evidence/rust-dev-debuginfo-reduce/bench/typos@v1.53.0-cold.json",
+        "sha256": "c734306ce2c834055eac511dc5777ec5807e6f92e9fb183898d4732766abf3e8"
+      },
+      {
+        "path": "evidence/rust-dev-debuginfo-reduce/bench/typos@v1.53.0-incremental.json",
+        "sha256": "9b8037c7ef508d7d756b67eb3e8d3da43529eaeb5446f3fe2eb37dacfd90fe54"
+      },
+      {
+        "path": "evidence/rust-dev-debuginfo-reduce/roundtrip.json",
+        "sha256": "a2f31198d4b12c84f611d03b362057390a276e0e2d7c4bbcb44c25759b361d91"
+      },
+      {
+        "path": "evidence/rust-dev-debuginfo-reduce/sources.json",
+        "sha256": "4736525fb179d237630dcb0ded902ae089b56c14753e5e7e0fb950d805987aa1"
+      }
+    ]
   },
   {
     "id": "rust-sccache-local",
-    "title": "Cache de compilation local avec sccache",
-    "category": "compilation",
-    "language": "rust",
-    "tags": [
-      "cache",
-      "sccache",
-      "rustc-wrapper",
-      "dependencies",
-      "clean-build"
-    ],
-    "status": "proposed",
-    "confidence": "medium",
-    "path": "recipes/rust-sccache-local.json",
-    "sha256": "716250cc588125f0b280e78ac8efca418a3ae5cad1c49fc0fffdacdbc0bae442"
+    "title": "Cache rustc outputs across builds with sccache",
+    "kind": "compilation",
+    "recipe": {
+      "path": "recipes/rust-sccache-local.toml",
+      "sha256": "f8a254a34ac76a417fe781322cd66472a9d05591b5ea80ba81d3f9d8d879be20"
+    },
+    "evidence": [
+      {
+        "path": "evidence/rust-sccache-local/roundtrip.json",
+        "sha256": "d7fe13fc9ea583dc7564e13cbf27aa6c16c95eb4940b62c9a8e9fc3c7dbdc23b"
+      },
+      {
+        "path": "evidence/rust-sccache-local/sources.json",
+        "sha256": "bff20dd006b2232c502fa88bdd81a0224e02f1b7ff0ae783f9c5903f7c827700"
+      }
+    ]
   }
 ]

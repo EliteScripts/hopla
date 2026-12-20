@@ -1,24 +1,10 @@
 ---
 name: hopla-optimize
-description: Cherche dans le catalogue HOPLA la recette adaptée à un constat d'audit ou à un problème de compilation Rust, puis l'applique avec accord, retour arrière et vérification. À utiliser après /hopla-audit ou quand l'utilisateur demande d'accélérer ses builds.
+description: Find and apply the HOPLA catalog recipe for a Cargo build finding, with consent, engine-owned rollback and verification. Use after /hopla-audit or when asked to speed up Rust builds.
 ---
-
-# HOPLA — optimiser
-
-Le catalogue d'abord, l'analyse coûteuse ensuite.
-
-## Étapes
-1. Chercher, sans charger tout le catalogue :
-   `hopla catalog search "<mots>" --language rust` (ou via le MCP `hopla_search` s'il est connecté).
-   Sans `hopla` : lire `catalog/index.json`, puis seulement la recette retenue.
-2. `hopla catalog get <id>`. Vérifier : `compiler_version`, `operating_system`, `dependencies`, `status`.
-   - `verified` : appliquer selon la recette.
-   - `proposed` ou `testing` : le dire à l'utilisateur ; l'appliquer comme expérience, avec mesure avant/après.
-   - `deprecated` ou `rejected` : ne pas appliquer.
-3. Avant toute modification : montrer les changements et la procédure de retour arrière (`rollback_instructions`), puis attendre l'accord.
-   Une commande `risk: destructive` exige toujours un accord explicite, même si un accord général a été donné.
-4. Appliquer, puis lancer les `validation_tests` (au minimum `cargo build` et `cargo test`).
-5. Proposer `/hopla-benchmark` pour chiffrer le gain. Sans mesure, parler d'un gain **attendu**, jamais obtenu.
-
-## Aucune recette ne correspond
-Le dire. Diagnostiquer normalement ; si une solution est trouvée et vérifiée, proposer `/hopla-contribute`.
+1. `hopla catalog search <words>`, then `hopla catalog status`. Load one recipe only: `hopla catalog get <id>`.
+2. `verified`: apply as specified. `tested` or lower: tell the user it is unproven, and apply only as an experiment.
+3. Show the exact TOML change before writing. Wait for consent.
+4. Apply exactly the recipe `apply` ops (Cargo.toml / .cargo/config.toml only). Keep a copy of the original files for rollback.
+5. Run the recipe `verify` commands. On failure, restore the originals.
+6. Offer `/hopla-benchmark`. Without evidence, say "expected", never "achieved".

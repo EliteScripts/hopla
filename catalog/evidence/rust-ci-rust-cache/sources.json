@@ -1,0 +1,18 @@
+{
+  "recipe_sha256": "24bb6d2fd37de72a372167bb30bca30d8320289b407ea48bd88b330be11c039d",
+  "checked": "2026-12-20",
+  "results": [
+    {
+      "url": "https://github.com/Swatinem/rust-cache",
+      "found": true
+    },
+    {
+      "url": "https://github.com/Swatinem/rust-cache",
+      "found": true
+    },
+    {
+      "url": "https://github.com/Swatinem/rust-cache",
+      "found": true
+    }
+  ]
+}

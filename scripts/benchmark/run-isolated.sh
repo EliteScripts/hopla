@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# HCS-041 benchmark: throwaway container, no host secrets, network only for `cargo fetch`, none while measuring.
+# Usage: run-isolated.sh <recipe-id> <project@tag> <scenario> [runs]
+set -euo pipefail
+recipe=$1 project=$2 scenario=$3
+runs=${4:-$([ "$scenario" = incremental ] && echo 10 || echo 5)}  # incremental runs are short: more runs, less noise
+root=$(cd "$(dirname "$0")/../.." && pwd)
+image=$(cat "$root/scripts/benchmark/image.lock")
+src="${HOPLA_REFS_DIR:-$HOME/.cache/hopla/refs}/$project"
+iso="$HOME/.cache/hopla/iso"
+out="$root/catalog/evidence/$recipe/bench"
+[ -d "$src/.git" ] || { echo "missing $src: run fetch-refs.sh" >&2; exit 1; }
+# cold: empty target before each run. incremental: warm build, then a real one-literal edit before each run,
+# on a writable copy of the read-only source.
+case $scenario in
+  cold) mode=(--cold) ;;
+  incremental)
+    prep=$(python3 -I -c 'import json,shlex,sys; n,t=sys.argv[2].split("@",1); e=next(p["edit"] for p in json.load(open(sys.argv[1]))["projects"] if p["name"]==n and p["tag"]==t); print(shlex.join(["python3","-I","/hopla/edit.py",e["file"],e["anchor"]]))' \
+      "$root/catalog/benchmarks/reference-projects.json" "$project")
+    mode=(--warmup 1 --prepare "$prep" --copy-to "/bench-target/src/$project") ;;
+  *) echo "scenario $scenario not supported yet" >&2; exit 1 ;;
+esac
+env=$(python3 -I -c 'import sys,tomllib; e=tomllib.load(open(sys.argv[1],"rb"))["bench"]["env"]; print(",".join(f"{k}={v}" for k,v in sorted(e.items())))' "$root/catalog/recipes/$recipe.toml")
+mkdir -p "$iso/cargo" "$iso/target" "$out"
+common=(--rm --init --label hopla-bench=1 --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges
+  -e CARGO_HOME=/cargo -e HOME=/tmp -v "$iso/cargo:/cargo" -v "$src:/src:ro" -w /src)
+
+docker run "${common[@]}" "$image" cargo fetch --locked
+docker run "${common[@]}" --network none \
+  -e HOPLA_ISOLATED=1 -e HOPLA_PROJECT_COMMIT="$(git -C "$src" rev-parse HEAD)" -e HOPLA_COMMIT="$(git -C "$root" rev-parse HEAD)$(git -C "$root" diff --quiet HEAD -- scripts/benchmark && [ -z "$(git -C "$root" ls-files -o --exclude-standard scripts/benchmark)" ] || echo -dirty)" \
+  -v "$iso/target:/bench-target" -v "$root/scripts/benchmark:/hopla:ro" -v "$out:/out" \
+  "$image" python3 -I /hopla/bench.py --scenario "$scenario" --project "$project" --cwd /src --runs "$runs" "${mode[@]}" \
+    --variant base --variant "recipe=$env" --target-root /bench-target \
+    --out "/out/$project-$scenario.json" --record-as "catalog/evidence/$recipe/bench/$project-$scenario.json" \
+    -- cargo build --offline --locked

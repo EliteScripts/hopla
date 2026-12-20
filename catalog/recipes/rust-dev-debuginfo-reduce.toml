@@ -1,0 +1,28 @@
+schema = 2
+id = "rust-dev-debuginfo-reduce"
+title = "Reduce dev-profile debuginfo to line tables"
+kind = "compilation"
+applies = { tool = "cargo", rustc = ">=1.71", os = ["linux", "macos", "windows"] }
+
+[[detect]]
+file = "Cargo.toml"
+missing = "profile.dev.debug"
+
+[[apply]]
+file = "Cargo.toml"
+set = { "profile.dev.debug" = "line-tables-only" }
+
+[verify]
+run = ["cargo build --offline", "cargo test --offline"]
+
+[bench]
+env = { CARGO_PROFILE_DEV_DEBUG = "line-tables-only" }
+scenarios = ["cold", "incremental"]
+
+[[source]]
+url = "https://doc.rust-lang.org/cargo/reference/profiles.html"
+quote = "\"line-tables-only\": line tables only"
+
+[[source]]
+url = "https://doc.rust-lang.org/cargo/reference/profiles.html"
+quote = "full debug info, default for dev"

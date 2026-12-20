@@ -1,52 +1,39 @@
 # HOPLA
 
-**Une solution technique découverte et vérifiée une fois, réutilisée par tous.**
+**Discovered once. Proven once. Reused by everyone.**
 
-![HOPLA : problème, catalogue vérifié, gain mesuré chez l'abonné](docs/hopla-overview.svg)
+![HOPLA overview](docs/hopla-overview.svg)
 
-HOPLA réduit les coûts répétitifs du développement : recompilations inutiles, minutes de CI, espace disque, recherches et appels IA redondants.
-Le produit, c'est un **catalogue de recettes d'optimisation vérifiées et mesurées**, plus un moteur local qui les détecte, les applique et prouve le gain.
+HOPLA is a catalog of build optimizations for Rust where every entry is **code** (detect → apply → rollback), backed by an **official source quote**, **tested on fixtures**, **benchmarked A/B in isolation**, and **reviewed by independent AI vendors**. Status is computed from evidence, never declared. See [`SPEC.md`](SPEC.md).
 
-> HOPLA ne vend pas de tokens IA et ne mutualise aucun identifiant. Chaque utilisateur garde sa propre authentification auprès de son fournisseur de modèle.
+You keep your own AI account. HOPLA sells verified knowledge and measured savings, not tokens.
 
-## État (V0, décembre 2026)
-| Composant | État |
-|---|---|
-| CLI `hopla` : `audit`, `catalog validate/index/search/get/urls` | fonctionne, testé (7 tests) |
-| Schéma de recette v1 (`schemas/recipe.schema.json`) | défini, aligné sur le code par test |
-| Catalogue | 2 recettes `proposed`, aucune `verified` à ce jour |
-| Script de benchmark (`scripts/benchmark/bench.py`) | fonctionne |
-| Skills Claude Code (`.claude/skills/hopla-*`) | rédigés, non éprouvés sur projets réels |
-| Serveur MCP, comptes, abonnements | non commencés (voir `docs/roadmap.md`) |
-
-## Démarrage
+## Install
+Static Linux binary from a release (check the SHA-256 first):
 ```sh
-cargo build --release
-./target/release/hopla audit /chemin/projet-rust        # lecture seule
-./target/release/hopla catalog search "cache docker"
-./target/release/hopla catalog get rust-sccache-local
-cargo test
+sha256sum -c hopla-vX.Y.Z-x86_64-unknown-linux-musl.tar.gz.sha256
+tar xzf hopla-vX.Y.Z-x86_64-unknown-linux-musl.tar.gz
 ```
-Le target-dir suit la configuration Cargo (`CARGO_TARGET_DIR`, `build.target-dir`).
+Or from source: `cargo install --locked --path crates/hopla-cli`.
 
-## Organisation
-```
-crates/hopla-cli/     moteur local (audit, catalogue) — Rust
-catalog/recipes/      recettes JSON (une par fichier, id = nom de fichier)
-catalog/index.json    index compact + sha256 de chaque recette (généré)
-catalog/benchmarks/   mesures brutes, par recette
-catalog/sources/      sources surveillées
-schemas/              schéma JSON des recettes
-scripts/benchmark/    mesure avant/après
-.claude/skills/       /hopla-audit, -optimize, -benchmark, -cache, -contribute
-docs/                 architecture, modèle économique, méthode de benchmark, roadmap
+## Use
+```sh
+hopla audit /path/to/project          # read-only
+hopla catalog status                  # computed status + blockers
+hopla catalog search cache
 ```
 
-## Les trois économies, mesurées séparément
-1. **Compilation** : caches, linkers, profils, pipelines CI et Docker.
-2. **Développement** : diagnostics et scripts réutilisables.
-3. **IA** : recherche dans le catalogue avant toute analyse coûteuse.
+## Catalog status
+```sh
+hopla catalog validate && hopla catalog check-sources && hopla catalog check-apply --build
+```
 
-Une économie non mesurée est marquée `unknown` ou `estimated` (méthode obligatoire), jamais présentée comme acquise.
+## Site
+`scripts/site/serve.sh` builds the page from catalog evidence and serves it on http://127.0.0.1:8090/.
 
-Voir `docs/catalog-pipeline.md` (alimentation du catalogue, schémas), `docs/architecture.md`, `docs/business-model.md`, `docs/benchmark-methodology.md`, `docs/roadmap.md`.
+## Lab (maintainer)
+`python3 -I scripts/lab/server.py` → http://127.0.0.1:8091/ (or `... server.py go` in a terminal, no browser): done / to do, reference project health, **Go benchmarks** runs every pending isolated benchmark.
+`python3 -I scripts/catalog/codex-draft.py <official-url>`: Codex drafts recipes from one official page; only drafts passing validate, check-sources and check-apply land in `catalog/drafts/`.
+
+## Layout
+[`docs/architecture.md`](docs/architecture.md) · [`SPEC.md`](SPEC.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md)

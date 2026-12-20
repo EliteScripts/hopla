@@ -1,7 +1,5 @@
-//! Audit local et en lecture seule d'un projet Cargo.
-//! Aucun fichier n'est modifié, aucune donnée ne quitte la machine.
-//! Seuls les fichiers de configuration de build sont lus : Cargo.toml,
-//! .cargo/config(.toml), Dockerfile*, .github/workflows/*.
+//! Local, read-only audit of a Cargo project. Nothing is modified, nothing leaves the machine.
+//! Only build configuration is read: Cargo.toml, .cargo/config(.toml), Dockerfile*, .github/workflows/*.
 
 use anyhow::{Context, Result, bail};
 use serde::Serialize;
@@ -24,7 +22,7 @@ pub struct Finding {
     pub severity: Severity,
     pub title: String,
     pub evidence: String,
-    /// Recette du catalogue (ou du backlog) à consulter.
+    /// Catalog (or backlog) recipe to look at.
     pub recipe: Option<&'static str>,
 }
 
@@ -33,7 +31,7 @@ pub struct Report {
     pub project: String,
     pub rustc: Option<String>,
     pub workspace_members: usize,
-    /// Mesure réelle (octets), pas une estimation.
+    /// Measured bytes, not an estimate.
     pub target_size_bytes: Option<u64>,
     pub findings: Vec<Finding>,
 }
@@ -50,9 +48,8 @@ fn get<'a>(v: &'a toml::Value, keys: &[&str]) -> Option<&'a toml::Value> {
     keys.iter().try_fold(v, |acc, k| acc.get(k))
 }
 
-/// Configs Cargo par ordre de priorité : dossier du projet puis ses parents,
-/// puis $CARGO_HOME/config.toml. Chaque entrée garde le dossier qui contient
-/// `.cargo/`, base des chemins relatifs.
+/// Cargo configs by priority: project dir and its parents, then $CARGO_HOME/config.toml.
+/// Each entry keeps the dir containing `.cargo/` (base for relative paths).
 fn cargo_configs(root: &Path) -> Vec<(PathBuf, toml::Value)> {
     let mut out = Vec::new();
     let read = |dir: &Path| {
@@ -71,7 +68,7 @@ fn cargo_configs(root: &Path) -> Vec<(PathBuf, toml::Value)> {
         .map(PathBuf::from)
         .or_else(|| env::var_os("HOME").map(|h| PathBuf::from(h).join(".cargo")));
     if let Some(h) = home {
-        // Évite de lire deux fois ~/.cargo si le projet est sous $HOME.
+        // Do not read ~/.cargo twice when the project is under $HOME.
         if !out.iter().any(|(d, _)| d.join(".cargo") == h) {
             if let Some(v) = read(&h) {
                 out.push((h.parent().map(Path::to_path_buf).unwrap_or_default(), v));
@@ -93,7 +90,7 @@ fn in_path(bin: &str) -> bool {
     env::var_os("PATH").is_some_and(|p| env::split_paths(&p).any(|d| d.join(bin).is_file()))
 }
 
-/// Taille d'un répertoire sans suivre les liens symboliques.
+/// Directory size, symlinks not followed.
 fn dir_size(path: &Path) -> u64 {
     let Ok(entries) = fs::read_dir(path) else {
         return 0;
@@ -125,7 +122,7 @@ fn rel(root: &Path, p: &Path) -> String {
 }
 
 fn human(bytes: u64) -> String {
-    const U: [&str; 4] = ["o", "Kio", "Mio", "Gio"];
+    const U: [&str; 4] = ["B", "KiB", "MiB", "GiB"];
     let mut v = bytes as f64;
     let mut i = 0;
     while v >= 1024.0 && i < U.len() - 1 {
@@ -135,13 +132,13 @@ fn human(bytes: u64) -> String {
     format!("{v:.1} {}", U[i])
 }
 
-/// Heuristique textuelle volontairement prudente : en cas de doute, c'est une release.
-fn is_release_workflow(name: &str, txt: &str) -> bool {
+/// Deliberately conservative text heuristic: when in doubt, it is a release.
+pub(crate) fn is_release_workflow(name: &str, txt: &str) -> bool {
     let lname = name.to_lowercase();
     if lname.contains("release") || lname.contains("publish") || lname.contains("deploy") {
         return true;
     }
-    // Section `on:` uniquement (jusqu'à la clé suivante de premier niveau).
+    // `on:` section only (up to the next top-level key).
     let on: String = txt
         .lines()
         .skip_while(|l| !l.starts_with("on:"))
@@ -166,11 +163,11 @@ fn is_release_workflow(name: &str, txt: &str) -> bool {
 pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
     let root = root
         .canonicalize()
-        .with_context(|| format!("chemin introuvable : {}", root.display()))?;
+        .with_context(|| format!("path not found: {}", root.display()))?;
     let manifest_path = root.join("Cargo.toml");
     if !manifest_path.is_file() {
         bail!(
-            "pas de Cargo.toml dans {} : HOPLA V1 ne gère que les projets Cargo",
+            "no Cargo.toml in {}: HOPLA v1 supports Cargo projects only",
             root.display()
         );
     }
@@ -178,7 +175,7 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
     let cfgs = cargo_configs(&root);
     let mut f = Vec::new();
 
-    // rustc lancé hors du projet : évite qu'un rust-toolchain.toml déclenche un téléchargement.
+    // rustc runs outside the project so a rust-toolchain.toml cannot trigger a download.
     let rustc = Command::new("rustc")
         .arg("-V")
         .output()
@@ -190,48 +187,54 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
         .and_then(|m| m.as_array())
         .map_or(0, |a| a.len());
 
-    // Cargo.lock : reproductibilité des builds et efficacité des caches CI.
+    // Cargo.lock: reproducible builds and effective CI cache keys.
     let lock = root.join("Cargo.lock").is_file();
     if !lock {
-        f.push(Finding { id: "cargo-lock-missing", severity: Severity::Warning, title: "Cargo.lock absent".into(), evidence: "aucun Cargo.lock à la racine : les clés de cache CI et les builds ne sont pas reproductibles".into(), recipe: None });
+        f.push(Finding {
+            id: "cargo-lock-missing",
+            severity: Severity::Warning,
+            title: "Cargo.lock missing".into(),
+            evidence: "no Cargo.lock at root: builds and CI cache keys are not reproducible".into(),
+            recipe: None,
+        });
     }
 
-    // sccache : variable d'environnement ou build.rustc-wrapper.
+    // Compiler cache: env var or build.rustc-wrapper.
     let env_wrapper = env::var("RUSTC_WRAPPER").ok().filter(|s| !s.is_empty());
     let cfg_wrapper = cfg_get(&cfgs, &["build", "rustc-wrapper"])
         .and_then(|(_, v)| v.as_str())
         .map(String::from);
     match env_wrapper.or(cfg_wrapper) {
-        None => f.push(Finding { id: "no-compiler-cache", severity: Severity::Suggestion, title: "Aucun cache de compilation (rustc-wrapper) configuré".into(), evidence: "ni RUSTC_WRAPPER ni build.rustc-wrapper dans les configs Cargo (projet, parents, $CARGO_HOME)".into(), recipe: Some("rust-sccache-local") }),
+        None => f.push(Finding { id: "no-compiler-cache", severity: Severity::Suggestion, title: "No compiler cache (rustc-wrapper) configured".into(), evidence: "neither RUSTC_WRAPPER nor build.rustc-wrapper in Cargo configs (project, parents, $CARGO_HOME)".into(), recipe: Some("rust-sccache-local") }),
         Some(w) => {
             let bin = Path::new(&w).file_name().and_then(|n| n.to_str()).unwrap_or(&w).to_string();
             if !Path::new(&w).is_file() && !in_path(&bin) {
-                f.push(Finding { id: "wrapper-missing", severity: Severity::Warning, title: format!("rustc-wrapper « {w} » introuvable"), evidence: "le wrapper configuré n'est ni un chemin existant ni dans le PATH : cargo échouera".into(), recipe: Some("rust-sccache-local") });
+                f.push(Finding { id: "wrapper-missing", severity: Severity::Warning, title: format!("rustc-wrapper `{w}` not found"), evidence: "configured wrapper is neither an existing path nor in PATH: cargo will fail".into(), recipe: Some("rust-sccache-local") });
             } else {
-                f.push(Finding { id: "compiler-cache", severity: Severity::Info, title: format!("Cache de compilation actif : {w}"), evidence: "rustc-wrapper configuré".into(), recipe: None });
+                f.push(Finding { id: "compiler-cache", severity: Severity::Info, title: format!("Compiler cache active: {w}"), evidence: "rustc-wrapper configured".into(), recipe: None });
             }
         }
     }
 
-    // Profil dev : niveau d'infos de débogage.
+    // Dev profile debuginfo level.
     match get(&manifest, &["profile", "dev", "debug"]) {
         None => f.push(Finding {
             id: "dev-debuginfo-default",
             severity: Severity::Suggestion,
-            title: "Profil dev avec infos de débogage complètes (défaut)".into(),
-            evidence: "[profile.dev] debug non défini dans Cargo.toml".into(),
+            title: "Dev profile emits full debuginfo (default)".into(),
+            evidence: "[profile.dev] debug not set in Cargo.toml".into(),
             recipe: Some("rust-dev-debuginfo-reduce"),
         }),
         Some(v) => f.push(Finding {
             id: "dev-debuginfo",
             severity: Severity::Info,
-            title: format!("Profil dev : debug = {v}"),
-            evidence: "réglé explicitement".into(),
+            title: format!("Dev profile: debug = {v}"),
+            evidence: "set explicitly".into(),
             recipe: None,
         }),
     }
 
-    // Linker : on rapporte la configuration, sans juger (dépend de la cible et de la version).
+    // Linker: reported, not judged (depends on target and version).
     let linker_cfg = {
         let rustflags = env::var("RUSTFLAGS")
             .ok()
@@ -252,15 +255,15 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
     f.push(Finding {
         id: "linker",
         severity: Severity::Info,
-        title: "Configuration du linker".into(),
+        title: "Linker configuration".into(),
         evidence: match linker_cfg.filter(|s| !s.is_empty()) {
             Some(s) => s,
-            None => "linker par défaut de la cible (aucune surcharge)".into(),
+            None => "target default linker (no override)".into(),
         },
         recipe: Some("rust-fast-linker"),
     });
 
-    // Docker : cargo-chef ou montages de cache BuildKit.
+    // Docker: cargo-chef or BuildKit cache mounts.
     for df in files_matching(&root, |n| {
         n.starts_with("Dockerfile") || n.ends_with(".Dockerfile")
     }) {
@@ -273,7 +276,7 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
                 id: "docker-no-dep-cache",
                 severity: Severity::Suggestion,
                 title: format!(
-                    "{} recompile toutes les dépendances à chaque changement de code",
+                    "{} rebuilds all dependencies on every code change",
                     rel(&root, &df)
                 ),
                 evidence: "cargo build sans cargo-chef ni --mount=type=cache".into(),
@@ -282,7 +285,7 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
         }
     }
 
-    // GitHub Actions : cache et compilation incrémentale.
+    // GitHub Actions: cache and incremental compilation.
     let wf_dir = root.join(".github/workflows");
     for wf in files_matching(&wf_dir, |n| n.ends_with(".yml") || n.ends_with(".yaml")) {
         let txt = fs::read_to_string(&wf).unwrap_or_default();
@@ -290,15 +293,14 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
             continue;
         }
         let name = rel(&root, &wf);
-        // Workflow de release (tags, déclenchement manuel seul, nom explicite) : on n'y
-        // conseille pas de cache, c'est un vecteur connu d'empoisonnement de cache.
+        // Release workflow (tags, manual-only, explicit name): never suggest a cache there,
+        // it is a known cache-poisoning vector.
         if is_release_workflow(&name, &txt) {
             f.push(Finding {
                 id: "ci-release-no-cache-ok",
                 severity: Severity::Info,
-                title: format!("{name} : workflow de release, pas de cache conseillé"),
-                evidence: "déclenché par tag, release ou manuellement : build propre préférable"
-                    .into(),
+                title: format!("{name}: release workflow, no cache recommended"),
+                evidence: "triggered by tag, release or manually: clean build preferred".into(),
                 recipe: None,
             });
             continue;
@@ -308,17 +310,17 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
             f.push(Finding {
                 id: "ci-no-cache",
                 severity: Severity::Suggestion,
-                title: format!("{name} : aucun cache Cargo en CI"),
-                evidence: "ni Swatinem/rust-cache, ni actions/cache, ni sccache".into(),
+                title: format!("{name}: no Cargo cache in CI"),
+                evidence: "none of Swatinem/rust-cache, actions/cache, sccache".into(),
                 recipe: Some("rust-ci-cache"),
             });
         }
-        // rust-cache désactive déjà l'incrémental ; sinon on le signale.
+        // rust-cache already disables incremental; otherwise report it.
         if !rust_cache && !txt.contains("CARGO_INCREMENTAL") {
             f.push(Finding {
                 id: "ci-incremental",
                 severity: Severity::Info,
-                title: format!("{name} : compilation incrémentale non désactivée en CI"),
+                title: format!("{name}: incremental compilation not disabled in CI"),
                 evidence: "CARGO_INCREMENTAL absent".into(),
                 recipe: Some("rust-ci-incremental-off"),
             });
@@ -327,15 +329,15 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
             f.push(Finding {
                 id: "ci-tests-runner",
                 severity: Severity::Info,
-                title: format!("{name} : tests via cargo test"),
-                evidence: "cargo-nextest non utilisé ; gain à mesurer sur le projet".into(),
+                title: format!("{name}: tests run with cargo test"),
+                evidence: "cargo-nextest not used; gain must be measured on this project".into(),
                 recipe: Some("rust-nextest"),
             });
         }
     }
 
-    // target/ : mesure réelle de l'espace occupé.
-    // Priorité Cargo : CARGO_TARGET_DIR, puis build.target-dir (relatif au dossier parent de .cargo/).
+    // target dir: measured disk usage.
+    // Cargo priority: CARGO_TARGET_DIR, then build.target-dir (relative to the parent of .cargo/).
     let (target, shared) = match env::var_os("CARGO_TARGET_DIR").filter(|s| !s.is_empty()) {
         Some(t) => (root.join(t), true),
         None => match cfg_get(&cfgs, &["build", "target-dir"])
@@ -356,15 +358,15 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
             Severity::Info
         };
         let scope = if shared {
-            " (target-dir partagé : taille de tous les projets qui l'utilisent)"
+            " (shared target dir: size of every project using it)"
         } else {
             ""
         };
         f.push(Finding {
             id: "target-size",
             severity: sev,
-            title: format!("{} occupe {}", target.display(), human(sz)),
-            evidence: format!("{sz} octets mesurés{scope}"),
+            title: format!("{} uses {}", target.display(), human(sz)),
+            evidence: format!("{sz} bytes measured{scope}"),
             recipe: Some("rust-target-cleanup"),
         });
     }
@@ -378,11 +380,11 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
     })
 }
 
-pub fn print_text(r: &Report) {
-    println!("Projet  : {}", r.project);
-    println!("rustc   : {}", r.rustc.as_deref().unwrap_or("introuvable"));
+pub fn print_text(r: &Report, label: impl Fn(&str) -> String) {
+    println!("Project : {}", r.project);
+    println!("rustc   : {}", r.rustc.as_deref().unwrap_or("not found"));
     if r.workspace_members > 0 {
-        println!("Workspace : {} membres", r.workspace_members);
+        println!("Workspace: {} members", r.workspace_members);
     }
     println!();
     for f in &r.findings {
@@ -393,7 +395,7 @@ pub fn print_text(r: &Report) {
         };
         println!("[{tag}] {} — {}", f.title, f.evidence);
         if let Some(rc) = f.recipe {
-            println!("       recette : {rc}");
+            println!("       recipe: {}", label(rc));
         }
     }
 }

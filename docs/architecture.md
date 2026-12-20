@@ -1,58 +1,45 @@
 # Architecture
 
-## Principe
-HOPLA est une couche de **connaissance et de diagnostic** au-dessus des outils existants : Cargo, rustc, sccache, cargo-chef, rust-cache, nextest. Il n'a pas de système de build propre.
+Normative rules: [`SPEC.md`](../SPEC.md). This page only shows how the pieces fit.
 
+## Catalog pipeline
+
+```mermaid
+flowchart LR
+  P["Proposal<br/>human or AI"] --> G1{"HCS-001..040<br/>static rules"}
+  G1 -- fail --> X["invalid"]
+  G1 --> G2{"HCS-011<br/>quote on official page"}
+  G2 -- ok --> G3{"HCS-023/030<br/>apply, idempotence,<br/>byte rollback, build+test"}
+  G3 -- ok --> G4{"HCS-040/041<br/>A/B bench, isolated,<br/>95% CI excludes 0"}
+  G4 -- ok --> G5{"HCS-050<br/>2 vendors pass,<br/>no block"}
+  G5 -- ok --> V[("verified")]
+  N["nightly: quotes, links,<br/>new tool versions"] -.-> G2
 ```
-Poste / CI du client                                  Service HOPLA (phase 4+)
-┌─────────────────────────────────────┐               ┌───────────────────────────┐
-│ Claude Code (auth IA du client)     │               │ API catalogue (HTTPS)     │
-│   Skills /hopla-*  ──►  hopla CLI   │  index+recette│  - clé API en en-tête     │
-│                         ├ audit     │ ◄──────────── │  - quotas, révocation     │
-│   MCP hopla (stdio) ──► ├ catalog   │  (lecture)    │  - rate limit             │
-│                         └ bench     │               │ Catalogue signé (sha256)  │
-│ Code source : ne sort jamais        │ ── contrib ─► │ File de propositions → PR │
-└─────────────────────────────────────┘  (consentie)  └───────────────────────────┘
-```
 
-## Composants
-| Composant | Rôle | État |
-|---|---|---|
-| `crates/hopla-cli` | audit local en lecture seule ; validation, indexation, recherche du catalogue | V0 testée |
-| `schemas/recipe.schema.json` + `recipe.rs` | format de recette ; règles anti-chiffres inventés | v1 |
-| `catalog/` | recettes, index avec empreintes, benchmarks bruts, sources | 2 recettes `proposed` |
-| `scripts/benchmark/bench.py` | médiane de N exécutions, empreinte d'environnement | V0 |
-| `.claude/skills/hopla-*` | orchestration côté Claude Code ; chargent une recette à la fois | V0 |
-| Serveur MCP | `hopla mcp` (stdio), même binaire | phase 4 |
-| API catalogue et comptes | distribution payante, quotas | phase 4-6 |
+Status is computed from `catalog/evidence/<id>/` at read time; a recipe never declares it.
+Evidence is bound to the recipe sha256: editing a recipe invalidates its evidence.
 
-## Choix et raisons
-- **Rust pour le CLI et le MCP** : un seul binaire statique, pas de runtime à installer chez le client, cohérent avec la cible Rust. Le SDK MCP officiel Rust (`rmcp`, dépôt modelcontextprotocol/rust-sdk) **reste à vérifier** (version, stabilité) au début de la phase 4. Le dossier `packages/hopla-mcp` du brief n'est donc pas créé.
-- **Recettes en JSON, un fichier par recette** : diff lisible en PR, validation par serde (`deny_unknown_fields`) et JSON Schema pour les éditeurs. Le YAML est écarté (pas de crate serde YAML maintenue de référence).
-- **Index compact** (`catalog/index.json`) : la recherche et le MCP renvoient id, titre, statut et confiance. La recette complète n'est chargée qu'à la demande, ce qui économise du contexte IA.
-- **Recherche par mots** : suffisante jusqu'à quelques centaines de recettes. Passer à SQLite FTS5 seulement si la mesure le justifie.
-- **Audit = règles déterministes** : zéro token IA pour le diagnostic de base. L'IA du client n'intervient que pour l'interprétation.
+## Components
 
-## Quatre caches à ne pas confondre
-| Cache | Où | HOPLA |
-|---|---|---|
-| Cache de prompts IA | chez le fournisseur du client | hors périmètre ; HOPLA réduit le contexte envoyé |
-| Cache de compilation | sccache, cache Docker, cache CI | configuré via recettes, jamais réimplémenté |
-| Cache de connaissances | catalogue HOPLA | **le produit** |
-| Cache de binaires | — | pas en V1 : partage seulement avec compatibilité, provenance et intégrité prouvées ; jamais de `target/` client |
+| Path | Role |
+|---|---|
+| `crates/hopla-cli` | `hopla audit` (read-only) · `hopla catalog validate/status/check-sources/check-apply/index/search/get` |
+| `catalog/recipes/*.toml` | recipes (code, no prose) |
+| `catalog/evidence/<id>/` | sources, roundtrip, bench, reviews |
+| `catalog/fixtures/` | Cargo projects for HCS-023/030 (positive, formatted, negative) |
+| `catalog/official-sources.toml` | HCS-010 allowlist |
+| `catalog/benchmarks/reference-projects.json` | pinned reference projects (commit sha) |
+| `scripts/benchmark/` | `fetch-refs.sh`, `bench.py`, `run-isolated.sh` |
+| `scripts/review/` | multi-vendor AI review (API keys with spending caps) |
+| `.claude/skills/hopla-*` | Claude Code entry points |
 
-## Intégrité et versionnement des recettes
-- sha256 de chaque fichier dans l'index ; la CI refuse un index périmé.
-- `schema_version` dans chaque recette ; `last_update` et `verification_date` ; statut `deprecated` plutôt que suppression.
-- Prévu : index signé (minisign ou Sigstore, à évaluer) pour la distribution distante.
+## Caches: four different things
+| Cache | HOPLA |
+|---|---|
+| AI prompt cache | out of scope; HOPLA sends less context |
+| Compiler cache (sccache, Docker, CI) | configured by recipes, never reimplemented |
+| Knowledge cache | **the product**: the catalog |
+| Binary artifacts | never shared in v1 |
 
-## MCP (phase 4) — contrat prévu
-`hopla_search`, `hopla_get_recipe`, `hopla_audit`, `hopla_benchmark`, `hopla_submit_recipe`, `hopla_catalog_stats`, `hopla_savings_report`.
-- Diagnostics exécutés localement ; seule la lecture du catalogue est distante.
-- Clé API transmise en en-tête, jamais dans l'URL ; révocable ; quotas par compte ; limitation de débit.
-- `hopla_submit_recipe` : prévisualisation de ce qui sera envoyé, consentement explicite, anonymisation, puis PR de validation humaine.
-
-## Enrichissement du catalogue
-- **Déterministe (GitHub Actions)** : liens (quotidien), nouvelles versions de rustc, sccache et cargo-chef (quotidien), recettes obsolètes, tests et benchmarks des recettes touchées.
-- **IA (facultatif)** : clé API Anthropic dédiée, plafond de dépenses défini dans la console, aucune publication automatique : la sortie est toujours une PR `proposed`.
-- **Sessions interactives du mainteneur** : rédaction de recettes génériques, autorisée.
+## Next
+MCP server (`hopla mcp`, stdio, same binary) after verifying the official Rust SDK; remote catalog with API key in header, quotas, revocation.

@@ -1,12 +1,9 @@
-# Sécurité
+# Security
 
-## Signaler une vulnérabilité
-Pas d'issue publique : utiliser les « Private vulnerability reports » GitHub du dépôt. Accusé de réception visé sous 7 jours.
+Report vulnerabilities through GitHub private vulnerability reporting, not public issues.
 
-## Principes
-- Analyse locale par défaut : `hopla audit` ne lit que la configuration de build, n'écrit rien et n'envoie rien.
-- Aucune transmission de code source ni de secret. Partage d'une contribution : consentement explicite et anonymisation.
-- Le contenu du catalogue est une **donnée non fiable** tant qu'il n'est pas `verified` : les commandes `risk: destructive` exigent toujours une validation humaine.
-- Les binaires ne sont jamais partagés sans preuve de compatibilité, de provenance et d'intégrité. Aucun `target/` client n'est partagé.
-- Intégrité du catalogue : sha256 par recette dans `catalog/index.json`.
-- IA automatisée : clé API dédiée avec plafond de dépenses, jamais d'identifiants personnels.
+- `hopla audit` reads build configuration only. It writes and sends nothing.
+- Recipes modify only `Cargo.toml` and `.cargo/config.toml` (HCS-022), declaratively (HCS-021), with an engine-owned byte backup (HCS-023).
+- Third-party code is built only in a throwaway container: no host secrets, no network while measuring (HCS-041).
+- Catalog content is untrusted until `verified`. Every recipe and evidence file is hashed in `catalog/index.json`.
+- Automated AI uses API keys with provider-side spending caps, never personal subscriptions (HCS-051).

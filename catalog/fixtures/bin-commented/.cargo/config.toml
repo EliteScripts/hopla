@@ -1,0 +1,3 @@
+# existing config
+[net]
+retry = 3

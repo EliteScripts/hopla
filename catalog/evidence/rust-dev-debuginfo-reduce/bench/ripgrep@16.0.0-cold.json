@@ -1,0 +1,104 @@
+{
+  "variants": {
+    "base": {
+      "benchmark": {
+        "scenario": "cold",
+        "project": "ripgrep@16.0.0",
+        "runs": 5,
+        "median_seconds": 10.57,
+        "peak_rss_mb": 466.2,
+        "target_size_mb": 439.5,
+        "environment": {
+          "os": "Linux 6.12.122+deb13-amd64",
+          "cpu": "Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+          "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+          "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)"
+        },
+        "date": "2026-12-20",
+        "raw_results": "catalog/evidence/rust-dev-debuginfo-reduce/bench/ripgrep@16.0.0-cold.json"
+      },
+      "env": {},
+      "raw_seconds": [
+        9.656,
+        11.568,
+        10.248,
+        12.591,
+        10.57
+      ],
+      "raw_peak_rss_mb": [
+        434.2,
+        427.8,
+        435.0,
+        466.2,
+        429.1
+      ]
+    },
+    "recipe": {
+      "benchmark": {
+        "scenario": "cold",
+        "project": "ripgrep@16.0.0",
+        "runs": 5,
+        "median_seconds": 9.482,
+        "peak_rss_mb": 418.9,
+        "target_size_mb": 304.8,
+        "environment": {
+          "os": "Linux 6.12.122+deb13-amd64",
+          "cpu": "Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+          "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+          "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)"
+        },
+        "date": "2026-12-20",
+        "raw_results": "catalog/evidence/rust-dev-debuginfo-reduce/bench/ripgrep@16.0.0-cold.json"
+      },
+      "env": {
+        "CARGO_PROFILE_DEV_DEBUG": "line-tables-only"
+      },
+      "raw_seconds": [
+        7.874,
+        9.472,
+        9.482,
+        9.83,
+        10.467
+      ],
+      "raw_peak_rss_mb": [
+        416.0,
+        417.0,
+        413.2,
+        413.2,
+        418.9
+      ]
+    }
+  },
+  "comparison": {
+    "recipe_vs_base": {
+      "delta_median_s": -1.088,
+      "delta_pct": -10.3,
+      "ci95_s": [
+        -3.119,
+        0.174
+      ],
+      "significant": false
+    }
+  },
+  "fingerprint": {
+    "command": "cargo build --offline --locked",
+    "cold": true,
+    "prepare": null,
+    "warmup": 1,
+    "interleaved": true,
+    "project_commit": "669cb4c755db20b26c3af3d923c042ae224c7496",
+    "cargo_lock_sha256": "4216c9689e2f80812a51abde30731dbbf5f36d404fda3945bb50f10973336361",
+    "hopla_commit": "31764ba22ef0295451eb639c10e3f987567d98a6-dirty",
+    "isolated": true,
+    "nproc": 12,
+    "governor": "performance",
+    "loadavg_start": 3.52,
+    "tracked_env": {
+      "RUSTFLAGS": null,
+      "RUSTC_WRAPPER": null,
+      "CARGO_INCREMENTAL": null,
+      "CARGO_BUILD_JOBS": null,
+      "SCCACHE_DIR": null
+    }
+  }
+}

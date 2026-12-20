@@ -3,3 +3,5 @@
 .env
 .env.*
 __pycache__/
+.venv/
+/site/data.js

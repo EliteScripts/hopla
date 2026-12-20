@@ -1,0 +1,31 @@
+schema = 2
+id = "rust-ci-rust-cache"
+title = "Cache Cargo dependencies in GitHub Actions with rust-cache"
+kind = "compilation"
+applies = { tool = "cargo", rustc = ">=1.70", os = ["linux", "macos", "windows"] }
+
+[[detect]]
+workflow_missing = "Swatinem/rust-cache"
+
+[[apply]]
+file = ".github/workflows"
+workflow_step = { uses = "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0", comment = "v2.9.3" }
+
+[verify]
+run = ["cargo build --offline"]
+
+[bench]
+env = {}
+scenarios = ["ci"]
+
+[[source]]
+url = "https://github.com/Swatinem/rust-cache"
+quote = "A GitHub Action that implements smart caching for rust/cargo projects with sensible defaults."
+
+[[source]]
+url = "https://github.com/Swatinem/rust-cache"
+quote = "the cache uses the current rustc version as its cache key"
+
+[[source]]
+url = "https://github.com/Swatinem/rust-cache"
+quote = "This action only caches the dependencies of a crate"

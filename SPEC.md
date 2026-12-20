@@ -1,0 +1,100 @@
+# HOPLA Catalog Specification (HCS) — v1
+
+Status: draft · 2026-12-19
+
+The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
+Every rule has an id. The engine (`hopla`) cites that id in every error, and the test suite covers every rule.
+
+**Principle: recipes are code, claims are evidence, status is computed.**
+AI systems and humans MAY propose. Only deterministic gates and recorded evidence decide.
+
+## 1. Recipe file
+
+- **HCS-001** A recipe MUST be a TOML file `catalog/recipes/<id>.toml`. `id` MUST be kebab-case and equal the file stem.
+- **HCS-002** `schema` MUST be `2`. Unknown fields MUST be rejected.
+- **HCS-003** Free text is limited to `title` (1–72 chars). A recipe MUST NOT contain descriptions, prose or savings figures.
+- **HCS-004** `kind` MUST be one of `compilation`, `development`, `ai`. The three kinds are measured separately.
+
+```toml
+schema = 2
+id = "rust-dev-debuginfo-reduce"
+title = "Reduce dev-profile debuginfo to line tables"
+kind = "compilation"
+applies = { tool = "cargo", rustc = ">=1.71", os = ["linux", "macos", "windows"] }
+requires = []                                   # binaries needed by verify/bench
+
+[[detect]]                                      # all conditions MUST hold
+file = "Cargo.toml"
+missing = "profile.dev.debug"
+
+[[apply]]
+file = "Cargo.toml"
+set = { "profile.dev.debug" = "line-tables-only" }
+
+[verify]
+run = ["cargo build", "cargo test"]
+
+[bench]
+env = { CARGO_PROFILE_DEV_DEBUG = "line-tables-only" }
+scenarios = ["cold", "incremental"]
+
+[[source]]
+url = "https://doc.rust-lang.org/cargo/reference/profiles.html"
+quote = "full debug info, default for dev"
+```
+
+## 2. Sources
+
+- **HCS-010** Every recipe MUST have at least one `source`. Its `url` MUST be https and match a prefix in `catalog/official-sources.toml`: official project documentation or the tool's own repository.
+- **HCS-011** Every source MUST carry a `quote` (1–200 chars) that appears in the page. Matching is case-insensitive, after removing HTML tags and decoding entities, ignoring all whitespace.
+- **HCS-012** Source evidence older than 35 days, or bound to another recipe hash, MUST be ignored.
+
+## 3. Detect, apply, rollback
+
+- **HCS-020** `detect` MUST be non-empty. Each condition MUST have exactly one predicate:
+  - `missing = "<key.path>"` or `present = "<key.path>"`, with a `file`;
+  - or `env_unset = "<VAR>"`;
+  - or `workflow_missing = "<owner/repo>"`: a non-release GitHub Actions workflow has a `steps:` list that runs `cargo`, has a checkout step and lacks that action.
+- **HCS-021** `apply` MUST be declarative: `set` with scalar values on a `file`, or `workflow_step` (HCS-024). Recipes MUST NOT run arbitrary shell to modify a project.
+- **HCS-022** `file` MUST be `Cargo.toml` or `.cargo/config.toml`, or `.github/workflows` for `workflow_step`. Key paths are dot-separated, segments `[A-Za-z0-9_-]+`.
+- **HCS-023** Rollback is owned by the engine (a byte backup), never by the recipe. On every fixture of `catalog/fixtures/` where `detect` holds, all of the following MUST be true:
+  - `apply` makes `detect` false;
+  - a second `apply` changes nothing (idempotence);
+  - rollback restores every file byte-for-byte, with no leftover file.
+- **HCS-024** `workflow_step = { uses = "<owner/repo>@<40-hex commit sha>", comment = "<tag>" }` inserts one `- uses:` line in every eligible `steps:` list of `.github/workflows/*.yml|yaml`, right after the later of the last checkout step and the last toolchain step. Actions MUST be pinned by full commit SHA. Release workflows (tag, release or manual triggers only) are never edited. Every other byte of the file is kept.
+
+## 4. Verification
+
+- **HCS-030** `verify.run` MUST be non-empty. Commands are split on whitespace and run without a shell. After `apply`, each MUST exit 0 on every fixture where `detect` holds.
+- **HCS-031** If a binary listed in `requires` is missing, verification is `skipped`. A skipped verification never counts as a pass.
+
+## 5. Benchmark
+
+- **HCS-040** A recipe that claims a time gain MUST have `bench`. Bench evidence comes from `scripts/benchmark/bench.py` and MUST meet all of the following:
+  - variants named `base` and `recipe`, where `recipe` env equals `bench.env` (empty when every scenario is `ci`);
+  - at least 5 runs per variant, interleaved;
+  - a reference project listed in `catalog/benchmarks/reference-projects.json`;
+  - `comparison.recipe_vs_base.significant` true, with a negative delta (95% CI excludes 0).
+- **HCS-041** Bench evidence MUST record `isolated = true`: a throwaway container, no host secrets, no network during measurement.
+- **HCS-043** Scenario `ci` is measured on GitHub-hosted runners by `.github/workflows/bench-ci.yml`: every run is a fresh virtual machine; `base` and `recipe` jobs run in the same workflow run, at the same time; the timed span covers cache restore and the build; a warm-up job fills the cache first. Such evidence records `isolated = true` and `isolation = "github-hosted"`.
+- **HCS-042** Money and CI-minute savings are never stored in a recipe. Tools compute them from evidence and the customer's own rates, and label them estimated.
+
+## 6. Review
+
+- **HCS-050** `verified` requires at least 2 `pass` reviews from distinct vendors, and no `block`. The maintainer counts as vendor `human`. Reviews bound to another recipe hash are ignored.
+- **HCS-051** Automated AI reviewers MUST be called through API keys with a provider-side spending cap. Personal subscriptions (Claude, ChatGPT…) MUST NOT be used in automated pipelines.
+- **HCS-052** A review cannot override a gate. It can only block.
+
+## 7. Status (computed, never declared)
+
+| Status | Requires |
+|---|---|
+| `invalid` | fails HCS-001…022 or HCS-030 statically |
+| `draft` | valid |
+| `sourced` | draft + HCS-011/012 evidence, all quotes found |
+| `tested` | sourced + HCS-023 and HCS-030 pass on ≥1 fixture |
+| `verified` | tested + HCS-040/041 + HCS-050 |
+| `deprecated` | `deprecated = "<reason>"` in the recipe; overrides everything |
+
+- **HCS-060** Evidence lives in `catalog/evidence/<id>/` (`sources.json`, `roundtrip.json`, `bench/*.json`, `reviews/*.json`). Each file except bench MUST contain `recipe_sha256`.
+- **HCS-061** `catalog/index.json` MUST list the sha256 of every recipe and evidence file. CI MUST reject a stale index.

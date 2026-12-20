@@ -1,0 +1,34 @@
+name: release
+# Tag vX.Y.Z (matching Cargo.toml) -> static Linux binary + SHA-256 on a GitHub release.
+# No build cache here on purpose: release artifacts are built from scratch.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+env:
+  CARGO_INCREMENTAL: "0"
+  TARGET: x86_64-unknown-linux-musl
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: rustup toolchain install stable --profile minimal -t "$TARGET" && rustup default stable
+      - name: Tag matches crate version
+        run: |
+          v=$(cargo metadata --no-deps --format-version 1 --locked | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["packages"][0]["version"])')
+          test "v$v" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != crate v$v" >&2; exit 1; }
+      - run: cargo test --locked
+      - run: cargo run -q --locked -- catalog validate && cargo run -q --locked -- catalog index --check
+      - run: cargo build --release --locked --target "$TARGET"
+      - name: Package
+        run: |
+          name="hopla-$GITHUB_REF_NAME-$TARGET"
+          mkdir "$name" && cp "target/$TARGET/release/hopla" README.md SPEC.md "$name/"
+          tar --owner=0 --group=0 --sort=name -czf "$name.tar.gz" "$name"
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes hopla-*.tar.gz*

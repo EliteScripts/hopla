@@ -1,0 +1,16 @@
+# HCS-010: the only accepted source prefixes. Official project docs or the tool's own repository.
+# A prefix without trailing slash matches itself or itself followed by "/".
+prefixes = [
+  "https://doc.rust-lang.org/",
+  "https://blog.rust-lang.org/",
+  "https://rust-lang.github.io/",
+  "https://github.com/rust-lang/",
+  "https://nnethercote.github.io/perf-book/",   # Rust Performance Book (rustc team member)
+  "https://github.com/mozilla/sccache",
+  "https://github.com/LukeMathWalker/cargo-chef",
+  "https://github.com/Swatinem/rust-cache",
+  "https://github.com/nextest-rs/nextest",
+  "https://nexte.st/",
+  "https://github.com/holmgr/cargo-sweep",
+  "https://docs.github.com/",
+]

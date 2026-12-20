@@ -1,24 +1,9 @@
 ---
 name: hopla-benchmark
-description: Mesure avant/après une optimisation de build Rust (temps médian, pic mémoire, taille de target/) selon la méthode HOPLA. À utiliser pour prouver un gain, avant de valider une recette ou de rapporter une économie.
+description: A/B benchmark of a Rust build optimization (interleaved runs, 95% CI, isolated target dir), per SPEC.md HCS-040/041. Use to prove a gain before claiming it.
 ---
-
-# HOPLA — benchmark
-
-Méthode complète : `docs/benchmark-methodology.md`. Points clés ci-dessous.
-
-## Règles
-- Variantes **entrelacées** (A B, B A...) sur la même machine ; au moins 5 exécutions par variante ; on garde la médiane.
-- Chaque variante a son propre target-dir (`~/.cache/hopla/bench-target/...`) forcé par le script. **Ne jamais lancer `cargo clean` à la main** : avec un `build.target-dir` global, cela viderait le cache de tous les projets.
-- Projets de référence uniquement (`scripts/benchmark/fetch-refs.sh`), ou le projet de l'utilisateur avec son accord.
-- Gain déclaré seulement si `significant: true` (IC 95 % qui exclut 0). Sinon : « pas de gain démontré ».
-- Un build qui échoue invalide la série.
-
-## Étapes
-1. Demander l'accord : les builds à froid répétés coûtent du temps CPU.
-2. `cargo fetch` d'abord, puis mesurer avec `--offline` : le réseau n'entre pas dans la mesure.
-3. Exprimer l'optimisation en variables d'environnement quand c'est possible (sans modifier le projet) :
-   `python3 -I scripts/benchmark/bench.py --scenario cold --project <nom@tag> --cwd <projet> --runs 5 --cold --variant base --variant 'opt=CARGO_PROFILE_DEV_DEBUG=line-tables-only' --out catalog/benchmarks/<id>/<projet>-cold.json -- cargo build --offline`
-   Pour l'incrémental : `--prepare 'touch src/main.rs'` sans `--cold`.
-4. Rapport : médianes, écart en s et en %, IC 95 %, environnement, gouverneur CPU (`powersave` augmente le bruit).
-5. Pour une recette : recopier `variants.<nom>.benchmark` dans `benchmark_before` et `benchmark_after`, avec `raw_results` pointant vers le fichier JSON.
+1. Get consent: repeated builds cost CPU time.
+2. Reference projects: `scripts/benchmark/fetch-refs.sh`. Third-party code only via `scripts/benchmark/run-isolated.sh`.
+3. Variants `base` and `recipe`, where `recipe` env = recipe `bench.env`; `--runs 5`; `--cold` for cold builds.
+4. Report medians, delta, 95% CI. If `significant` is false, say "no demonstrated gain".
+5. Never run `cargo clean` yourself: a shared `target-dir` may exist.

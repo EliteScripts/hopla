@@ -1,11 +1,18 @@
-//! HOPLA — moteur local : audit de compilation et catalogue de recettes.
+//! HOPLA engine: local build audit and the HCS catalog (see SPEC.md).
 
 mod audit;
 mod catalog;
+mod check;
+mod evidence;
+mod gha;
+mod ops;
 mod recipe;
 
 use anyhow::{Result, bail};
+use catalog::Catalog;
 use clap::{Parser, Subcommand};
+use std::collections::BTreeMap;
+use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -13,7 +20,7 @@ use std::process::ExitCode;
 #[command(
     name = "hopla",
     version,
-    about = "Audit local de compilation Rust et catalogue de recettes vérifiées"
+    about = "Verified build optimizations for Rust, backed by evidence"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -22,20 +29,21 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Audite un projet Cargo, en lecture seule
+    /// Read-only audit of a Cargo project
     Audit {
         #[arg(default_value = ".")]
         path: PathBuf,
-        /// Sortie JSON
         #[arg(long)]
         json: bool,
-        /// Ne pas mesurer la taille de target/ (plus rapide sur un gros projet)
+        /// Skip measuring the target dir (faster on large projects)
         #[arg(long)]
         no_target_size: bool,
+        /// Catalog used to label referenced recipes
+        #[arg(long, env = "HOPLA_CATALOG", default_value = "catalog")]
+        catalog: PathBuf,
     },
-    /// Opérations sur le catalogue de recettes
+    /// Catalog operations (HCS v1)
     Catalog {
-        /// Dossier racine du catalogue
         #[arg(long, env = "HOPLA_CATALOG", default_value = "catalog")]
         dir: PathBuf,
         #[command(subcommand)]
@@ -45,137 +53,242 @@ enum Cmd {
 
 #[derive(Subcommand)]
 enum CatalogCmd {
-    /// Valide toutes les recettes (schéma et règles métier)
+    /// Static validation (HCS-001..040)
     Validate,
-    /// Écrit index.json, ou vérifie qu'il est à jour avec --check
+    /// Computed status of every recipe, with blockers
+    Status {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Write index.json, or check it is current (HCS-061)
     Index {
         #[arg(long)]
         check: bool,
     },
-    /// Recherche des recettes ; sortie compacte
+    /// Search recipes by words
     Search {
         #[arg(default_value = "")]
         query: String,
-        #[arg(long)]
-        language: Option<String>,
-        /// Inclure les recettes obsolètes ou rejetées
-        #[arg(long)]
-        all: bool,
-        #[arg(long)]
-        json: bool,
     },
-    /// Affiche une recette complète (JSON)
+    /// Print a recipe
     Get { id: String },
-    /// Liste les URL sources (pour la vérification des liens)
+    /// Gate HCS-011: check every source quote on the live official page
+    CheckSources {
+        id: Option<String>,
+        /// Store evidence in catalog/evidence/<id>/sources.json
+        #[arg(long)]
+        write: bool,
+    },
+    /// Gate HCS-023/030: detect, apply, idempotence, byte-identical rollback on fixtures
+    CheckApply {
+        id: Option<String>,
+        /// Also run verify commands (cargo build/test) after apply
+        #[arg(long)]
+        build: bool,
+        #[arg(long)]
+        write: bool,
+    },
+    /// List source URLs
     Urls,
 }
 
+fn write_json(path: PathBuf, value: &impl serde::Serialize) -> Result<()> {
+    fs::create_dir_all(path.parent().unwrap())?;
+    fs::write(&path, serde_json::to_string_pretty(value)? + "\n")?;
+    eprintln!("wrote {}", path.display());
+    Ok(())
+}
+
 fn run() -> Result<ExitCode> {
-    match Cli::parse().cmd {
+    let (dir, cmd) = match Cli::parse().cmd {
         Cmd::Audit {
             path,
             json,
             no_target_size,
+            catalog,
         } => {
             let report = audit::run(&path, !no_target_size)?;
             if json {
                 println!("{}", serde_json::to_string_pretty(&report)?);
             } else {
-                audit::print_text(&report);
+                // Without a readable catalog, recipe ids are shown unlabeled.
+                let cat = Catalog::load(&catalog).ok();
+                let today = evidence::today();
+                audit::print_text(&report, |id| match &cat {
+                    None => id.to_string(),
+                    Some(c) => match c.get(id) {
+                        Ok(e) => format!(
+                            "{id} ({})",
+                            format!("{:?}", c.assess(e, &today).status).to_lowercase()
+                        ),
+                        Err(_) => format!("{id} (planned, not in catalog)"),
+                    },
+                });
             }
-            Ok(ExitCode::SUCCESS)
+            return Ok(ExitCode::SUCCESS);
         }
-        Cmd::Catalog { dir, cmd } => {
-            let recipes = dir.join("recipes");
-            let (loaded, bad) = catalog::load(&recipes)?;
-            match cmd {
-                CatalogCmd::Validate => {
-                    for (p, errs) in &bad {
-                        for e in errs {
-                            eprintln!("ERREUR {} : {e}", p.display());
-                        }
-                    }
+        Cmd::Catalog { dir, cmd } => (dir, cmd),
+    };
+    let cat = Catalog::load(&dir)?;
+    let today = evidence::today();
+    let select = |id: &Option<String>| -> Result<Vec<&catalog::Entry>> {
+        Ok(match id {
+            Some(id) => vec![cat.get(id)?],
+            None => cat.entries.iter().collect(),
+        })
+    };
+    let mut ok = true;
+    match cmd {
+        CatalogCmd::Validate => {
+            for (p, v) in &cat.broken {
+                eprintln!("{}: {v}", p.display());
+            }
+            for e in &cat.entries {
+                for v in &e.violations {
+                    eprintln!("{}: {v}", e.path.display());
+                }
+            }
+            let bad = cat.broken.len()
+                + cat
+                    .entries
+                    .iter()
+                    .filter(|e| !e.violations.is_empty())
+                    .count();
+            println!(
+                "{} valid, {bad} invalid",
+                cat.entries.len() + cat.broken.len() - bad
+            );
+            ok = bad == 0;
+        }
+        CatalogCmd::Status { json } => {
+            let rows: Vec<_> = cat
+                .entries
+                .iter()
+                .map(|e| (e, cat.assess(e, &today)))
+                .collect();
+            if json {
+                let v: Vec<_> = rows.iter().map(|(e, a)| serde_json::json!({"id": e.recipe.id, "status": a.status, "blockers": a.blockers})).collect();
+                println!("{}", serde_json::to_string_pretty(&v)?);
+            } else {
+                for (e, a) in &rows {
                     println!(
-                        "{} recette(s) valide(s), {} invalide(s)",
-                        loaded.len(),
-                        bad.len()
+                        "{:<30} {:<10} {}",
+                        e.recipe.id,
+                        format!("{:?}", a.status).to_lowercase(),
+                        a.blockers
+                            .first()
+                            .map(|b| b.to_string())
+                            .unwrap_or_default()
                     );
-                    return Ok(if bad.is_empty() {
-                        ExitCode::SUCCESS
-                    } else {
-                        ExitCode::FAILURE
-                    });
-                }
-                _ if !bad.is_empty() => bail!(
-                    "{} recette(s) invalide(s) : lancer `hopla catalog validate`",
-                    bad.len()
-                ),
-                CatalogCmd::Index { check } => {
-                    let json = catalog::index_json(&catalog::build_index(&loaded, &dir))?;
-                    let index = dir.join("index.json");
-                    if check {
-                        if std::fs::read_to_string(&index).ok().as_deref() != Some(json.as_str()) {
-                            bail!(
-                                "{} n'est pas à jour : lancer `hopla catalog index`",
-                                index.display()
-                            );
-                        }
-                        println!("index à jour ({} recettes)", loaded.len());
-                    } else {
-                        std::fs::write(&index, json)?;
-                        println!("{} écrit ({} recettes)", index.display(), loaded.len());
-                    }
-                }
-                CatalogCmd::Search {
-                    query,
-                    language,
-                    all,
-                    json,
-                } => {
-                    let hits = catalog::search(&loaded, &query, language.as_deref(), all);
-                    if json {
-                        let v: Vec<_> = hits.iter().map(|(s, r)| serde_json::json!({"id": r.id, "title": r.title, "status": r.status, "confidence": r.confidence, "score": s})).collect();
-                        println!("{}", serde_json::to_string_pretty(&v)?);
-                    } else if hits.is_empty() {
-                        println!("aucune recette");
-                    } else {
-                        for (_, r) in hits {
-                            println!(
-                                "{:<32} {:<9} {:<6} {}",
-                                r.id,
-                                format!("{:?}", r.status).to_lowercase(),
-                                format!("{:?}", r.confidence).to_lowercase(),
-                                r.title
-                            );
-                        }
-                    }
-                }
-                CatalogCmd::Get { id } => println!(
-                    "{}",
-                    serde_json::to_string_pretty(catalog::get(&loaded, &id)?)?
-                ),
-                CatalogCmd::Urls => {
-                    let mut urls: Vec<&str> = loaded
-                        .iter()
-                        .flat_map(|l| l.recipe.source_urls.iter().map(String::as_str))
-                        .collect();
-                    urls.sort_unstable();
-                    urls.dedup();
-                    for u in urls {
-                        println!("{u}");
+                    for b in a.blockers.iter().skip(1) {
+                        println!("{:<41} {b}", "");
                     }
                 }
             }
-            Ok(ExitCode::SUCCESS)
+            ok = cat.broken.is_empty()
+                && rows
+                    .iter()
+                    .all(|(_, a)| a.status != evidence::Status::Invalid);
+        }
+        CatalogCmd::Index { check } => {
+            let json = cat.index_json()?;
+            let path = dir.join("index.json");
+            if check {
+                if fs::read_to_string(&path).ok().as_deref() != Some(json.as_str()) {
+                    bail!(
+                        "HCS-061: {} is stale, run `hopla catalog index`",
+                        path.display()
+                    );
+                }
+                println!("index current ({} recipes)", cat.entries.len());
+            } else {
+                fs::write(&path, json)?;
+                println!("wrote {}", path.display());
+            }
+        }
+        CatalogCmd::Search { query } => {
+            for e in cat.search(&query) {
+                println!(
+                    "{:<30} {:<10} {}",
+                    e.recipe.id,
+                    format!("{:?}", cat.assess(e, &today).status).to_lowercase(),
+                    e.recipe.title
+                );
+            }
+        }
+        CatalogCmd::Get { id } => print!("{}", fs::read_to_string(&cat.get(&id)?.path)?),
+        CatalogCmd::CheckSources { id, write } => {
+            let mut cache = BTreeMap::new();
+            for e in select(&id)? {
+                let ev = check::check_sources(&e.recipe, &e.sha256, &mut cache);
+                for r in &ev.results {
+                    println!(
+                        "{:<30} {} {}",
+                        e.recipe.id,
+                        if r.found { "found  " } else { "MISSING" },
+                        r.url
+                    );
+                    ok &= r.found;
+                }
+                if write {
+                    write_json(cat.evidence_dir(&e.recipe.id).join("sources.json"), &ev)?;
+                }
+            }
+        }
+        CatalogCmd::CheckApply { id, build, write } => {
+            let fixtures = dir.join("fixtures");
+            for e in select(&id)? {
+                if !e.violations.is_empty() {
+                    println!("{:<30} skipped: invalid recipe", e.recipe.id);
+                    ok = false;
+                    continue;
+                }
+                let ev = check::roundtrip(&e.recipe, &e.sha256, &fixtures, build)?;
+                for f in &ev.fixtures {
+                    let pass = !f.detected
+                        || (f.apply_clears_detect
+                            && f.idempotent
+                            && f.rollback_identical
+                            && (!build || f.verify == evidence::VerifyResult::Pass));
+                    println!(
+                        "{:<30} {:<18} detected={} clears={} idempotent={} rollback={} verify={:?}",
+                        e.recipe.id,
+                        f.fixture,
+                        f.detected,
+                        f.apply_clears_detect,
+                        f.idempotent,
+                        f.rollback_identical,
+                        f.verify
+                    );
+                    // A skipped verify (missing tool) is reported, not a failure of the engine.
+                    ok &= pass || f.verify == evidence::VerifyResult::Skipped;
+                }
+                if write {
+                    write_json(cat.evidence_dir(&e.recipe.id).join("roundtrip.json"), &ev)?;
+                }
+            }
+        }
+        CatalogCmd::Urls => {
+            let urls: std::collections::BTreeSet<&str> = cat
+                .entries
+                .iter()
+                .flat_map(|e| e.recipe.source.iter().map(|s| s.url.as_str()))
+                .collect();
+            urls.iter().for_each(|u| println!("{u}"));
         }
     }
+    Ok(if ok {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
 }
 
 fn main() -> ExitCode {
     match run() {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("erreur : {e:#}");
+            eprintln!("error: {e:#}");
             ExitCode::FAILURE
         }
     }

@@ -1,57 +1,19 @@
-//! Modèle d'une recette du catalogue et règles de validation.
-//! Le schéma JSON (schemas/recipe.schema.json) documente le même format ;
-//! un test vérifie que les deux restent alignés.
+//! Recipe format v2 (SPEC.md §1–5): static validation only.
+//! Evidence-based status lives in `evidence.rs`.
 
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
-pub const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA: u32 = 2;
+/// HCS-022: the only files a recipe may read or modify.
+pub const ALLOWED_FILES: [&str; 2] = ["Cargo.toml", ".cargo/config.toml"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Category {
-    /// Économies de compilation (caches, linkers, pipelines).
+pub enum Kind {
     Compilation,
-    /// Économies de développement (scripts, diagnostics, docs).
     Development,
-    /// Économies IA (contexte, appels évités).
     Ai,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Status {
-    Proposed,
-    Testing,
-    Verified,
-    Deprecated,
-    Rejected,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Confidence {
-    Low,
-    Medium,
-    High,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum MetricKind {
-    Measured,
-    Estimated,
-    Unknown,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Risk {
-    /// Lecture seule ou sans effet durable.
-    Safe,
-    /// Modifie une configuration du projet (réversible).
-    ModifiesConfig,
-    /// Supprime des données ou modifie le système : validation humaine obligatoire.
-    Destructive,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -65,102 +27,117 @@ pub enum Scenario {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Metric {
-    pub kind: MetricKind,
-    pub value: Option<f64>,
-    pub unit: Option<String>,
-    pub note: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Dependency {
-    pub name: String,
-    pub version: String,
-    pub required: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RecipeCommand {
-    pub description: String,
-    pub run: String,
-    pub risk: Risk,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Environment {
-    pub os: String,
-    pub cpu: String,
+pub struct Applies {
+    pub tool: String,
     pub rustc: String,
-    pub cargo: String,
+    pub os: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Benchmark {
-    pub scenario: Scenario,
-    pub project: String,
-    pub runs: u32,
-    pub median_seconds: f64,
-    pub peak_rss_mb: Option<f64>,
-    pub target_size_mb: Option<f64>,
-    pub environment: Environment,
-    pub date: String,
-    pub raw_results: Option<String>,
+pub struct Cond {
+    pub file: Option<String>,
+    pub missing: Option<String>,
+    pub present: Option<String>,
+    pub env_unset: Option<String>,
+    /// HCS-024: a non-release workflow runs cargo and lacks this action.
+    pub workflow_missing: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Op {
+    pub file: String,
+    #[serde(default)]
+    pub set: toml::Table,
+    /// HCS-024: insert this step in GitHub Actions workflows (`file` = `.github/workflows`).
+    pub workflow_step: Option<WorkflowStep>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkflowStep {
+    /// `owner/repo@<40-hex commit sha>`: actions are pinned by commit.
+    pub uses: String,
+    pub comment: Option<String>,
+}
+
+/// HCS-024: `owner/repo@<full commit sha>`.
+pub fn pinned_action(s: &str) -> bool {
+    let Some((name, sha)) = s.split_once('@') else {
+        return false;
+    };
+    let ok = |p: &str| {
+        !p.is_empty()
+            && p.chars()
+                .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+    };
+    matches!(name.split_once('/'), Some((o, r)) if ok(o) && ok(r))
+        && sha.len() == 40
+        && sha
+            .chars()
+            .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Verify {
+    pub run: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bench {
+    pub env: BTreeMap<String, String>,
+    pub scenarios: Vec<Scenario>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Source {
+    pub url: String,
+    pub quote: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Recipe {
-    pub schema_version: u32,
+    pub schema: u32,
     pub id: String,
     pub title: String,
-    pub description: String,
-    pub category: Category,
-    pub tags: Vec<String>,
-    pub language: String,
-    pub compiler: String,
-    pub compiler_version: String,
-    pub operating_system: Vec<String>,
-    pub build_system: String,
-    pub dependencies: Vec<Dependency>,
-    pub problem: String,
-    pub diagnosis: String,
-    pub solution: String,
-    pub implementation_steps: Vec<String>,
-    pub commands: Vec<RecipeCommand>,
-    pub rollback_instructions: Vec<String>,
-    pub validation_tests: Vec<String>,
-    pub benchmark_before: Vec<Benchmark>,
-    pub benchmark_after: Vec<Benchmark>,
-    pub time_saved: Metric,
-    pub cpu_saved: Metric,
-    pub storage_saved: Metric,
-    pub estimated_ai_tokens_saved: Metric,
-    pub confidence: Confidence,
-    pub source_urls: Vec<String>,
-    pub license: String,
-    pub author: String,
-    pub creation_date: String,
-    pub verification_date: Option<String>,
-    pub last_update: String,
-    pub reuse_count: u64,
-    pub status: Status,
+    pub kind: Kind,
+    pub applies: Applies,
+    #[serde(default)]
+    pub requires: Vec<String>,
+    pub detect: Vec<Cond>,
+    pub apply: Vec<Op>,
+    pub verify: Verify,
+    pub bench: Option<Bench>,
+    pub source: Vec<Source>,
+    pub deprecated: Option<String>,
 }
 
-fn is_date(s: &str) -> bool {
-    let b = s.as_bytes();
-    b.len() == 10
-        && b[4] == b'-'
-        && b[7] == b'-'
-        && b.iter()
-            .enumerate()
-            .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+/// A rule violation, always tied to a SPEC.md rule id.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Violation {
+    pub rule: &'static str,
+    pub msg: String,
 }
 
-fn is_kebab(s: &str) -> bool {
+impl std::fmt::Display for Violation {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.rule, self.msg)
+    }
+}
+
+pub fn v(rule: &'static str, msg: impl Into<String>) -> Violation {
+    Violation {
+        rule,
+        msg: msg.into(),
+    }
+}
+
+pub fn is_kebab(s: &str) -> bool {
     !s.is_empty()
         && !s.starts_with('-')
         && !s.ends_with('-')
@@ -169,135 +146,202 @@ fn is_kebab(s: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
-fn check_metric(name: &str, m: &Metric, errors: &mut Vec<String>) {
-    match m.kind {
-        MetricKind::Unknown => {
-            if m.value.is_some() {
-                errors.push(format!("{name} : kind=unknown interdit une valeur"));
-            }
-        }
-        MetricKind::Measured | MetricKind::Estimated => {
-            if m.value.is_none() || m.unit.as_deref().unwrap_or("").is_empty() {
-                errors.push(format!("{name} : kind={:?} exige value et unit", m.kind));
-            }
-            if m.kind == MetricKind::Estimated && m.note.as_deref().unwrap_or("").is_empty() {
-                errors.push(format!(
-                    "{name} : une estimation doit expliquer sa méthode dans note"
-                ));
-            }
-        }
-    }
+/// HCS-022 key path: dot-separated, segments `[A-Za-z0-9_-]+`.
+pub fn key_path(s: &str) -> Option<Vec<&str>> {
+    let parts: Vec<&str> = s.split('.').collect();
+    parts
+        .iter()
+        .all(|p| {
+            !p.is_empty()
+                && p.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        })
+        .then_some(parts)
+}
+
+/// HCS-010 prefix match: exact, or prefix followed by `/` (so `.../sccache` never matches `.../sccache-evil`).
+pub fn url_allowed(url: &str, prefixes: &[String]) -> bool {
+    prefixes.iter().any(|p| {
+        url == p
+            || (url.starts_with(p.as_str())
+                && (p.ends_with('/') || url[p.len()..].starts_with('/')))
+    })
+}
+
+fn is_scalar(v: &toml::Value) -> bool {
+    matches!(
+        v,
+        toml::Value::String(_)
+            | toml::Value::Integer(_)
+            | toml::Value::Float(_)
+            | toml::Value::Boolean(_)
+    )
 }
 
 impl Recipe {
-    /// Règles métier que le schéma JSON ne peut pas exprimer simplement.
-    /// `file_stem` : nom du fichier sans extension, qui doit égaler l'id.
-    pub fn validate(&self, file_stem: &str) -> Vec<String> {
+    pub fn validate(&self, file_stem: &str, official: &[String]) -> Vec<Violation> {
         let mut e = Vec::new();
-        if self.schema_version != SCHEMA_VERSION {
-            e.push(format!(
-                "schema_version {} non supportée (attendu {SCHEMA_VERSION})",
-                self.schema_version
+        if self.schema != SCHEMA {
+            e.push(v(
+                "HCS-002",
+                format!("schema {} unsupported, expected {SCHEMA}", self.schema),
             ));
         }
-        if !is_kebab(&self.id) {
-            e.push(format!("id « {} » doit être en kebab-case", self.id));
-        }
-        if self.id != file_stem {
-            e.push(format!(
-                "id « {} » différent du nom de fichier « {file_stem} »",
-                self.id
+        if !is_kebab(&self.id) || self.id != file_stem {
+            e.push(v(
+                "HCS-001",
+                format!(
+                    "id `{}` must be kebab-case and equal file stem `{file_stem}`",
+                    self.id
+                ),
             ));
         }
-        for (name, val) in [
-            ("title", &self.title),
-            ("problem", &self.problem),
-            ("solution", &self.solution),
-            ("license", &self.license),
-            ("author", &self.author),
-        ] {
-            if val.trim().is_empty() {
-                e.push(format!("{name} vide"));
+        let n = self.title.chars().count();
+        if n == 0 || n > 72 {
+            e.push(v("HCS-003", format!("title must be 1-72 chars, got {n}")));
+        }
+        if self.source.is_empty() {
+            e.push(v("HCS-010", "at least one source required"));
+        }
+        for s in &self.source {
+            if !s.url.starts_with("https://") || !url_allowed(&s.url, official) {
+                e.push(v(
+                    "HCS-010",
+                    format!("not an allowed official source: {}", s.url),
+                ));
+            }
+            let q = s.quote.chars().count();
+            if q == 0 || q > 200 {
+                e.push(v(
+                    "HCS-011",
+                    format!("quote must be 1-200 chars ({})", s.url),
+                ));
             }
         }
-        if self.source_urls.is_empty() {
-            e.push("source_urls vide : toute recette doit citer sa source".into());
+        if self.detect.is_empty() {
+            e.push(v("HCS-020", "detect must not be empty"));
         }
-        for u in &self.source_urls {
-            if !u.starts_with("https://") {
-                e.push(format!("source non https : {u}"));
+        for (i, c) in self.detect.iter().enumerate() {
+            let preds = [
+                c.missing.is_some(),
+                c.present.is_some(),
+                c.env_unset.is_some(),
+                c.workflow_missing.is_some(),
+            ]
+            .iter()
+            .filter(|b| **b)
+            .count();
+            if preds != 1 {
+                e.push(v(
+                    "HCS-020",
+                    format!("detect[{i}] needs exactly one predicate"),
+                ));
             }
-        }
-        if self.rollback_instructions.is_empty() {
-            e.push("rollback_instructions vide".into());
-        }
-        for (name, d) in [
-            ("creation_date", Some(&self.creation_date)),
-            ("last_update", Some(&self.last_update)),
-            ("verification_date", self.verification_date.as_ref()),
-        ] {
-            if let Some(d) = d {
-                if !is_date(d) {
-                    e.push(format!("{name} « {d} » n'est pas au format AAAA-MM-JJ"));
+            let needs_file = c.missing.is_some() || c.present.is_some();
+            match (&c.file, needs_file) {
+                (Some(f), true) if !ALLOWED_FILES.contains(&f.as_str()) => {
+                    e.push(v("HCS-022", format!("detect[{i}] file `{f}` not allowed")))
+                }
+                (None, true) => e.push(v(
+                    "HCS-020",
+                    format!("detect[{i}] missing/present needs `file`"),
+                )),
+                (Some(_), false) => e.push(v(
+                    "HCS-020",
+                    format!("detect[{i}] env_unset/workflow_missing take no `file`"),
+                )),
+                _ => {}
+            }
+            for k in [&c.missing, &c.present].into_iter().flatten() {
+                if key_path(k).is_none() {
+                    e.push(v("HCS-022", format!("detect[{i}] invalid key path `{k}`")));
                 }
             }
         }
-        for b in self.benchmark_before.iter().chain(&self.benchmark_after) {
-            if !is_date(&b.date) {
-                e.push(format!("benchmark : date « {} » invalide", b.date));
-            }
+        if self.apply.is_empty() {
+            e.push(v("HCS-021", "apply must not be empty"));
         }
-
-        let metrics = [
-            ("time_saved", &self.time_saved),
-            ("cpu_saved", &self.cpu_saved),
-            ("storage_saved", &self.storage_saved),
-            ("estimated_ai_tokens_saved", &self.estimated_ai_tokens_saved),
-        ];
-        for (name, m) in metrics {
-            check_metric(name, m, &mut e);
-        }
-        // Une économie « mesurée » doit être adossée à des benchmarks réels.
-        let any_measured = metrics.iter().any(|(_, m)| m.kind == MetricKind::Measured);
-        if any_measured && (self.benchmark_before.is_empty() || self.benchmark_after.is_empty()) {
-            e.push("économie kind=measured sans benchmark_before et benchmark_after".into());
-        }
-
-        if self.status == Status::Verified {
-            if self.verification_date.is_none() {
-                e.push("status=verified exige verification_date".into());
-            }
-            if self.validation_tests.is_empty() {
-                e.push("status=verified exige validation_tests".into());
-            }
-            if self.benchmark_before.is_empty() || self.benchmark_after.is_empty() {
-                e.push("status=verified exige des benchmarks avant/après".into());
-            }
-            for b in self.benchmark_before.iter().chain(&self.benchmark_after) {
-                // Traçabilité : un chiffre publié doit pointer vers ses mesures brutes.
-                if b.raw_results.as_deref().unwrap_or("").is_empty() {
-                    e.push(format!(
-                        "benchmark {:?} : raw_results obligatoire pour status=verified",
-                        b.scenario
+        for (i, op) in self.apply.iter().enumerate() {
+            if let Some(w) = &op.workflow_step {
+                if op.file != crate::gha::WORKFLOWS || !op.set.is_empty() {
+                    e.push(v(
+                        "HCS-024",
+                        format!(
+                            "apply[{i}] workflow_step needs file = \"{}\" and no set",
+                            crate::gha::WORKFLOWS
+                        ),
                     ));
                 }
-                if b.runs < 3 {
-                    e.push(format!(
-                        "benchmark {:?} : {} exécution(s), minimum 3 pour une médiane",
-                        b.scenario, b.runs
+                if !w.comment.as_deref().is_none_or(|c| {
+                    (1..=40).contains(&c.len())
+                        && c.chars()
+                            .all(|x| x.is_ascii_alphanumeric() || "._+-".contains(x))
+                }) {
+                    e.push(v(
+                        "HCS-024",
+                        format!("apply[{i}] comment must be a short tag like v2.9.3"),
                     ));
                 }
-            }
-            // Avant/après : même scénario, même projet, même environnement.
-            for a in &self.benchmark_after {
-                let matched = self.benchmark_before.iter().any(|b| {
-                    b.scenario == a.scenario
-                        && b.project == a.project
-                        && b.environment == a.environment
-                });
-                if !matched {
-                    e.push(format!("benchmark_after {:?} sans benchmark_before comparable (même projet et environnement)", a.scenario));
+                if !pinned_action(&w.uses) {
+                    e.push(v(
+                        "HCS-024",
+                        format!(
+                            "apply[{i}] `{}` must be owner/repo@<full commit sha>",
+                            w.uses
+                        ),
+                    ));
                 }
+                continue;
+            }
+            if !ALLOWED_FILES.contains(&op.file.as_str()) {
+                e.push(v(
+                    "HCS-022",
+                    format!("apply[{i}] file `{}` not allowed", op.file),
+                ));
+            }
+            if op.set.is_empty() {
+                e.push(v("HCS-021", format!("apply[{i}] set is empty")));
+            }
+            for (k, val) in &op.set {
+                if key_path(k).is_none() {
+                    e.push(v("HCS-022", format!("apply[{i}] invalid key path `{k}`")));
+                }
+                if !is_scalar(val) {
+                    e.push(v("HCS-021", format!("apply[{i}] `{k}` must be a scalar")));
+                }
+            }
+        }
+        // HCS-024: detect and apply name the same actions, or apply could leave detect true.
+        let mut detected: Vec<&str> = self
+            .detect
+            .iter()
+            .filter_map(|c| c.workflow_missing.as_deref())
+            .collect();
+        let mut applied: Vec<&str> = self
+            .apply
+            .iter()
+            .filter_map(|o| o.workflow_step.as_ref())
+            .map(|w| w.uses.split('@').next().unwrap_or(""))
+            .collect();
+        detected.sort_unstable();
+        applied.sort_unstable();
+        if detected != applied {
+            e.push(v(
+                "HCS-024",
+                "workflow_missing and workflow_step must name the same actions",
+            ));
+        }
+        if self.verify.run.iter().all(|c| c.trim().is_empty()) {
+            e.push(v("HCS-030", "verify.run must not be empty"));
+        }
+        if let Some(b) = &self.bench {
+            // `ci` is measured on real CI runners: no env reproduces a workflow change (HCS-043).
+            let ci_only = !b.scenarios.is_empty() && b.scenarios.iter().all(|s| *s == Scenario::Ci);
+            if b.scenarios.is_empty() || (b.env.is_empty() && !ci_only) {
+                e.push(v(
+                    "HCS-040",
+                    "bench needs scenarios, and env unless all scenarios are ci",
+                ));
             }
         }
         e
@@ -308,118 +352,115 @@ impl Recipe {
 mod tests {
     use super::*;
 
-    #[test]
-    fn dates_et_ids() {
-        assert!(is_date("2026-12-19"));
-        assert!(!is_date("2026-1-19"));
-        assert!(is_kebab("rust-sccache-local"));
-        assert!(!is_kebab("Rust_sccache"));
-        assert!(!is_kebab("a--b"));
+    const SAMPLE: &str = include_str!("../../../catalog/recipes/rust-dev-debuginfo-reduce.toml");
+
+    fn official() -> Vec<String> {
+        vec![
+            "https://doc.rust-lang.org/".into(),
+            "https://github.com/mozilla/sccache".into(),
+        ]
+    }
+
+    fn sample() -> Recipe {
+        toml::from_str(SAMPLE).unwrap()
     }
 
     #[test]
-    fn metrique_inconnue_sans_valeur() {
-        let mut e = Vec::new();
-        check_metric(
-            "t",
-            &Metric {
-                kind: MetricKind::Unknown,
-                value: Some(1.0),
-                unit: None,
-                note: None,
-            },
-            &mut e,
+    fn sample_is_valid() {
+        assert_eq!(
+            sample().validate("rust-dev-debuginfo-reduce", &official()),
+            vec![]
         );
-        assert_eq!(e.len(), 1);
-        e.clear();
-        check_metric(
-            "t",
-            &Metric {
-                kind: MetricKind::Estimated,
-                value: Some(1.0),
-                unit: Some("s".into()),
-                note: None,
-            },
-            &mut e,
-        );
-        assert_eq!(e.len(), 1, "une estimation sans méthode doit être refusée");
-    }
-
-    const SCHEMA: &str = include_str!("../../../schemas/recipe.schema.json");
-    const SAMPLE: &str = include_str!("../../../catalog/recipes/rust-sccache-local.json");
-
-    fn keys(v: &serde_json::Value) -> Vec<String> {
-        let mut k: Vec<String> = v.as_object().unwrap().keys().cloned().collect();
-        k.sort();
-        k
-    }
-
-    /// Le schéma JSON et la struct Rust doivent décrire exactement les mêmes champs.
-    #[test]
-    fn schema_aligne_sur_struct() {
-        let schema: serde_json::Value = serde_json::from_str(SCHEMA).unwrap();
-        let recipe: Recipe = serde_json::from_str(SAMPLE).unwrap();
-        let ser = serde_json::to_value(&recipe).unwrap();
-        assert_eq!(keys(&ser), keys(&schema["properties"]));
-        let mut req: Vec<String> = schema["required"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|v| v.as_str().unwrap().to_string())
-            .collect();
-        req.sort();
-        assert_eq!(keys(&ser), req);
-        let m = serde_json::to_value(&recipe.time_saved).unwrap();
-        assert_eq!(keys(&m), keys(&schema["$defs"]["metric"]["properties"]));
     }
 
     #[test]
-    fn verified_sans_preuve_refuse() {
-        let mut r: Recipe = serde_json::from_str(SAMPLE).unwrap();
-        assert!(r.validate("rust-sccache-local").is_empty());
-        r.status = Status::Verified;
-        r.time_saved = Metric {
-            kind: MetricKind::Measured,
-            value: Some(12.0),
-            unit: Some("s".into()),
-            note: None,
+    fn unknown_field_rejected_hcs002() {
+        assert!(toml::from_str::<Recipe>(&format!("description = \"prose\"\n{SAMPLE}")).is_err());
+    }
+
+    #[test]
+    fn rules_fire() {
+        let rules = |r: &Recipe| {
+            r.validate("rust-dev-debuginfo-reduce", &official())
+                .into_iter()
+                .map(|v| v.rule)
+                .collect::<Vec<_>>()
         };
-        let e = r.validate("rust-sccache-local");
-        assert!(e.iter().any(|m| m.contains("verification_date")), "{e:?}");
+        let mut r = sample();
+        r.title = "x".repeat(73);
+        assert_eq!(rules(&r), ["HCS-003"]);
+        let mut r = sample();
+        r.source[0].url = "https://example.com/blog".into();
+        assert_eq!(rules(&r), ["HCS-010"]);
+        let mut r = sample();
+        r.apply[0].file = "build.rs".into();
+        assert_eq!(rules(&r), ["HCS-022"]);
+        let mut r = sample();
+        r.apply[0]
+            .set
+            .insert("profile.dev.x".into(), toml::Value::Array(vec![]));
+        assert_eq!(rules(&r), ["HCS-021"]);
+        let mut r = sample();
+        r.detect[0].present = Some("a.b".into());
+        assert_eq!(rules(&r), ["HCS-020"]);
+        assert!(!sample().validate("other-name", &official()).is_empty());
+    }
+
+    #[test]
+    fn workflow_actions_must_be_pinned_by_commit_hcs024() {
+        assert!(pinned_action(
+            "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0"
+        ));
+        for bad in [
+            "Swatinem/rust-cache@v2",
+            "Swatinem/rust-cache",
+            "a@d1527c8f67ef9af357290475d4af4b0fab8f12e0",
+            "o/r@D1527C8F67EF9AF357290475D4AF4B0FAB8F12E0",
+            "o/r x@d1527c8f67ef9af357290475d4af4b0fab8f12e0",
+        ] {
+            assert!(!pinned_action(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn workflow_detect_and_apply_must_match_hcs024() {
+        let rc = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../catalog/recipes/rust-ci-rust-cache.toml"
+        ))
+        .unwrap();
+        let ok: Recipe = toml::from_str(&rc).unwrap();
         assert!(
-            e.iter().any(|m| m.contains("benchmarks avant/après")),
-            "{e:?}"
+            ok.validate("rust-ci-rust-cache", &[])
+                .iter()
+                .all(|x| x.rule != "HCS-024")
         );
-        assert!(
-            e.iter().any(|m| m.contains("kind=measured sans benchmark")),
-            "{e:?}"
-        );
-        assert!(!r.validate("autre-nom").is_empty());
-        // Benchmark complet mais sans mesures brutes : refusé.
-        let env = Environment {
-            os: "l".into(),
-            cpu: "c".into(),
-            rustc: "r".into(),
-            cargo: "g".into(),
-        };
-        let b = Benchmark {
-            scenario: Scenario::Cold,
-            project: "p".into(),
-            runs: 5,
-            median_seconds: 1.0,
-            peak_rss_mb: None,
-            target_size_mb: None,
-            environment: env,
-            date: "2026-12-19".into(),
-            raw_results: None,
-        };
-        r.benchmark_before = vec![b.clone()];
-        r.benchmark_after = vec![b];
-        r.verification_date = Some("2026-12-19".into());
-        let e = r.validate("rust-sccache-local");
-        assert!(
-            e.iter().any(|m| m.contains("raw_results obligatoire")),
-            "{e:?}"
-        );
+        for (from, to) in [
+            (
+                "workflow_missing = \"Swatinem/rust-cache\"",
+                "workflow_missing = \"other/action\"",
+            ),
+            ("comment = \"v2.9.3\"", "comment = \"v2\\n  evil: true\""),
+        ] {
+            let bad: Recipe = toml::from_str(&rc.replace(from, to)).unwrap();
+            assert!(
+                bad.validate("rust-ci-rust-cache", &[])
+                    .iter()
+                    .any(|x| x.rule == "HCS-024"),
+                "{to}"
+            );
+        }
+    }
+
+    #[test]
+    fn url_prefix_is_strict() {
+        let p = official();
+        assert!(url_allowed("https://github.com/mozilla/sccache", &p));
+        assert!(url_allowed(
+            "https://github.com/mozilla/sccache/blob/main/README.md",
+            &p
+        ));
+        assert!(!url_allowed("https://github.com/mozilla/sccache-evil", &p));
+        assert!(!url_allowed("https://doc.rust-lang.org.evil.com/", &p));
     }
 }

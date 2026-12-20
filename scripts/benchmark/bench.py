@@ -1,25 +1,23 @@
 #!/usr/bin/env python3
-"""Benchmark A/B entrelacé, au format `benchmark` du schéma de recette HOPLA.
+"""Interleaved A/B build benchmark (SPEC.md HCS-040/041).
 
-Chaque variante est un jeu de variables d'environnement. Exemple : la recette
-debuginfo se teste sans toucher au projet, via CARGO_PROFILE_DEV_DEBUG.
-Les exécutions sont entrelacées (A B A B ...) pour annuler la dérive thermique
-et la charge de fond. Chaque variante a son propre target-dir, toujours forcé
-via CARGO_TARGET_DIR : un `cargo clean` ou `--cold` ne touche jamais le
-target-dir partagé de l'utilisateur.
+Each variant is a set of environment variables, so a recipe is measured
+without editing the project (e.g. CARGO_PROFILE_DEV_DEBUG=line-tables-only).
+Runs alternate A B, B A, ... to cancel thermal drift and background load.
+Each variant gets its own CARGO_TARGET_DIR: --cold never touches a shared
+target-dir.
 
-Sortie : JSON avec, par variante, un objet conforme au schéma, plus les mesures
-brutes ; pour chaque variante, l'écart à la base avec un intervalle de confiance
-à 95 % (bootstrap sur la différence des médianes).
+Output: JSON with raw runs per variant and, for each variant, the difference
+of medians against the base with a 95% bootstrap interval.
 
-Bibliothèque standard uniquement. Lancer avec `python3 -I`.
+Standard library only. Run with `python3 -I`.
 
-Exemple (build à froid, 5 paires) :
+Cold build, 5 pairs:
   python3 -I scripts/benchmark/bench.py --scenario cold --project ripgrep@16.0.0 \\
       --cwd ~/.cache/hopla/refs/ripgrep@16.0.0 --runs 5 --cold \\
-      --variant base --variant 'debug=CARGO_PROFILE_DEV_DEBUG=line-tables-only' \\
-      --out catalog/benchmarks/rust-dev-debuginfo-reduce/ripgrep-cold.json -- cargo build --offline
-Test A/A (mesure du bruit, l'écart doit être non significatif) :
+      --variant base --variant 'recipe=CARGO_PROFILE_DEV_DEBUG=line-tables-only' \\
+      --out out.json -- cargo build --offline
+A/A noise test (difference must not be significant):
   ... --variant a --variant b -- cargo build
 """
 
@@ -38,7 +36,7 @@ import sys
 import time
 from pathlib import Path
 
-# Variables qui changent le résultat d'un build : toujours consignées.
+# Variables that change a build result: always recorded.
 TRACKED_ENV = ("RUSTFLAGS", "RUSTC_WRAPPER", "CARGO_INCREMENTAL", "CARGO_BUILD_JOBS", "SCCACHE_DIR")
 
 
@@ -82,7 +80,7 @@ def parse_variant(spec: str) -> tuple[str, dict[str, str]]:
 
 
 def run_measured(cmd: list[str], cwd: str, env: dict[str, str]) -> tuple[float, float, int]:
-    """Durée murale, pic RSS (Mo) du processus et de ses descendants attendus, code retour."""
+    """Wall time, peak RSS (MB) of the process and its waited children, exit code."""
     t0 = time.perf_counter()
     p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     _, status, ru = os.wait4(p.pid, 0)
@@ -92,7 +90,7 @@ def run_measured(cmd: list[str], cwd: str, env: dict[str, str]) -> tuple[float, 
 
 
 def bootstrap_ci(a: list[float], b: list[float], n: int = 10000, seed: int = 0) -> tuple[float, float]:
-    """IC 95 % de median(b) - median(a). Graine fixe : résultat reproductible."""
+    """95% CI of median(b) - median(a). Fixed seed: reproducible."""
     rng = random.Random(seed)
     diffs = sorted(
         statistics.median(rng.choices(b, k=len(b))) - statistics.median(rng.choices(a, k=len(a))) for _ in range(n)
@@ -110,29 +108,36 @@ def dir_mb(path: Path) -> float | None:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--scenario", required=True, choices=["cold", "warm", "incremental", "ci"])
-    p.add_argument("--project", required=True, help="projet de référence, ex. ripgrep@16.0.0")
-    p.add_argument("--runs", type=int, default=5, help="exécutions par variante (>= 3 pour une recette verified)")
-    p.add_argument("--variant", action="append", required=True, help="NOM ou NOM=VAR=val[,VAR=val] ; la première est la base")
-    p.add_argument("--cold", action="store_true", help="vider le target-dir dédié de la variante avant chaque exécution")
-    p.add_argument("--prepare", help="commande non chronométrée avant chaque exécution (ex. 'touch src/main.rs')")
-    p.add_argument("--warmup", type=int, default=1, help="exécutions non comptées par variante (remplit les caches)")
+    p.add_argument("--project", required=True, help="reference project, e.g. ripgrep@16.0.0")
+    p.add_argument("--runs", type=int, default=5, help="runs per variant (>= 5 for HCS-040)")
+    p.add_argument("--variant", action="append", required=True, help="NAME or NAME=VAR=val[,VAR=val]; the first is the base")
+    p.add_argument("--cold", action="store_true", help="empty the variant's dedicated target-dir before each run")
+    p.add_argument("--prepare", help="untimed command before each run (e.g. 'touch src/main.rs')")
+    p.add_argument("--warmup", type=int, default=1, help="uncounted runs per variant (fills caches)")
     p.add_argument("--target-root", default=os.path.expanduser("~/.cache/hopla/bench-target"))
     p.add_argument("--cwd", default=".")
-    p.add_argument("--out", help="fichier JSON de sortie (sinon stdout)")
-    p.add_argument("cmd", nargs=argparse.REMAINDER, help="-- commande à mesurer")
+    p.add_argument("--copy-to", help="copy --cwd here first (without target/ and .git/) and build the copy; needed when --prepare edits a read-only source")
+    p.add_argument("--out", help="output JSON file (default: stdout)")
+    p.add_argument("--record-as", help="path stored in raw_results (default: --out)")
+    p.add_argument("cmd", nargs=argparse.REMAINDER, help="-- command to measure")
     a = p.parse_args()
     cmd = a.cmd[1:] if a.cmd[:1] == ["--"] else a.cmd
     if not cmd:
-        p.error("commande à mesurer manquante après --")
+        p.error("missing command after --")
     if a.runs < 1:
-        p.error("--runs doit être >= 1")
+        p.error("--runs must be >= 1")
     variants = [parse_variant(v) for v in a.variant]
     if len({n for n, _ in variants}) != len(variants):
-        p.error("noms de variantes en double")
+        p.error("duplicate variant names")
     cwd = str(Path(a.cwd).expanduser().resolve())
+    if a.copy_to:
+        dst = Path(a.copy_to).expanduser()
+        shutil.rmtree(dst, ignore_errors=True)
+        shutil.copytree(cwd, dst, ignore=shutil.ignore_patterns("target", ".git"), symlinks=True)
+        cwd = str(dst.resolve())
 
     base_env = os.environ.copy()
-    # La variable d'environnement prime sur build.target-dir : le target partagé n'est jamais touché.
+    # The env var overrides build.target-dir: a shared target is never touched.
     targets = {n: Path(a.target_root).expanduser() / a.project / n for n, _ in variants}
     envs = {n: {**base_env, **e, "CARGO_TARGET_DIR": str(targets[n])} for n, e in variants}
 
@@ -143,8 +148,8 @@ def main() -> int:
             subprocess.run(shlex.split(a.prepare), cwd=cwd, env=envs[name], check=True, stdout=subprocess.DEVNULL)
         dt, rss, code = run_measured(cmd, cwd, envs[name])
         if code != 0:
-            # Une optimisation qui casse le build n'est pas une optimisation.
-            raise SystemExit(f"échec de la variante {name} (code {code}) : série invalide")
+            # An optimization that breaks the build is not an optimization.
+            raise SystemExit(f"variant {name} failed (exit {code}): series invalid")
         return dt, rss
 
     for name, _ in variants:
@@ -154,13 +159,13 @@ def main() -> int:
     rss = {n: [] for n, _ in variants}
     load_start = os.getloadavg()[0]
     for i in range(a.runs):
-        # Ordre alterné à chaque tour : A B, B A, A B... pour ne favoriser aucune variante.
+        # Alternate order each round so no variant is favored.
         order = variants if i % 2 == 0 else list(reversed(variants))
         for name, _ in order:
             dt, r = one(name)
             times[name].append(round(dt, 3))
             rss[name].append(round(r, 1))
-            print(f"tour {i + 1}/{a.runs} {name} : {dt:.3f} s", file=sys.stderr)
+            print(f"run {i + 1}/{a.runs} {name}: {dt:.3f} s", file=sys.stderr)
 
     env_fp = {
         "os": f"{platform.system()} {platform.release()}",
@@ -181,7 +186,7 @@ def main() -> int:
                 "target_size_mb": dir_mb(targets[name]),
                 "environment": env_fp,
                 "date": today,
-                "raw_results": a.out,
+                "raw_results": a.record_as or a.out,
             },
             "env": extra,
             "raw_seconds": times[name],
@@ -196,7 +201,7 @@ def main() -> int:
             "delta_median_s": round(mv - mb, 3),
             "delta_pct": round(100 * (mv - mb) / mb, 1) if mb else None,
             "ci95_s": [round(lo, 3), round(hi, 3)],
-            # Significatif seulement si l'intervalle exclut zéro.
+            # Significant only if the interval excludes zero.
             "significant": lo > 0 or hi < 0,
         }
     result = {
@@ -208,9 +213,11 @@ def main() -> int:
             "prepare": a.prepare,
             "warmup": a.warmup,
             "interleaved": True,
-            "project_commit": first_line(["git", "rev-parse", "HEAD"], cwd),
+            "project_commit": os.environ.get("HOPLA_PROJECT_COMMIT") or first_line(["git", "rev-parse", "HEAD"], cwd),
             "cargo_lock_sha256": sha256_file(Path(cwd) / "Cargo.lock"),
-            "hopla_commit": first_line(["git", "rev-parse", "HEAD"], str(Path(__file__).resolve().parent)),
+            "hopla_commit": os.environ.get("HOPLA_COMMIT") or first_line(["git", "rev-parse", "HEAD"], str(Path(__file__).resolve().parent)),
+            # HCS-041: declared by run-isolated.sh AND checked here (container marker, loopback only).
+            "isolated": os.environ.get("HOPLA_ISOLATED") == "1" and Path("/.dockerenv").exists() and sorted(os.listdir("/sys/class/net")) == ["lo"],
             "nproc": os.cpu_count(),
             "governor": read("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"),
             "loadavg_start": round(load_start, 2),
@@ -221,7 +228,7 @@ def main() -> int:
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         Path(a.out).write_text(text, encoding="utf-8")
-        print(f"écrit : {a.out}", file=sys.stderr)
+        print(f"wrote {a.out}", file=sys.stderr)
     else:
         sys.stdout.write(text)
     return 0

@@ -1,0 +1,32 @@
+schema = 2
+id = "rust-sccache-local"
+title = "Cache rustc outputs across builds with sccache"
+kind = "compilation"
+applies = { tool = "cargo", rustc = "*", os = ["linux", "macos", "windows"] }
+requires = ["sccache"]
+
+[[detect]]
+env_unset = "RUSTC_WRAPPER"
+
+[[detect]]
+file = ".cargo/config.toml"
+missing = "build.rustc-wrapper"
+
+[[apply]]
+file = ".cargo/config.toml"
+set = { "build.rustc-wrapper" = "sccache" }
+
+[verify]
+run = ["cargo build --offline", "cargo test --offline"]
+
+[bench]
+env = { RUSTC_WRAPPER = "sccache" }
+scenarios = ["cold"]
+
+[[source]]
+url = "https://github.com/mozilla/sccache"
+quote = "you can define build.rustc-wrapper in the cargo configuration file"
+
+[[source]]
+url = "https://github.com/mozilla/sccache"
+quote = "Incrementally compiled crates are not cached by default"

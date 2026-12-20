@@ -1,8 +1,8 @@
 "use strict";
 // Copy to site/config.js (git-ignored) and fill in. Empty values hide the matching buttons.
-// checkout: hosted payment links (for example Stripe Payment Links), one per plan.
 window.HOPLA_CONFIG = {
-  contact_email: "",
-  prices: { solo: "", pro: "", team: "" },
-  checkout: { solo: "", pro: "", team: "" },
+  contact_email: "",  // early access and free audit requests (mailto)
+  download_url: "",   // public release page, https only
+  checkout_url: "",   // hosted payment link, https only
+  price: "",          // shown as typed, e.g. "9 € / month"
 };

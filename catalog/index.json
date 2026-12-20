@@ -1,47 +1,5 @@
 [
   {
-    "id": "node-ci-setup-node-cache",
-    "title": "Cache npm downloads in GitHub Actions with setup-node",
-    "kind": "compilation",
-    "recipe": {
-      "path": "recipes/node-ci-setup-node-cache.toml",
-      "sha256": "1c3d8d80ed558ad9e6961a53b561d598eb2044a69fe177d2c14198a18b2a1453"
-    },
-    "evidence": [
-      {
-        "path": "evidence/node-ci-setup-node-cache/bench/axios@v1.22.0-ci.json",
-        "sha256": "b22b3b08ee55c3653bb20dc670f0e8969632a2ed1b4ae35069b872dc6c0763af"
-      },
-      {
-        "path": "evidence/node-ci-setup-node-cache/roundtrip.json",
-        "sha256": "7c08ba11949ef7846988cb28203eb5191a376393ce3c1fb554c193e732e25697"
-      },
-      {
-        "path": "evidence/node-ci-setup-node-cache/sources.json",
-        "sha256": "14e8df06045d6f00ca70b64fbc82061cce35d25e68d912274569445671d42549"
-      }
-    ]
-  },
-  {
-    "id": "python-ci-setup-python-cache",
-    "title": "Cache pip downloads in GitHub Actions with setup-python",
-    "kind": "compilation",
-    "recipe": {
-      "path": "recipes/python-ci-setup-python-cache.toml",
-      "sha256": "8a3b6fd772ed76755c4e81fcaf65510b1c8ebe5d0f058d8a1fc34e9f16f5a464"
-    },
-    "evidence": [
-      {
-        "path": "evidence/python-ci-setup-python-cache/roundtrip.json",
-        "sha256": "5c6db0f78bbfc07d0db609d4862fb04183c8f20939e3b7fb6794793f0b04e077"
-      },
-      {
-        "path": "evidence/python-ci-setup-python-cache/sources.json",
-        "sha256": "a498b90cbf060d7caf9cbc0f17d8e62ef42daf6ccd17f6539dddb8aed25f94b3"
-      }
-    ]
-  },
-  {
     "id": "rust-ci-rust-cache",
     "title": "Cache Cargo dependencies in GitHub Actions with rust-cache",
     "kind": "compilation",

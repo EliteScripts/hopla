@@ -138,3 +138,23 @@ fn refuses_recipes_below_tested() {
     fs::remove_dir_all(&p).unwrap();
     fs::remove_dir_all(&cat).unwrap();
 }
+
+#[test]
+fn dry_run_shows_a_tested_recipe_but_writing_needs_allow_unproven() {
+    // rust-sccache-local is `tested`: the diff is shown, nothing is written without the flag.
+    let p = project("tested-dry-run");
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_hopla"))
+            .args(args)
+            .current_dir(&p)
+            .output()
+            .unwrap()
+    };
+    let o = run(&["apply", "rust-sccache-local"]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    assert!(String::from_utf8_lossy(&o.stdout).contains("--yes --allow-unproven"));
+    let o = run(&["apply", "rust-sccache-local", "--yes"]);
+    assert!(!o.status.success());
+    assert!(!p.join(".cargo/config.toml").exists(), "nothing written");
+    fs::remove_dir_all(&p).unwrap();
+}

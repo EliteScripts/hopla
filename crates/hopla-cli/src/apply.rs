@@ -145,7 +145,9 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
             m.join(" or ")
         );
     }
-    status_ok(cat.assess(e, today).status, o.allow_unproven)?;
+    // A dry run writes nothing: it is allowed on a `tested` recipe, the gate applies to --yes.
+    let status = cat.assess(e, today).status;
+    status_ok(status, o.allow_unproven || !o.yes)?;
     let bp = backup_path(&root, id);
     if bp.exists() {
         bail!(
@@ -161,7 +163,12 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
     let (diff, _) = preview(&root, e)?;
     print!("{diff}");
     if !o.yes {
-        println!("dry run: nothing written. Rerun with --yes to apply.");
+        let flag = if status == Status::Tested && !o.allow_unproven {
+            " --allow-unproven"
+        } else {
+            ""
+        };
+        println!("dry run: nothing written. Rerun with --yes{flag} to apply.");
         return Ok(true);
     }
     // 1. Backup on disk first.

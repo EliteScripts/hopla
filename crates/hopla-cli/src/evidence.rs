@@ -1,4 +1,4 @@
-//! Evidence files and computed status (SPEC.md §7). Status is never declared by a recipe.
+//! Evidence files and computed status (SPEC.md §8). Status is never declared by a recipe.
 
 use crate::recipe::{Recipe, Violation, v};
 use serde::{Deserialize, Serialize};

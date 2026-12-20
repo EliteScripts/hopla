@@ -14,7 +14,7 @@ AI systems and humans MAY propose. Only deterministic gates and recorded evidenc
 - **HCS-002** `schema` MUST be `2`. Unknown fields MUST be rejected.
 - **HCS-003** Free text is limited to `title` (1–72 chars). A recipe MUST NOT contain descriptions, prose or savings figures.
 - **HCS-004** `kind` MUST be one of `compilation`, `development`, `ai`. The three kinds are measured separately.
-- **HCS-005** `applies.tool` MUST be `cargo`, `npm` or `pip`. A project or fixture is in scope only if it has the tool's manifest: `Cargo.toml`; `package.json`; `requirements.txt` or `pyproject.toml`.
+- **HCS-005** `applies.tool` MUST be `cargo`. A project or fixture is in scope only if it has a `Cargo.toml`. HOPLA is a Rust tool.
 
 ```toml
 schema = 2
@@ -92,7 +92,13 @@ quote = "full debug info, default for dev"
 - **HCS-051** Automated AI reviewers MUST be called through API keys with a provider-side spending cap. Personal subscriptions (Claude, ChatGPT…) MUST NOT be used in automated pipelines.
 - **HCS-052** A review cannot override a gate. It can only block.
 
-## 7. Status (computed, never declared)
+## 7. Build wrapper
+
+- **HCS-070** `hopla build [cargo args]` runs `cargo build` with, for this process only, the `bench.env` of every cargo recipe that has a local scenario (`cold`, `warm` or `incremental`), passes the status gate (`verified`, or `tested` with `--allow-unproven`), has its `requires` tools in PATH, has `detect` true, and sets no variable the user already set. It writes nothing to the project. A recipe whose variables only concern the dev profile is not used with `--release` or `--profile`. Cargo's exit code is returned. Build times are appended to a local history file and never sent.
+
+- **HCS-071** `hopla compare` measures the user's own project: one uncounted warm-up of each variant (it fills compiler caches), then `--runs` pairs of clean builds, as-is and with the HCS-070 settings, alternating, each in its own throwaway target dir that is deleted at the end. It reports medians and says the result comes from that machine only. It refuses to run when no recipe applies or a build fails. It is a user measurement, never catalog evidence (HCS-040).
+
+## 8. Status (computed, never declared)
 
 | Status | Requires |
 |---|---|

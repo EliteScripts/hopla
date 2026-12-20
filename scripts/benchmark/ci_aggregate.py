@@ -31,8 +31,6 @@ def dir_mb(path):
 # Per tool: lockfile, measured command, version commands, output dir.
 TOOLS = {
     "cargo": ("Cargo.lock", "cargo build --locked", {"rustc": ["rustc", "-V"], "cargo": ["cargo", "-V"]}, "target"),
-    "npm": ("package-lock.json", "npm ci --ignore-scripts --no-audit --no-fund",
-            {"node": ["node", "--version"], "npm": ["npm", "--version"]}, "node_modules"),
 }
 
 

@@ -7,17 +7,17 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <title>HOPLA</title>
-<meta name="description" content="Faster Rust builds with proven, reversible recipes.">
+<meta name="description" content="Compile your Rust projects faster: measured, reversible fixes for Cargo, CI and Docker.">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-page="home">
 <header class="top wrap">
   <a class="mark" href="#">HOPLA</a>
   <nav aria-label="Sections">
-    <a href="#how" data-i18n="nav.how">How it works</a>
-    <a href="#proof" data-i18n="nav.proof">Proof</a>
-    <a href="#plans" data-i18n="nav.plans">Plans</a>
-    <a href="#faq" data-i18n="nav.faq">FAQ</a>
+    <a href="#catalog" data-i18n="nav.catalog">Catalog</a>
+    <a href="#start" data-i18n="nav.start">Get started</a>
+    <a href="#plans" data-i18n="nav.plans">Pricing</a>
+    <a href="docs.html" data-i18n="nav.docs">Docs</a>
   </nav>
   <label class="lang"><span class="sr" data-i18n="lang">Language</span>
     <select id="lang">
@@ -29,156 +29,77 @@
   </label>
 </header>
 
-<main class="wrap">
-<section class="hero">
+<main>
+<section class="hero wrap">
   <div>
-    <h1 data-i18n="hero.title">Faster Rust builds, with the receipts.</h1>
-    <p class="lede" data-i18n="hero.lede">HOPLA finds what slows down your Cargo builds and fixes it with recipes from official documentation, tested and measured. If a gain isn’t proven, it says so.</p>
+    <h1 data-i18n="home.title">Compile your Rust projects faster.</h1>
+    <p class="lede" data-i18n="home.lede">HOPLA finds what slows down your Cargo builds and fixes it in one command. Every gain is measured on real projects. Every change can be undone.</p>
     <p class="ctas">
-      <a class="btn" href="#start" data-i18n="hero.cta1">Get started</a>
-      <a class="btn ghost" href="#proof" data-i18n="hero.cta2">See the proof</a>
+      <a class="btn" href="#catalog" data-i18n="home.cta1">See the catalog</a>
+      <a class="btn ghost" href="#start" data-i18n="home.cta2">Get started</a>
     </p>
   </div>
-  <figure class="measure" id="measure" hidden>
-    <figcaption>
-      <span class="verdict" id="m-verdict"></span>
-      <span class="fine" id="m-title"></span>
-    </figcaption>
-    <div class="chart" id="m-chart" role="img"></div>
-    <dl class="facts" id="m-facts"></dl>
-    <p class="fine" id="m-env"></p>
+  <figure class="iso" id="iso-fig" hidden>
+    <div id="iso" role="img"></div>
+    <figcaption class="fine" data-i18n="iso.cap">Median build time on real open-source projects. Grey: as-is. Green: with the recipe. Each pair is drawn to the scale of its as-is time.</figcaption>
   </figure>
 </section>
 
-<section id="start" class="start">
-  <h2 data-i18n="get.title">Start in three steps</h2>
-  <ol class="steps3">
-    <li>
-      <h3 data-i18n="get.s1t">Download</h3>
-      <p data-i18n="get.s1d">One file, Linux x86_64. Check its SHA-256, then put it in your PATH.</p>
-      <p><a class="btn" href="https://github.com/EliteScripts/hopla/releases/latest" rel="noopener" data-i18n="get.dl">Download HOPLA</a></p>
-      <div class="code"><pre><code>sha256sum -c hopla-*.tar.gz.sha256
-tar xzf hopla-*.tar.gz
-install -m 755 hopla-*/hopla ~/.local/bin/</code></pre><button type="button" data-i18n="copy">Copy</button></div>
-    </li>
-    <li>
-      <h3 data-i18n="get.s2t">Audit your project</h3>
-      <p data-i18n="get.s2d">In your project folder. Read-only: nothing is changed. It lists the recipes that apply and their measured gain.</p>
-      <div class="code"><pre><code>cd my-project
-hopla audit</code></pre><button type="button" data-i18n="copy">Copy</button></div>
-      <p class="fine" data-i18n="get.s2n">No project yet? hopla new my-app creates one with the recipes already in place.</p>
-    </li>
-    <li>
-      <h3 data-i18n="get.s3t">Apply, keep or undo</h3>
-      <p data-i18n="get.s3d">First the exact diff, nothing written. Then apply: backup, rebuild and tests, automatic undo on failure.</p>
-      <div class="code"><pre><code>hopla apply rust-sccache-local
-hopla apply rust-sccache-local --yes --verify
-hopla rollback rust-sccache-local</code></pre><button type="button" data-i18n="copy">Copy</button></div>
-    </li>
-  </ol>
-  <div class="mcp">
-    <h3 data-i18n="get.mcpt">With Claude Code or another AI assistant</h3>
-    <p data-i18n="get.mcpd">HOPLA runs as a local MCP server: your assistant audits, shows the diff and applies only with your consent. Your account, your machine: nothing goes through us.</p>
-    <div class="code"><pre><code>claude mcp add hopla -- hopla mcp</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+<section id="catalog" class="band">
+  <div class="wrap">
+    <h2 data-i18n="cards.title">The catalog</h2>
+    <p data-i18n="cards.lede">Each recipe removes one cause of slow builds. The figure is its best gain measured on a real open-source project.</p>
+    <ul class="cards" id="cards"></ul>
+    <p class="fine" id="proofline"></p>
   </div>
-  <p class="fine" data-i18n="get.pay">Free forever: audit, apply, rollback, new. Subscription (live catalog, team report, support): run hopla upgrade.</p>
 </section>
 
-<section id="plain" class="plain">
-  <h2 data-i18n="plain.title">In plain words</h2>
-  <p data-i18n="plain.p1">A Rust program must be compiled, turned into a working app, before it runs. Like a dish that must be cooked before it is served. For Rust developers this cooking is slow, and it happens dozens of times a day.</p>
-  <p data-i18n="plain.p2">HOPLA is a book of kitchen recipes. It looks at your kitchen, suggests recipes from the official manual, applies them only if you agree, and can put everything back as it was. Every recipe is timed. If it doesn’t save time, the book says so.</p>
-</section>
-
-<section id="video">
+<section id="video" class="wrap">
   <h2 data-i18n="video.title">In under two minutes</h2>
   <video class="explainer" controls preload="metadata" playsinline poster="media/hopla-fr-poster.png" src="media/hopla-fr.mp4" aria-describedby="video-note"></video>
-  <p id="video-note" class="muted" data-i18n="video.note">Video in French. Every figure comes from the published benchmark files.</p>
+  <p id="video-note" class="fine" data-i18n="video.note">Video in French. Every figure comes from the published benchmark files.</p>
 </section>
 
-<section id="day">
-  <h2 data-i18n="day.title">For Rust developers, day to day</h2>
-  <div class="scroll">
-  <table class="day">
-    <thead><tr><th scope="col" data-i18n="day.a">Today</th><th scope="col" data-i18n="day.b">With HOPLA</th></tr></thead>
-    <tbody>
-      <tr><td data-i18n="d1a">Waiting for builds, dozens of times a day</td><td data-i18n="d1b">Settings that shorten the wait, applied in one command</td></tr>
-      <tr><td data-i18n="d2a">A target/ folder that eats gigabytes</td><td id="d2b" data-i18n="d2b">Smaller builds, measured on real projects</td></tr>
-      <tr><td data-i18n="d3a">Slow CI, billed by the minute</td><td data-i18n="d3b">Missing caches and wrong CI settings detected</td></tr>
-      <tr><td data-i18n="d4a">Contradictory advice on forums</td><td data-i18n="d4b">Every recipe quotes the official docs, re-checked nightly</td></tr>
-      <tr><td data-i18n="d5a">Fear of breaking your setup</td><td data-i18n="d5b">Exact backup, build and tests checked, one-command undo</td></tr>
-      <tr><td data-i18n="d6a">No time to follow every Rust release</td><td data-i18n="d6b">With a subscription, the catalog keeps up for you</td></tr>
-    </tbody>
-  </table>
+<section id="start" class="wrap">
+  <h2 data-i18n="go.title">Three commands</h2>
+  <ol class="go">
+    <li><code>hopla build</code><span data-i18n="go.s0">Instead of cargo build, same options. The measured settings are on for this build only. Nothing is written.</span></li>
+    <li><code>hopla audit</code><span data-i18n="go.s1">Finds what slows your build. Reads, writes nothing.</span></li>
+    <li><code>hopla apply &lt;recipe&gt; --yes</code><span data-i18n="go.s2">Makes a fix permanent: exact change, rebuild and tests, undo with hopla rollback.</span></li>
+  </ol>
+  <p data-i18n="go.mcp">Or let your AI assistant do it:</p>
+  <div class="code"><pre><code>claude mcp add hopla -- hopla mcp</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+  <p class="ctas"><a class="btn ghost" href="docs.html#start" data-i18n="go.docs">Install and full guide</a></p>
+</section>
+
+<section id="plans" class="band">
+  <div class="wrap">
+    <h2 data-i18n="plans.title">Pricing</h2>
+    <div class="plans">
+      <div class="plan">
+        <h3 data-i18n="pl.free">Free</h3>
+        <ul class="checks">
+          <li data-i18n="pf1">Audit, apply, undo, new project</li>
+          <li data-i18n="pf2">MCP server for Claude Code and other assistants</li>
+          <li data-i18n="pf3">The catalog in the binary, with its evidence</li>
+        </ul>
+      </div>
+      <div class="plan next">
+        <h3 data-i18n="pl.sub">Subscription, in preparation</h3>
+        <p class="fine" id="pl-price" data-i18n="pl.subd">Not priced yet. Early access on request.</p>
+        <ul class="checks">
+          <li data-i18n="ps1">Catalog kept current as Rust, crates and CI change</li>
+          <li data-i18n="ps2">CI build-time report for your team</li>
+          <li data-i18n="ps3">Private team recipes and support</li>
+        </ul>
+        <p class="ctas" id="plan-ctas"></p>
+      </div>
+    </div>
   </div>
 </section>
-
-<section id="how">
-  <h2 data-i18n="how.title">How it works</h2>
-  <ol class="steps">
-    <li><b data-i18n="s1.t">Audit</b><span data-i18n="s1.d">Reads your Cargo config, CI and Dockerfiles, on your machine.</span></li>
-    <li><b data-i18n="s2.t">Match</b><span data-i18n="s2.d">Each problem points to a recipe from the catalog.</span></li>
-    <li><b data-i18n="s3.t">Apply</b><span data-i18n="s3.d">With your consent. Formatting and comments are kept.</span></li>
-    <li><b data-i18n="s4.t">Verify</b><span data-i18n="s4.d">Your project is built and tested with the change.</span></li>
-    <li><b data-i18n="s5.t">Keep or undo</b><span data-i18n="s5.d">One command restores every file exactly.</span></li>
-  </ol>
-</section>
-
-<section id="proof">
-  <h2 data-i18n="proof.title">What “verified” means</h2>
-  <p data-i18n="proof.lede">A recipe passes three gates. Its status is computed from evidence, never typed by hand. Change one byte of a recipe and its evidence no longer counts.</p>
-  <ol class="ladder" id="ladder">
-    <li data-status="sourced"><b data-i18n="st.sourced">Sourced</b><span data-i18n="r1.d">Quotes an official page, re-checked every night.</span></li>
-    <li data-status="tested"><b data-i18n="st.tested">Tested</b><span data-i18n="r2.d">Applied to sample projects: fix works, runs twice safely, undo is exact, build and tests pass.</span></li>
-    <li data-status="verified"><b data-i18n="st.verified">Verified</b><span data-i18n="r3.d">Faster on a real open-source project, measured offline in a container, reviewed by two independent vendors.</span></li>
-  </ol>
-  <h3 data-i18n="cat.title">Catalog today</h3>
-  <ul class="catalog" id="catalog"></ul>
-  <p class="fine"><span data-i18n="cat.rules">Rules (HCS-xxx) are defined in</span> <a href="https://github.com/EliteScripts/hopla/blob/main/SPEC.md">SPEC.md</a>.</p>
-</section>
-
-<section id="plans">
-  <h2 data-i18n="plans.title">Why subscribe</h2>
-  <p data-i18n="plans.lede">The free CLI finds the problems. A subscription keeps your builds fast as Rust, your dependencies and your CI evolve, without reading release notes or running benchmarks yourself.</p>
-  <div class="scroll">
-  <table class="plans">
-    <thead><tr><th scope="col"></th><th scope="col">Free</th><th scope="col">Solo</th><th scope="col">Pro</th><th scope="col">Team</th></tr></thead>
-    <tbody>
-      <tr><th scope="row" data-i18n="p1">Local audit</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-      <tr><th scope="row" data-i18n="p2">Core recipes, with undo</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-      <tr><th scope="row" data-i18n="p3">Full verified catalog, kept current</th><td></td><td>✓</td><td>✓</td><td>✓</td></tr>
-      <tr><th scope="row" data-i18n="p4">Claude Code skills and MCP server</th><td></td><td>✓</td><td>✓</td><td>✓</td></tr>
-      <tr><th scope="row" data-i18n="p5">Benchmarks on your own project</th><td></td><td>✓</td><td>✓</td><td>✓</td></tr>
-      <tr><th scope="row" data-i18n="p6">History, detailed reports, more projects</th><td></td><td></td><td>✓</td><td>✓</td></tr>
-      <tr><th scope="row" data-i18n="p7">Private team catalog, CI time report</th><td></td><td></td><td></td><td>✓</td></tr>
-    </tbody>
-    <tfoot id="plan-row" hidden><tr><th scope="row" data-i18n="plans.price">Price</th><td>0</td><td data-plan="solo"></td><td data-plan="pro"></td><td data-plan="team"></td></tr></tfoot>
-  </table>
-  </div>
-  <p class="fine" data-i18n="plans.note">Early access. Prices are not set yet.</p>
-  <p class="ctas" id="plan-ctas">
-    <a class="btn ghost" href="#start" data-i18n="cta.free">Install the free CLI</a>
-  </p>
-  <ul class="keep">
-    <li data-i18n="k1">Your code stays on your machine.</li>
-    <li data-i18n="k2">Your AI account stays yours. HOPLA never resells AI usage.</li>
-    <li data-i18n="k3">Every recipe links to its source and its measurements.</li>
-  </ul>
-</section>
-
-<section id="faq">
-  <h2 data-i18n="faq.title">Questions</h2>
-  <details><summary data-i18n="q1">Does HOPLA change my code?</summary><p data-i18n="a1">No. Only build configuration (Cargo.toml, .cargo/config.toml), only with your consent, and every change can be undone exactly.</p></details>
-  <details><summary data-i18n="q2">Which projects are supported?</summary><p data-i18n="a2">Rust projects built with Cargo, on Linux. Other languages come once Rust recipes are proven.</p></details>
-  <details><summary data-i18n="q3">Why trust the numbers?</summary><p data-i18n="a3">Each measurement records the machine, toolchain and project commit, runs offline in a container, and counts only if its 95% interval excludes zero. Anyone can rerun it.</p></details>
-  <details><summary data-i18n="q4">Do I need an AI subscription?</summary><p data-i18n="a4">No. The CLI works on its own. If you use an AI assistant, it runs on your own account.</p></details>
-  <details><summary data-i18n="q6">What is the MCP server?</summary><p data-i18n="a6">MCP (Model Context Protocol) is the standard way for AI assistants such as Claude Code to use tools. With it, your assistant can audit your project, propose a HOPLA recipe, apply it with your consent and undo it, without you typing commands. It is in development and will be part of the paid plans.</p></details>
-  <details><summary data-i18n="q5">How much does it cost?</summary><p data-i18n="a5">The CLI and the local audit are free. Paid plans are not priced yet.</p></details>
-</section>
-
 </main>
 
-<footer class="wrap fine"><span data-i18n="foot">Figures on this page are generated from the catalog evidence.</span></footer>
+<footer class="wrap fine"><span data-i18n="foot">Figures on this page are generated from the catalog evidence.</span> <a href="docs.html" data-i18n="nav.docs">Docs</a></footer>
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="i18n.js"></script>

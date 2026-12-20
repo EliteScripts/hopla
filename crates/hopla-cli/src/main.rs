@@ -12,6 +12,7 @@ mod newproj;
 mod ops;
 mod recipe;
 mod report;
+mod wrap;
 
 use anyhow::{Result, bail};
 use catalog::Catalog;
@@ -79,6 +80,37 @@ enum Cmd {
         #[arg(long, env = "HOPLA_CATALOG")]
         catalog: Option<PathBuf>,
     },
+    /// `cargo build` with the measured settings of applicable recipes, this build only (HCS-070)
+    Build {
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+        /// Also use `tested` recipes whose gain is not proven yet
+        #[arg(long, env = "HOPLA_ALLOW_UNPROVEN", value_parser = clap::builder::BoolishValueParser::new())]
+        allow_unproven: bool,
+        #[arg(long, env = "HOPLA_CATALOG")]
+        catalog: Option<PathBuf>,
+        /// Passed to `cargo build` as is, e.g. `hopla build --release`
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+    /// Measure your own project: clean builds as-is vs `hopla build`, alternating (HCS-071)
+    Compare {
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+        /// Counted clean builds of each variant, after one warm-up each
+        #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u16).range(1..=20))]
+        runs: u16,
+        /// Also use `tested` recipes whose gain is not proven yet
+        #[arg(long, env = "HOPLA_ALLOW_UNPROVEN", value_parser = clap::builder::BoolishValueParser::new())]
+        allow_unproven: bool,
+        #[arg(long, env = "HOPLA_CATALOG")]
+        catalog: Option<PathBuf>,
+        /// Passed to `cargo build` as is
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+    /// Build times recorded by `hopla build`, per project (local only)
+    Stats,
     /// Local MCP server on stdio, for AI assistants (e.g. `claude mcp add hopla -- hopla mcp`)
     Mcp,
     /// What the free CLI does, what a subscription adds, and where to subscribe
@@ -236,7 +268,7 @@ fn run() -> Result<ExitCode> {
                     },
                 });
                 eprintln!(
-                    "\nMore: `hopla audit --report` (Markdown) · team features and MCP: `hopla upgrade`"
+                    "\nEvery day: `hopla build` instead of `cargo build` (measured settings, nothing written) · `hopla audit --report` · `hopla mcp` · `hopla upgrade`"
                 );
             }
             return Ok(ExitCode::SUCCESS);
@@ -268,6 +300,28 @@ fn run() -> Result<ExitCode> {
                 ExitCode::FAILURE
             });
         }
+        Cmd::Build {
+            path,
+            allow_unproven,
+            catalog,
+            args,
+        } => {
+            let (dir, today) = resolve_catalog(catalog)?;
+            let cat = Catalog::load(&dir)?;
+            return wrap::build(&cat, &today, &path, allow_unproven, &args);
+        }
+        Cmd::Compare {
+            path,
+            runs,
+            allow_unproven,
+            catalog,
+            args,
+        } => {
+            let (dir, today) = resolve_catalog(catalog)?;
+            let cat = Catalog::load(&dir)?;
+            return wrap::compare(&cat, &today, &path, allow_unproven, runs.into(), &args);
+        }
+        Cmd::Stats => return wrap::stats(),
         Cmd::Mcp => {
             mcp::serve()?;
             return Ok(ExitCode::SUCCESS);

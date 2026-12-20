@@ -1,0 +1,11 @@
+[package]
+name = "demo3d"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+three-d = "=0.19.0"
+
+# Standalone: not a member of the engine workspace.
+[workspace]

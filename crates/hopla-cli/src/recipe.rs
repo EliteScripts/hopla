@@ -125,8 +125,6 @@ pub struct WorkflowStep {
 pub fn manifests(tool: &str) -> &'static [&'static str] {
     match tool {
         "cargo" => &["Cargo.toml"],
-        "npm" => &["package.json"],
-        "pip" => &["requirements.txt", "pyproject.toml"],
         _ => &[],
     }
 }
@@ -300,10 +298,7 @@ impl Recipe {
         if manifests(&self.applies.tool).is_empty() {
             e.push(v(
                 "HCS-005",
-                format!(
-                    "applies.tool `{}` must be cargo, npm or pip",
-                    self.applies.tool
-                ),
+                format!("applies.tool `{}` must be cargo", self.applies.tool),
             ));
         }
         if self.detect.is_empty() {
@@ -675,22 +670,45 @@ mod tests {
 
     #[test]
     fn workflow_inputs_are_plain_and_matched_hcs025_hcs020_hcs005() {
-        let text = std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../catalog/recipes/node-ci-setup-node-cache.toml"
-        ))
-        .unwrap();
-        let off = vec!["https://github.com/actions/setup-node".to_string()];
+        // A Rust workflow_input recipe, inline: the op is generic, no catalog recipe uses it today.
+        let text = r#"schema = 2
+id = "rust-ci-cache-on-failure"
+title = "Keep the rust-cache cache when a CI job fails"
+kind = "compilation"
+applies = { tool = "cargo", rustc = "*", os = ["linux"] }
+
+[[detect]]
+exists_any = ["Cargo.lock", "Cargo.toml"]
+
+[[detect]]
+workflow_input_missing = { uses = "Swatinem/rust-cache", key = "cache-on-failure" }
+
+[[apply]]
+file = ".github/workflows"
+workflow_input = { uses = "Swatinem/rust-cache", key = "cache-on-failure", value = "true" }
+
+[verify]
+run = ["cargo build --offline"]
+
+[bench]
+env = {}
+scenarios = ["ci"]
+
+[[source]]
+url = "https://github.com/Swatinem/rust-cache"
+quote = "cache-on-failure"
+"#;
+        let off = vec!["https://github.com/Swatinem/rust-cache".to_string()];
         let rules = |r: &Recipe| {
-            r.validate("node-ci-setup-node-cache", &off)
+            r.validate("rust-ci-cache-on-failure", &off)
                 .into_iter()
                 .map(|v| v.rule)
                 .collect::<Vec<_>>()
         };
-        let ok: Recipe = toml::from_str(&text).unwrap();
+        let ok: Recipe = toml::from_str(text).unwrap();
         assert_eq!(rules(&ok), Vec::<&str>::new());
         let input = |r: &mut Recipe| r.apply[0].workflow_input.as_mut().unwrap().clone();
-        for bad in ["npm\n  evil: 1", "'npm'", "{a: 1}", "", "-npm"] {
+        for bad in ["true\n  evil: 1", "'true'", "{a: 1}", "", "-true"] {
             let mut r = ok.clone();
             let mut w = input(&mut r);
             w.value = Some(bad.into());
@@ -699,7 +717,7 @@ mod tests {
         }
         let mut r = ok.clone();
         let mut w = input(&mut r);
-        w.key = "node-version".into();
+        w.key = "shared-key".into();
         r.apply[0].workflow_input = Some(w);
         assert!(
             rules(&r).contains(&"HCS-025"),

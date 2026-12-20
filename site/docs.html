@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>HOPLA documentation</title>
+<meta name="description" content="Faster Rust builds with tested, measured, reversible recipes.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="docs">
+<header class="top wrap">
+  <a class="mark" href="index.html">HOPLA</a>
+  <nav aria-label="Sections">
+    <a href="index.html" data-i18n="nav.home">Home</a>
+    <a href="#start" data-i18n="nav.start">Get started</a>
+    <a href="#demo" data-i18n="nav.demo">Demo</a>
+    <a href="#proof" data-i18n="nav.proof">Proof</a>
+    <a href="#recipes" data-i18n="nav.recipes">Recipes</a>
+    <a href="#faq" data-i18n="nav.faq">FAQ</a>
+  </nav>
+  <label class="lang"><span class="sr" data-i18n="lang">Language</span>
+    <select id="lang">
+      <option value="en">English</option>
+      <option value="fr">Français</option>
+      <option value="de">Deutsch</option>
+      <option value="es">Español</option>
+    </select>
+  </label>
+</header>
+
+<main>
+<section class="wrap doc-head">
+  <h1 data-i18n="docs.title">Documentation</h1>
+  <p class="lede" data-i18n="docs.lede">Install, first commands, the 3D demo, every measurement and how a recipe is built.</p>
+</section>
+
+
+
+<section id="start" class="wrap">
+  <h2 data-i18n="get.title">Try it in three steps</h2>
+  <ol class="steps3">
+    <li>
+      <h3 data-i18n="get.s1t">Download</h3>
+      <p data-i18n="get.s1d">One file for Linux x86_64. Check its SHA-256, then put it in your PATH.</p>
+      <p><a class="btn" id="dl-link" hidden rel="noopener" data-i18n="get.dl">Download HOPLA</a><span class="fine" id="dl-soon" data-i18n="get.soon">The public download opens soon. Early access on request.</span></p>
+      <div class="code"><pre><code>sha256sum -c hopla-*.tar.gz.sha256
+tar xzf hopla-*.tar.gz
+install -m 755 hopla-*/hopla ~/.local/bin/</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+    </li>
+    <li>
+      <h3 data-i18n="get.s2t">Audit, read-only</h3>
+      <p data-i18n="get.s2d">In your project folder. Nothing is written. Each finding names its recipe and its measured gain.</p>
+      <div class="code"><pre><code>cd my-project
+hopla audit</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+      <p class="fine" data-i18n="get.new">No project yet? hopla new my-app creates one with the recipes in place.</p>
+    </li>
+    <li>
+      <h3 data-i18n="get.s3t">Apply, keep or undo</h3>
+      <p data-i18n="get.s3d">Without --yes you only see the diff. With it: backup, change, build and tests, automatic undo if they fail.</p>
+      <div class="code"><pre><code>hopla apply rust-sccache-local
+hopla apply rust-sccache-local --yes --verify
+hopla rollback rust-sccache-local</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+    </li>
+  </ol>
+  <p data-i18n="get.build">Every day after that: hopla build instead of cargo build. Same options, the measured settings for that build only, nothing written. hopla stats shows your build times.</p>
+  <div class="code"><pre><code>hopla build --release</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+
+  <figure class="term" id="term" hidden>
+    <figcaption class="fine" data-i18n="term.cap">Real output, on the 3D demo project below.</figcaption>
+    <div class="screen"><pre><span class="prompt">$ hopla audit</span>
+<span id="term-audit"></span><span class="prompt">$ hopla apply rust-sccache-local</span>
+<span id="term-apply"></span></pre></div>
+  </figure>
+
+  <div class="mcp">
+    <h3 data-i18n="get.mcpt">With Claude Code or another AI assistant</h3>
+    <p data-i18n="get.mcpd">HOPLA is also a local MCP server, free. Your assistant audits, shows the diff and applies only with your consent. Your account, your machine: nothing goes through us.</p>
+    <div class="code"><pre><code>claude mcp add hopla -- hopla mcp</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+  </div>
+</section>
+
+<section id="demo" class="band">
+  <div class="wrap split">
+    <div>
+      <h2 data-i18n="demo.title">A proof you run yourself</h2>
+      <p data-i18n="demo.lede">demo3d is a small Rust program that opens a window with 3D objects. It pulls in 174 crates, like a real app. One script builds it as-is and after hopla apply, then opens the window with both times drawn as 3D bars.</p>
+      <ul class="checks">
+        <li data-i18n="demo.l1">Builds run offline in a throwaway container, with no access to your files or secrets.</li>
+        <li data-i18n="demo.l2">hopla audit and hopla apply change the copy, exactly as on your project.</li>
+        <li data-i18n="demo.l3">Clean builds alternate, three times each. The median is shown.</li>
+        <li data-i18n="demo.l4">The first build with an empty cache is shown too. It is not faster: the cache pays off from the next build.</li>
+      </ul>
+      <div class="code"><pre><code>cd hopla
+demo/prove.sh</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+      <p class="fine" data-i18n="demo.need">Needs Docker and the HOPLA repository (early access for now).</p>
+    </div>
+    <figure class="window">
+      <svg viewBox="0 0 420 300" role="img" aria-labelledby="win-cap">
+        <rect class="w-frame" x="1" y="1" width="418" height="298" rx="10"/>
+        <path class="w-bar" d="M1 11a10 10 0 0 1 10-10h398a10 10 0 0 1 10 10v19H1z"/>
+        <circle class="w-dot" cx="18" cy="15.5" r="4.5"/><circle class="w-dot" cx="33" cy="15.5" r="4.5"/><circle class="w-dot" cx="48" cy="15.5" r="4.5"/>
+        <path class="w-floor" d="M60 228l150-62 150 62-150 62z"/>
+        <g class="w-red"><path class="t" d="M110 99l30-12 30 12-30 12z"/><path class="l" d="M110 99l30 12v118l-30-12z"/><path class="r" d="M140 111l30-12v118l-30 12z"/></g>
+        <g class="w-amber"><path class="t" d="M240 106l30-12 30 12-30 12z"/><path class="l" d="M240 106l30 12v111l-30-12z"/><path class="r" d="M270 118l30-12v111l-30 12z"/></g>
+        <g class="w-green"><path class="t" d="M175 186l30-12 30 12-30 12z"/><path class="l" d="M175 186l30 12v52l-30-12z"/><path class="r" d="M205 198l30-12v52l-30 12z"/></g>
+        <circle class="w-moon" cx="72" cy="160" r="7"/><circle class="w-moon" cx="352" cy="170" r="7"/><circle class="w-moon" cx="316" cy="262" r="6"/><circle class="w-moon" cx="98" cy="258" r="6"/><circle class="w-moon" cx="215" cy="142" r="5"/>
+      </svg>
+      <figcaption id="win-cap" class="fine" data-i18n="demo.cap">The demo window. Red: as-is. Green: after hopla apply. Amber: first build with an empty cache. The times are in the window title.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="proof" class="wrap">
+  <h2 data-i18n="proof.title">Measurements</h2>
+  <p data-i18n="proof.lede">Every figure on this page is read from the benchmark files of the catalog. Runs alternate between the two variants, offline in a container or on fresh GitHub runners. A gain counts only if its 95 % interval excludes zero.</p>
+  <figure class="measure" id="measure" hidden>
+    <figcaption>
+      <span class="verdict" id="m-verdict"></span>
+      <span class="fine" id="m-title"></span>
+    </figcaption>
+    <div class="chart" id="m-chart" role="img"></div>
+    <dl class="facts" id="m-facts"></dl>
+    <p class="fine" id="m-env"></p>
+  </figure>
+  <h3 data-i18n="all.title">All measurements, including the ones that failed</h3>
+  <div class="scroll">
+    <table class="all">
+      <thead><tr>
+        <th scope="col" data-i18n="all.what">Recipe</th><th scope="col" data-i18n="all.project">Project</th><th scope="col" data-i18n="all.scenario">Build</th>
+        <th scope="col" class="n" data-i18n="all.before">Before</th><th scope="col" class="n" data-i18n="all.after">After</th><th scope="col" class="n" data-i18n="all.delta">Change</th><th scope="col" data-i18n="all.verdict">Verdict</th>
+      </tr></thead>
+      <tbody id="all"></tbody>
+    </table>
+  </div>
+  <p class="fine" data-i18n="all.note">Median of the runs. “Study”: an idea measured before it becomes a recipe.</p>
+</section>
+
+<section id="recipes" class="band">
+  <div class="wrap">
+    <h2 data-i18n="rec.title">What a recipe is</h2>
+    <p data-i18n="rec.lede">A recipe is a short file of code, not advice. The engine reads it, checks it, applies it and measures it. Here is a real one.</p>
+    <div class="anatomy">
+      <div class="screen"><pre id="anatomy"></pre></div>
+      <dl class="legend">
+        <div><dt>detect</dt><dd data-i18n="an.detect">When the problem is present. Otherwise nothing happens.</dd></div>
+        <div><dt>apply</dt><dd data-i18n="an.apply">The exact change. Formatting and comments are kept.</dd></div>
+        <div><dt>verify</dt><dd data-i18n="an.verify">Commands that must still pass after the change.</dd></div>
+        <div><dt>bench</dt><dd data-i18n="an.bench">How the gain is measured, and on which build.</dd></div>
+        <div><dt>source</dt><dd data-i18n="an.source">An official page and an exact quote, re-checked every night.</dd></div>
+      </dl>
+    </div>
+    <h3 data-i18n="lad.title">Three gates before “verified”</h3>
+    <ol class="ladder" id="ladder">
+      <li data-status="sourced"><b data-i18n="st.sourced">Sourced</b><span data-i18n="r1.d">Quotes an official page, re-checked every night.</span></li>
+      <li data-status="tested"><b data-i18n="st.tested">Tested</b><span data-i18n="r2.d">Applied to sample projects: the fix works, runs twice safely, undo is exact, build and tests pass.</span></li>
+      <li data-status="verified"><b data-i18n="st.verified">Verified</b><span data-i18n="r3.d">Faster on a real open-source project, and reviewed by two independent vendors.</span></li>
+    </ol>
+    <p class="fine" data-i18n="lad.note">The status is computed from evidence, never typed by hand. Change one byte of a recipe and its evidence no longer counts.</p>
+    <h3 data-i18n="cat.title">The catalog today</h3>
+    <ul class="catalog" id="status-list"></ul>
+    <p class="fine" data-i18n="cat.rules">Rules (HCS-xxx) are defined in SPEC.md, in the repository.</p>
+  </div>
+</section>
+
+
+<section id="faq" class="wrap">
+  <h2 data-i18n="faq.title">Questions</h2>
+  <details><summary data-i18n="q1">Does HOPLA change my code?</summary><p data-i18n="a1">No. Only build settings (Cargo.toml, .cargo/config.toml, GitHub Actions workflows), only with your consent, and every change can be undone exactly.</p></details>
+  <details><summary data-i18n="q2">Which projects are supported?</summary><p data-i18n="a2">Rust with Cargo first: local builds, GitHub Actions and Docker. The first npm and pip recipes cover GitHub Actions caches. The CLI runs on Linux.</p></details>
+  <details><summary data-i18n="q3">Why trust the numbers?</summary><p data-i18n="a3">Each measurement records the machine, toolchain and project commit, runs offline, alternates the two variants and counts only if its 95 % interval excludes zero. Failed measurements stay published. Anyone can rerun them.</p></details>
+  <details><summary data-i18n="q7">Why are the recipes “tested” and not “verified”?</summary><p data-i18n="a7">“Verified” also needs two independent reviews. They are not done yet, so the page says so.</p></details>
+  <details><summary data-i18n="q4">Do I need an AI subscription?</summary><p data-i18n="a4">No. The CLI works on its own. If you use an AI assistant, it runs on your own account.</p></details>
+  <details><summary data-i18n="q6">What is the MCP server?</summary><p data-i18n="a6">MCP (Model Context Protocol) lets AI assistants such as Claude Code use tools. Through it, your assistant can audit your project, show a recipe’s diff, apply it with your consent and undo it. It is in the free binary.</p></details>
+  <details><summary data-i18n="q5">How much does it cost?</summary><p data-i18n="a5">The CLI, the audit and the MCP server are free. The subscription is in preparation and not priced yet.</p></details>
+</section>
+</main>
+
+<footer class="wrap fine"><span data-i18n="foot">Figures on this page are generated from the catalog evidence.</span></footer>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

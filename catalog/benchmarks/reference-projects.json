@@ -1,5 +1,5 @@
 {
-  "_note": "Reference projects pinned on 2026-12-19. lock_packages = packages in Cargo.lock at the tag. Never change a tag without re-benchmarking every verified recipe. edit = string literal changed before each incremental run (scripts/benchmark/edit.py).",
+  "_note": "Reference projects pinned on 2026-12-19 (bat, egui on 2026-12-21). build = extra cargo build arguments (the package a developer builds). lock_packages = packages in Cargo.lock at the tag. Never change a tag without re-benchmarking every verified recipe. edit = string literal changed before each incremental run (scripts/benchmark/edit.py).",
   "projects": [
     {
       "id": "small",
@@ -41,6 +41,38 @@
       "edit": {
         "file": "axum/src/routing/mod.rs",
         "anchor": "Nesting at the root is no longer supported. Use merge instead."
+      }
+    },
+    {
+      "id": "cli-c",
+      "name": "bat",
+      "repo": "https://github.com/sharkdp/bat",
+      "tag": "v0.27.0",
+      "commit": "a1a7917e6bdceb8ba0563254b339935df914c9db",
+      "license": "MIT OR Apache-2.0",
+      "lock_packages": 300,
+      "profile": "CLI with C dependencies (libgit2, oniguruma) and build scripts",
+      "edit": {
+        "file": "src/bin/bat/main.rs",
+        "anchor": "Detected terminal color scheme"
+      }
+    },
+    {
+      "id": "gui",
+      "name": "egui",
+      "repo": "https://github.com/emilk/egui",
+      "tag": "0.38.1",
+      "commit": "4c9460b644b27168d16fdadf646f4390aab2250f",
+      "license": "MIT OR Apache-2.0",
+      "lock_packages": 625,
+      "profile": "GUI app on wgpu and winit (graphics, games)",
+      "build": [
+        "-p",
+        "egui_demo_app"
+      ],
+      "edit": {
+        "file": "crates/egui_demo_app/src/wrap_app.rs",
+        "anchor": "Forget scroll, positions, sizes etc"
       }
     }
   ]

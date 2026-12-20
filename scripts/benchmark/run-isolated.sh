@@ -10,6 +10,11 @@ src="${HOPLA_REFS_DIR:-$HOME/.cache/hopla/refs}/$project"
 iso="$HOME/.cache/hopla/iso"
 out="$root/catalog/evidence/$recipe/bench"
 [ -d "$src/.git" ] || { echo "missing $src: run fetch-refs.sh" >&2; exit 1; }
+# Disque : refuser sous 6 Go libres (deux target/ + cache de compilation d'un gros projet), et
+# toujours effacer les artefacts de ce projet en sortie, même en cas d'échec (seul le JSON compte).
+free_gb=$(df -P --block-size=1G "$HOME" | awk 'NR==2 {print $4}')
+[ "$free_gb" -ge "${HOPLA_MIN_FREE_GB:-6}" ] || { echo "only ${free_gb} GB free, need ${HOPLA_MIN_FREE_GB:-6}: not starting" >&2; exit 1; }
+trap 'rm -rf "$iso/target/$project" "$iso/target/src/$project" "$iso/target/tool-cache/$project"' EXIT
 # cold: empty target before each run. incremental: warm build, then a real one-literal edit before each run,
 # on a writable copy of the read-only source.
 case $scenario in
@@ -31,6 +36,9 @@ if [ -n "$requires" ]; then
   rm -rf "$iso/target/tool-cache/$project"
   extra=(-e "SCCACHE_DIR=/bench-target/tool-cache/$project" -e SCCACHE_IDLE_TIMEOUT=0)
 fi
+# Optional per-project cargo build arguments (e.g. -p <app>), from reference-projects.json.
+mapfile -t build < <(python3 -I -c 'import json,sys; n,t=sys.argv[2].split("@",1); p=next(p for p in json.load(open(sys.argv[1]))["projects"] if p["name"]==n and p["tag"]==t); print("\n".join(p.get("build",[])), end="")' \
+  "$root/catalog/benchmarks/reference-projects.json" "$project")
 mkdir -p "$iso/cargo" "$iso/target" "$out"
 common=(--rm --init --label hopla-bench=1 --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges
   -e CARGO_HOME=/cargo -e HOME=/tmp -v "$iso/cargo:/cargo" -v "$src:/src:ro" -w /src)
@@ -42,4 +50,4 @@ docker run "${common[@]}" --network none \
   "$image" python3 -I /hopla/bench.py --scenario "$scenario" --project "$project" --cwd /src --runs "$runs" "${mode[@]}" \
     --variant base --variant "recipe=$env" --target-root /bench-target \
     --out "/out/$project-$scenario.json" --record-as "catalog/evidence/$recipe/bench/$project-$scenario.json" \
-    -- cargo build --offline --locked
+    -- cargo build --offline --locked "${build[@]}"

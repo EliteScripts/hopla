@@ -125,7 +125,10 @@ pub fn build(
             Skip::Unproven(id) => eprintln!(
                 "hopla: {id} not used: tested, gain not proven (--allow-unproven or HOPLA_ALLOW_UNPROVEN=1)"
             ),
-            Skip::Missing(id, t) => eprintln!("hopla: {id} not used: `{t}` is not installed"),
+            Skip::Missing(id, t) => eprintln!(
+                "hopla: {id} not used: `{t}` is not installed{}",
+                install_hint(t)
+            ),
             Skip::AlreadySet(id, k) => eprintln!("hopla: {id} not used: {k} is already set"),
         }
     }
@@ -313,6 +316,14 @@ pub fn stats() -> Result<ExitCode> {
     }
     println!("History: {} (local only)", h.display());
     Ok(ExitCode::SUCCESS)
+}
+
+/// Commande d'installation d'un outil requis, quand elle est sûre et connue (crate officielle).
+fn install_hint(tool: &str) -> &'static str {
+    match tool {
+        "sccache" => " (install it: cargo install sccache --locked)",
+        _ => "",
+    }
 }
 
 #[cfg(test)]

@@ -2,7 +2,7 @@ schema = 2
 id = "rust-sccache-local"
 title = "Cache rustc outputs across builds with sccache"
 kind = "compilation"
-applies = { tool = "cargo", rustc = "*", os = ["linux", "macos", "windows"] }
+applies = { tool = "cargo", rustc = "*", os = ["linux"] }
 requires = ["sccache"]
 
 [[detect]]

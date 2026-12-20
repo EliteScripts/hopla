@@ -5,7 +5,7 @@
     "kind": "compilation",
     "recipe": {
       "path": "recipes/rust-ci-rust-cache.toml",
-      "sha256": "767ee877b98753a1bb080808e4a64ef01dd7a6bae808f283d374a5929bf97b32"
+      "sha256": "40ca39431c28ddd416b21898327b7ce4f161bf6aa94a815411b7a7062da60555"
     },
     "evidence": [
       {
@@ -14,11 +14,11 @@
       },
       {
         "path": "evidence/rust-ci-rust-cache/roundtrip.json",
-        "sha256": "10102dfc8facf30b61425462a042337812723c716031307d6b9f4655169c2cf2"
+        "sha256": "1316ba892548b1639bea1de6c6ed6d7d52c4c9f135b59868859e7825078ea945"
       },
       {
         "path": "evidence/rust-ci-rust-cache/sources.json",
-        "sha256": "d9a1a4458d240bfa1bbad38879e2e3453dc2608cfdafe8cb647537dd29af70e4"
+        "sha256": "5110b39e0a2321138bbf024dabb533319b80443e24887a3d310f27e2d3c99377"
       }
     ]
   },
@@ -28,7 +28,7 @@
     "kind": "compilation",
     "recipe": {
       "path": "recipes/rust-ci-sccache.toml",
-      "sha256": "d71d93a75eec0603c65c06b6d47dd30fd2f8dab7387e13497ac85e8583fece9f"
+      "sha256": "1a84452d1e96dffad969f316284b4dc9829f33f8f073a190d4ecd5aba92432cb"
     },
     "evidence": [
       {
@@ -37,11 +37,11 @@
       },
       {
         "path": "evidence/rust-ci-sccache/roundtrip.json",
-        "sha256": "8e42497e51865d5b0541b35e0cecb150df77f53831edf46b12280805e90c5feb"
+        "sha256": "ceeafd46ccd73acdc97da471cfb1b36f2ea2e671574a8bf04a8c70453a2bf1fe"
       },
       {
         "path": "evidence/rust-ci-sccache/sources.json",
-        "sha256": "b5c75ff61006980067dc08b88a13f7d4e976ba5764a211fb91b6a59c65374a04"
+        "sha256": "9cd5672347c5358472074adf3e63bb9ffc9aecc863d98289090dab34ea7d5537"
       }
     ]
   },
@@ -51,7 +51,7 @@
     "kind": "compilation",
     "recipe": {
       "path": "recipes/rust-dev-debuginfo-reduce.toml",
-      "sha256": "cd84ee521906d34faa2b271a834e8e80a04a486aebead6f437652e53b3e6adc5"
+      "sha256": "81a5a74b468488283dc753a771ee79aa514924528677e691d051cea269f1470d"
     },
     "evidence": [
       {
@@ -80,11 +80,11 @@
       },
       {
         "path": "evidence/rust-dev-debuginfo-reduce/roundtrip.json",
-        "sha256": "a2f31198d4b12c84f611d03b362057390a276e0e2d7c4bbcb44c25759b361d91"
+        "sha256": "cf5747b9f06e439b8aff65ddb41a12dc0022587f7d489f807f0e555e5c02fb3e"
       },
       {
         "path": "evidence/rust-dev-debuginfo-reduce/sources.json",
-        "sha256": "a405d3f85f0877dfec14c5a941bec9a70d3a47944be59cb989046f9781f60cc9"
+        "sha256": "855958532b1da6a2a3397636fa83b12e8569e0474ac2d84aaf4069ad7348769d"
       }
     ]
   },
@@ -94,7 +94,7 @@
     "kind": "compilation",
     "recipe": {
       "path": "recipes/rust-sccache-local.toml",
-      "sha256": "f8a254a34ac76a417fe781322cd66472a9d05591b5ea80ba81d3f9d8d879be20"
+      "sha256": "cfd5e379a935d51010ae8bdd0768592db1d06a552d9050710015fec265816aed"
     },
     "evidence": [
       {
@@ -111,11 +111,11 @@
       },
       {
         "path": "evidence/rust-sccache-local/roundtrip.json",
-        "sha256": "6b09baf5d3af86f926a28c476d4963ec06a22788c73f8514d47ea22316857275"
+        "sha256": "7c0f139234660ba711a9575bea50798840b3da8ad72e14335a50726dc70c0289"
       },
       {
         "path": "evidence/rust-sccache-local/sources.json",
-        "sha256": "88098124a9a3a8a26b50c663a2ed8ec2cd3a45ce9f5c250bd6ced1ed3ef8ba22"
+        "sha256": "2c365f94d8e8fd9c5fffe6b67bb1f1a6e2e7876a49fb8e20bfbbdf5e6cce6340"
       }
     ]
   }

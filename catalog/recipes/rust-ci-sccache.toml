@@ -2,7 +2,7 @@ schema = 2
 id = "rust-ci-sccache"
 title = "Cache rustc outputs in GitHub Actions with sccache"
 kind = "compilation"
-applies = { tool = "cargo", rustc = ">=1.70", os = ["linux", "macos", "windows"] }
+applies = { tool = "cargo", rustc = ">=1.70", os = ["linux"] }
 
 [[detect]]
 workflow_missing = "mozilla-actions/sccache-action"

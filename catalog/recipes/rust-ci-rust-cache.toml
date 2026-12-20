@@ -2,7 +2,7 @@ schema = 2
 id = "rust-ci-rust-cache"
 title = "Cache Cargo dependencies in GitHub Actions with rust-cache"
 kind = "compilation"
-applies = { tool = "cargo", rustc = ">=1.70", os = ["linux", "macos", "windows"] }
+applies = { tool = "cargo", rustc = ">=1.70", os = ["linux"] }
 
 [[detect]]
 workflow_missing = "Swatinem/rust-cache"

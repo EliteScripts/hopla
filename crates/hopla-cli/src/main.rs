@@ -7,6 +7,8 @@ mod check;
 mod embedded;
 mod evidence;
 mod gha;
+mod mcp;
+mod newproj;
 mod ops;
 mod recipe;
 mod report;
@@ -65,6 +67,22 @@ enum Cmd {
         #[arg(long, env = "HOPLA_CATALOG")]
         catalog: Option<PathBuf>,
     },
+    /// Create a Cargo project with the catalog's local recipes already applied
+    New {
+        name: PathBuf,
+        /// Library instead of binary
+        #[arg(long)]
+        lib: bool,
+        /// Also apply `tested` recipes whose gain is not proven yet
+        #[arg(long)]
+        allow_unproven: bool,
+        #[arg(long, env = "HOPLA_CATALOG")]
+        catalog: Option<PathBuf>,
+    },
+    /// Local MCP server on stdio, for AI assistants (e.g. `claude mcp add hopla -- hopla mcp`)
+    Mcp,
+    /// What the free CLI does, what a subscription adds, and where to subscribe
+    Upgrade,
     /// Restore the files a recipe changed, byte for byte
     Rollback {
         id: String,
@@ -135,6 +153,26 @@ fn write_json(path: PathBuf, value: &impl serde::Serialize) -> Result<()> {
 /// Explicit dir; else ./catalog when run inside the HOPLA repo; else the built-in catalog.
 /// Returns the dir and the date evidence is judged at: today for a live catalog, the snapshot date
 /// for the built-in one (its evidence cannot be refreshed by the user).
+/// Subscription page, set at release build time (`HOPLA_UPGRADE_URL`).
+const UPGRADE_URL: Option<&str> = option_env!("HOPLA_UPGRADE_URL");
+
+fn upgrade_text() -> String {
+    let url = UPGRADE_URL.unwrap_or("not open yet: early access only");
+    format!(
+        "Free, forever (this binary):
+  hopla audit / apply / rollback / new, every recipe built in, evidence included.
+
+Subscription (Solo, Pro, Team):
+  - catalog updates as soon as a recipe is proven, without waiting for a release
+  - hopla mcp for your AI assistant, with the live catalog
+  - team report: what each recipe saved, per repository
+  - support
+
+Subscribe: {url}
+"
+    )
+}
+
 fn resolve_catalog(dir: Option<PathBuf>) -> Result<(PathBuf, String)> {
     let today = evidence::today();
     if let Some(d) = dir {
@@ -187,12 +225,19 @@ fn run() -> Result<ExitCode> {
                     None => id.to_string(),
                     Some(c) => match c.get(id) {
                         Ok(e) => format!(
-                            "{id} ({})",
-                            format!("{:?}", c.assess(e, &today).status).to_lowercase()
+                            "{id} ({}; {})\n       next  : hopla apply {id}   (dry run: shows the diff, writes nothing)",
+                            format!("{:?}", c.assess(e, &today).status).to_lowercase(),
+                            report::best_gain(c, &e.recipe)
+                                .map_or("gain not measured yet".into(), |g| format!(
+                                    "measured {g}"
+                                ))
                         ),
                         Err(_) => format!("{id} (planned, not in catalog)"),
                     },
                 });
+                eprintln!(
+                    "\nMore: `hopla audit --report` (Markdown) · team features and MCP: `hopla upgrade`"
+                );
             }
             return Ok(ExitCode::SUCCESS);
         }
@@ -222,6 +267,24 @@ fn run() -> Result<ExitCode> {
             } else {
                 ExitCode::FAILURE
             });
+        }
+        Cmd::Mcp => {
+            mcp::serve()?;
+            return Ok(ExitCode::SUCCESS);
+        }
+        Cmd::Upgrade => {
+            print!("{}", upgrade_text());
+            return Ok(ExitCode::SUCCESS);
+        }
+        Cmd::New {
+            name,
+            lib,
+            allow_unproven,
+            catalog,
+        } => {
+            let (dir, today) = resolve_catalog(catalog)?;
+            let cat = Catalog::load(&dir)?;
+            return newproj::create(&cat, &today, &name, lib, allow_unproven);
         }
         Cmd::Rollback { id, path, force } => {
             apply::rollback(&path, &id, force)?;

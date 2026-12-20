@@ -22,6 +22,10 @@ hopla audit /path/to/project                      # read-only
 hopla apply rust-ci-rust-cache --path /path/to/project              # dry run: prints the diff
 hopla apply rust-ci-rust-cache --path /path/to/project --yes --verify
 hopla rollback rust-ci-rust-cache --path /path/to/project           # byte-exact undo
+hopla audit --report > audit.md                    # Markdown: applicable recipes and measured gains
+hopla new my-app                                   # cargo new + applicable verified recipes
+claude mcp add hopla -- hopla mcp                  # local MCP server for an AI assistant
+hopla upgrade                                      # free vs subscription
 ```
 The catalog is built into the binary. Only `tested` (with `--allow-unproven`) and `verified` recipes can be applied.
 

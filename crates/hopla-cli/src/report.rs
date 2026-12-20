@@ -29,6 +29,19 @@ pub fn applicable(cat: &Catalog, root: &Path, today: &str) -> Result<Vec<Applica
         {
             continue;
         }
+        out.push(Applicable {
+            id: r.id.clone(),
+            title: r.title.clone(),
+            status: format!("{:?}", cat.assess(e, today).status).to_lowercase(),
+            best: best_gain(cat, r),
+        });
+    }
+    Ok(out)
+}
+
+/// Best significant improvement among the recipe's valid bench evidence, e.g. "-50.5 % (ripgrep@16.0.0, cold)".
+pub fn best_gain(cat: &Catalog, r: &crate::recipe::Recipe) -> Option<String> {
+    {
         let mut best: Option<(f64, String)> = None;
         let dir = cat.root.join("evidence").join(&r.id).join("bench");
         for f in fs::read_dir(&dir).into_iter().flatten().flatten() {
@@ -54,14 +67,8 @@ pub fn applicable(cat: &Catalog, root: &Path, today: &str) -> Result<Vec<Applica
                 best = Some((pct, label));
             }
         }
-        out.push(Applicable {
-            id: r.id.clone(),
-            title: r.title.clone(),
-            status: format!("{:?}", cat.assess(e, today).status).to_lowercase(),
-            best: best.map(|(_, l)| l),
-        });
+        best.map(|(_, l)| l)
     }
-    Ok(out)
 }
 
 /// Markdown report, to hand to the project's owner.

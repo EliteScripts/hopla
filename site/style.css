@@ -111,7 +111,7 @@ details p { margin: .5rem 0 0; color: var(--muted); }
 /* Get started */
 .code { position: relative; max-width: 40rem; }
 pre { margin: 0; background: #18212c; color: #e6eaef; padding: 1rem 1.25rem; padding-right: 5.5rem; border-radius: var(--r); overflow-x: auto; }
-#copy { position: absolute; top: .6rem; right: .6rem; font: inherit; font-size: .8rem; padding: .3rem .7rem; border-radius: 6px; border: 1px solid #5a6675; background: #26303c; color: #e6eaef; cursor: pointer; }
+.code button { position: absolute; top: .6rem; right: .6rem; font: inherit; font-size: .8rem; padding: .3rem .7rem; border-radius: 6px; border: 1px solid #5a6675; background: #26303c; color: #e6eaef; cursor: pointer; }
 
 footer { padding-block: 3rem 2rem; }
 @media (max-width: 30rem) { .facts { grid-template-columns: 1fr; } .chart .lbl { font-size: 20px; } .chart .ax { font-size: 17px; } .top nav { order: 3; width: 100%; } }
@@ -120,3 +120,12 @@ footer { padding-block: 3rem 2rem; }
 /* Explainer video */
 .explainer { display: block; width: 100%; max-width: 960px; aspect-ratio: 16 / 9; border: 1px solid var(--rule); border-radius: var(--r); background: var(--sheet); }
 #video .muted { color: var(--muted); font-size: .9rem; margin-top: .6rem; }
+
+/* Start in three steps */
+.steps3 { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.25rem; counter-reset: st; }
+.steps3 > li { counter-increment: st; background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r); padding: 1.25rem; }
+.steps3 h3::before { content: counter(st); display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; margin-right: .6rem; border-radius: 50%; background: var(--accent); color: var(--sheet); font-size: .95rem; }
+.steps3 h3, .mcp h3 { font-size: 1.1rem; margin: 0 0 .5rem; }
+.steps3 .code, .mcp .code { max-width: none; margin-top: .75rem; }
+.mcp { margin-top: 1.25rem; padding: 1.25rem; border: 1px solid var(--accent); border-radius: var(--r); }
+.steps3 pre { padding: 2.6rem 1rem 1rem; }

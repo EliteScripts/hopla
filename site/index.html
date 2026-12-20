@@ -50,6 +50,40 @@
   </figure>
 </section>
 
+<section id="start" class="start">
+  <h2 data-i18n="get.title">Start in three steps</h2>
+  <ol class="steps3">
+    <li>
+      <h3 data-i18n="get.s1t">Download</h3>
+      <p data-i18n="get.s1d">One file, Linux x86_64. Check its SHA-256, then put it in your PATH.</p>
+      <p><a class="btn" href="https://github.com/EliteScripts/hopla/releases/latest" rel="noopener" data-i18n="get.dl">Download HOPLA</a></p>
+      <div class="code"><pre><code>sha256sum -c hopla-*.tar.gz.sha256
+tar xzf hopla-*.tar.gz
+install -m 755 hopla-*/hopla ~/.local/bin/</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+    </li>
+    <li>
+      <h3 data-i18n="get.s2t">Audit your project</h3>
+      <p data-i18n="get.s2d">In your project folder. Read-only: nothing is changed. It lists the recipes that apply and their measured gain.</p>
+      <div class="code"><pre><code>cd my-project
+hopla audit</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+      <p class="fine" data-i18n="get.s2n">No project yet? hopla new my-app creates one with the recipes already in place.</p>
+    </li>
+    <li>
+      <h3 data-i18n="get.s3t">Apply, keep or undo</h3>
+      <p data-i18n="get.s3d">First the exact diff, nothing written. Then apply: backup, rebuild and tests, automatic undo on failure.</p>
+      <div class="code"><pre><code>hopla apply rust-sccache-local
+hopla apply rust-sccache-local --yes --verify
+hopla rollback rust-sccache-local</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+    </li>
+  </ol>
+  <div class="mcp">
+    <h3 data-i18n="get.mcpt">With Claude Code or another AI assistant</h3>
+    <p data-i18n="get.mcpd">HOPLA runs as a local MCP server: your assistant audits, shows the diff and applies only with your consent. Your account, your machine: nothing goes through us.</p>
+    <div class="code"><pre><code>claude mcp add hopla -- hopla mcp</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+  </div>
+  <p class="fine" data-i18n="get.pay">Free forever: audit, apply, rollback, new. Subscription (live catalog, team report, support): run hopla upgrade.</p>
+</section>
+
 <section id="plain" class="plain">
   <h2 data-i18n="plain.title">In plain words</h2>
   <p data-i18n="plain.p1">A Rust program must be compiled, turned into a working app, before it runs. Like a dish that must be cooked before it is served. For Rust developers this cooking is slow, and it happens dozens of times a day.</p>
@@ -142,15 +176,6 @@
   <details><summary data-i18n="q5">How much does it cost?</summary><p data-i18n="a5">The CLI and the local audit are free. Paid plans are not priced yet.</p></details>
 </section>
 
-<section id="start">
-  <h2 data-i18n="start.title">Get started</h2>
-  <div class="code">
-    <pre><code id="cmd">cargo install --locked --path crates/hopla-cli
-hopla audit .</code></pre>
-    <button type="button" id="copy" data-i18n="copy">Copy</button>
-  </div>
-  <p class="fine" data-i18n="start.note">Linux and Rust only for now. Read-only: the audit changes nothing.</p>
-</section>
 </main>
 
 <footer class="wrap fine"><span data-i18n="foot">Figures on this page are generated from the catalog evidence.</span></footer>

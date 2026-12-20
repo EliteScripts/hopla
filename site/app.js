@@ -19,10 +19,11 @@
   }
 
   function measure() {
-    const r = data.recipes.filter(x => x.bench.length).sort((a, b) => RANK[b.status] - RANK[a.status])[0];
-    if (!r) return;
-    // Show the strongest proven measurement first; unproven only if nothing is proven.
-    const b = [...r.bench].sort((x, y) => (y.significant - x.significant) || (x.delta_pct - y.delta_pct))[0];
+    // Across all recipes: proven before unproven, then the most advanced status, then the biggest gain.
+    const pairs = data.recipes.flatMap(r => r.bench.map(b => ({ r, b })));
+    if (!pairs.length) return;
+    const { r, b } = pairs.sort((x, y) => (y.b.significant - x.b.significant)
+      || (RANK[y.r.status] - RANK[x.r.status]) || (x.b.delta_pct - y.b.delta_pct))[0];
     $("m-title").textContent = t("m.title", { recipe: r.title, scenario: t("sc." + b.scenario), project: b.project, n: b.base_s.length });
     const v = $("m-verdict");
     v.textContent = t(b.significant ? "m.proven" : "m.unproven", { pct: num(b.delta_pct, 1, true) });
@@ -133,10 +134,12 @@
     try { localStorage.setItem("hopla-lang", e.target.value); } catch (_) { /* storage disabled */ }
     render(e.target.value);
   });
-  $("copy").addEventListener("click", async e => {
-    try { await navigator.clipboard.writeText($("cmd").textContent); e.target.textContent = t("copied"); }
-    catch (_) { getSelection().selectAllChildren($("cmd")); }
+  // Every code block has its own copy button.
+  document.querySelectorAll(".code button").forEach(btn => btn.addEventListener("click", async e => {
+    const code = e.target.parentElement.querySelector("code");
+    try { await navigator.clipboard.writeText(code.textContent); e.target.textContent = t("copied"); }
+    catch (_) { getSelection().selectAllChildren(code); }
     setTimeout(() => { e.target.textContent = t("copy"); }, 1500);
-  });
+  }));
   render(pick());
 })();

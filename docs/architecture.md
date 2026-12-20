@@ -30,7 +30,7 @@ Evidence is bound to the recipe sha256: editing a recipe invalidates its evidenc
 | `catalog/official-sources.toml` | HCS-010 allowlist |
 | `catalog/benchmarks/reference-projects.json` | pinned reference projects (commit sha) |
 | `scripts/benchmark/` | `fetch-refs.sh`, `bench.py`, `run-isolated.sh` |
-| `scripts/review/` | multi-vendor AI review (API keys with spending caps) |
+| `scripts/review/` | reviews: `review_api.py` (Groq, Mistral, OpenAI; stdlib only), `review_anthropic.py`, `review_human.py` |
 | `.claude/skills/hopla-*` | Claude Code entry points |
 
 ## Caches: four different things

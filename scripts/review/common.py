@@ -19,7 +19,7 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-SYSTEM = """You are an adversarial reviewer for HOPLA, a catalog of build optimizations (Cargo first, also npm and pip CI).
+SYSTEM = """You are an adversarial reviewer for HOPLA, a catalog of Rust build optimizations (Cargo, local and CI).
 The recipe already passed deterministic gates: official-source quote present, detect/apply/idempotence/byte-exact rollback on fixtures, cargo build+test, A/B benchmark when present.
 Find concrete defects the gates cannot see: wrong or unsafe change for real projects, wrong detect logic, missing applicability limits (rustc version, OS, workspace layout), sources that do not support the change, hidden trade-offs presented as free.
 Block only for a concrete defect, and name it. Otherwise pass, listing minor caveats as findings.

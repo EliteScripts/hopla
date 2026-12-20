@@ -16,6 +16,7 @@
   <nav aria-label="Sections">
     <a href="index.html" data-i18n="nav.home">Home</a>
     <a href="#start" data-i18n="nav.start">Get started</a>
+    <a href="#commands" data-i18n="nav.cmds">Commands</a>
     <a href="#demo" data-i18n="nav.demo">Demo</a>
     <a href="#proof" data-i18n="nav.proof">Proof</a>
     <a href="#recipes" data-i18n="nav.recipes">Recipes</a>
@@ -34,7 +35,7 @@
 <main>
 <section class="wrap doc-head">
   <h1 data-i18n="docs.title">Documentation</h1>
-  <p class="lede" data-i18n="docs.lede">Install, first commands, the 3D demo, every measurement and how a recipe is built.</p>
+  <p class="lede" data-i18n="docs.lede">Install, every command, what hopla build does, CI and teams, privacy, the 3D demo, every measurement and how a recipe is built.</p>
 </section>
 
 
@@ -80,6 +81,46 @@ hopla rollback rust-sccache-local</code></pre><button type="button" data-i18n="c
     <p data-i18n="get.mcpd">HOPLA is also a local MCP server, free. Your assistant audits, shows the diff and applies only with your consent. Your account, your machine: nothing goes through us.</p>
     <div class="code"><pre><code>claude mcp add hopla -- hopla mcp</code></pre><button type="button" data-i18n="copy">Copy</button></div>
   </div>
+</section>
+
+<section id="commands" class="band">
+  <div class="wrap">
+    <h2 data-i18n="cmd.title">Every command</h2>
+    <p data-i18n="cmd.lede">All free, all local. Add --help to any command for every option.</p>
+    <dl class="legend cmds">
+      <div><dt>hopla build</dt><dd data-i18n="c.build">cargo build with the measured settings of the recipes that fit your project. Same arguments as cargo. Nothing is written to your project.</dd></div>
+      <div><dt>hopla compare</dt><dd data-i18n="c.compare">Clean builds of your project, alternately as-is and with hopla build, then both medians. --runs 3 for more pairs.</dd></div>
+      <div><dt>hopla stats</dt><dd data-i18n="c.stats">Your build history per project: count, median, total. It claims no saving.</dd></div>
+      <div><dt>hopla audit</dt><dd data-i18n="c.audit">What slows your build, read-only. --report writes a Markdown report with the measured gains.</dd></div>
+      <div><dt>hopla apply &lt;recipe&gt;</dt><dd data-i18n="c.apply">Makes a recipe permanent in your files. Without --yes it only shows the diff.</dd></div>
+      <div><dt>hopla rollback &lt;recipe&gt;</dt><dd data-i18n="c.rollback">Undoes an applied recipe, byte for byte.</dd></div>
+      <div><dt>hopla new &lt;name&gt;</dt><dd data-i18n="c.new">Creates a Cargo project with the local recipes already applied.</dd></div>
+      <div><dt>hopla mcp</dt><dd data-i18n="c.mcp">Local MCP server for Claude Code or another assistant (stdio, no network).</dd></div>
+      <div><dt>hopla upgrade</dt><dd data-i18n="c.upgrade">What is free and what the subscription will add.</dd></div>
+      <div><dt>hopla catalog status</dt><dd data-i18n="c.status">The status of every recipe, and what it still lacks.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="how" class="wrap">
+  <h2 data-i18n="how.title">What hopla build does, step by step</h2>
+  <ol class="flow">
+    <li><b data-i18n="h1t">Reads your project</b><span data-i18n="h1d">Finds Cargo.toml and runs each recipe’s detect.</span></li>
+    <li><b data-i18n="h2t">Keeps proven recipes</b><span data-i18n="h2d">Verified ones, or tested ones with --allow-unproven.</span></li>
+    <li><b data-i18n="h3t">Checks your machine</b><span data-i18n="h3d">Skips a recipe whose tool, such as sccache, is not installed.</span></li>
+    <li><b data-i18n="h4t">Respects your settings</b><span data-i18n="h4d">Never overrides a variable you already set.</span></li>
+    <li><b data-i18n="h5t">Runs cargo</b><span data-i18n="h5d">With those variables for this run only. Returns cargo’s exit code and records the time.</span></li>
+  </ol>
+  <p class="fine" data-i18n="how.note">Recipes made for dev builds are skipped with --release. The history stays on your machine, in ~/.local/share/hopla/builds.jsonl.</p>
+  <h3 data-i18n="ci.title">In CI and in a team</h3>
+  <p data-i18n="ci.p">hopla build writes nothing, which suits a laptop. For CI, make the change permanent once: hopla apply edits your GitHub Actions workflow, you read the diff and commit it like any other change. The whole team gets the gain, with or without hopla installed.</p>
+  <h3 data-i18n="priv.title">Privacy and safety</h3>
+  <ul class="checks">
+    <li data-i18n="p1">No account, no telemetry: build, compare, stats, audit, apply, rollback and mcp make no network call of their own. Cargo still downloads your crates as usual.</li>
+    <li data-i18n="p2">Only build settings change, never your source code, and only with your consent.</li>
+    <li data-i18n="p3">Every applied change can be undone exactly with hopla rollback.</li>
+    <li data-i18n="p4">Release binaries are static and published with their SHA-256.</li>
+  </ul>
 </section>
 
 <section id="demo" class="band">
@@ -169,7 +210,7 @@ demo/prove.sh</code></pre><button type="button" data-i18n="copy">Copy</button></
 <section id="faq" class="wrap">
   <h2 data-i18n="faq.title">Questions</h2>
   <details><summary data-i18n="q1">Does HOPLA change my code?</summary><p data-i18n="a1">No. Only build settings (Cargo.toml, .cargo/config.toml, GitHub Actions workflows), only with your consent, and every change can be undone exactly.</p></details>
-  <details><summary data-i18n="q2">Which projects are supported?</summary><p data-i18n="a2">Rust with Cargo first: local builds, GitHub Actions and Docker. The first npm and pip recipes cover GitHub Actions caches. The CLI runs on Linux.</p></details>
+  <details><summary data-i18n="q2">Which projects are supported?</summary><p data-i18n="a2">Rust with Cargo: local builds and GitHub Actions. The audit also checks Dockerfiles. The CLI runs on Linux.</p></details>
   <details><summary data-i18n="q3">Why trust the numbers?</summary><p data-i18n="a3">Each measurement records the machine, toolchain and project commit, runs offline, alternates the two variants and counts only if its 95 % interval excludes zero. Failed measurements stay published. Anyone can rerun them.</p></details>
   <details><summary data-i18n="q7">Why are the recipes “tested” and not “verified”?</summary><p data-i18n="a7">“Verified” also needs two independent reviews. They are not done yet, so the page says so.</p></details>
   <details><summary data-i18n="q4">Do I need an AI subscription?</summary><p data-i18n="a4">No. The CLI works on its own. If you use an AI assistant, it runs on your own account.</p></details>

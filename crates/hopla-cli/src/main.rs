@@ -182,29 +182,29 @@ fn write_json(path: PathBuf, value: &impl serde::Serialize) -> Result<()> {
     Ok(())
 }
 
-/// Explicit dir; else ./catalog when run inside the HOPLA repo; else the built-in catalog.
-/// Returns the dir and the date evidence is judged at: today for a live catalog, the snapshot date
-/// for the built-in one (its evidence cannot be refreshed by the user).
 /// Subscription page, set at release build time (`HOPLA_UPGRADE_URL`).
 const UPGRADE_URL: Option<&str> = option_env!("HOPLA_UPGRADE_URL");
 
 fn upgrade_text() -> String {
-    let url = UPGRADE_URL.unwrap_or("not open yet: early access only");
+    let url = UPGRADE_URL.unwrap_or("not open yet: early access on request");
     format!(
         "Free, forever (this binary):
-  hopla audit / apply / rollback / new, every recipe built in, evidence included.
+  hopla build / compare / stats / audit / apply / rollback / new / mcp
+  every recipe built in, with its evidence
 
-Subscription (Solo, Pro, Team):
-  - catalog updates as soon as a recipe is proven, without waiting for a release
-  - hopla mcp for your AI assistant, with the live catalog
-  - team report: what each recipe saved, per repository
-  - support
+Subscription (in preparation, not priced yet). Planned:
+  - catalog kept current as Rust, crates and CI change
+  - CI build-time report for your team
+  - private team recipes and support
 
 Subscribe: {url}
 "
     )
 }
 
+/// Explicit dir; else ./catalog when run inside the HOPLA repo; else the built-in catalog.
+/// Returns the dir and the date evidence is judged at: today for a live catalog, the snapshot date
+/// for the built-in one (its evidence cannot be refreshed by the user).
 fn resolve_catalog(dir: Option<PathBuf>) -> Result<(PathBuf, String)> {
     let today = evidence::today();
     if let Some(d) = dir {

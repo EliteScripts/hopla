@@ -4,7 +4,7 @@
 
 ![HOPLA overview](docs/hopla-overview.svg)
 
-HOPLA is a catalog of build optimizations for Rust where every entry is **code** (detect → apply → rollback), backed by an **official source quote**, **tested on fixtures**, **benchmarked A/B in isolation**, and **reviewed by independent AI vendors**. Status is computed from evidence, never declared. See [`SPEC.md`](SPEC.md).
+HOPLA is a catalog of build optimizations for Rust where every entry is **code** (detect → apply → rollback), backed by an **official source quote**, **tested on fixtures**, **benchmarked A/B in isolation**, and **reviewed by two independent vendors** (the maintainer counts as one). Status is computed from evidence, never declared. See [`SPEC.md`](SPEC.md).
 
 You keep your own AI account. HOPLA sells verified knowledge and measured savings, not tokens.
 
@@ -49,6 +49,17 @@ hopla catalog validate && hopla catalog check-sources && hopla catalog check-app
 Recipes that `require` a tool (sccache) run in an image built from `scripts/benchmark/tools.lock`: pinned release, SHA-256 checked (`scripts/benchmark/tools-image.sh`).
 CI scenarios run on GitHub: `gh workflow run bench-ci.yml -f project=<name@tag>`, then `scripts/benchmark/ci_import.sh <run-id>`.
 `python3 -I scripts/catalog/codex-draft.py <official-url>`: Codex drafts recipes from one official page; only drafts passing validate, check-sources and check-apply land in `catalog/drafts/`.
+
+## Review (maintainer)
+
+A recipe becomes `verified` with 2 passing reviews from distinct vendors (HCS-050). Keys must have a spending cap or a free tier that cannot bill (HCS-051).
+
+```sh
+export GROQ_API_KEY=… HOPLA_REVIEW_GROQ_MODEL=<id from the Groq model list>
+python3 -I scripts/review/review_api.py groq rust-sccache-local      # also: mistral, openai
+python3 -I scripts/review/review_human.py rust-sccache-local <github-login>
+hopla catalog status
+```
 
 ## Layout
 [`docs/architecture.md`](docs/architecture.md) · [`SPEC.md`](SPEC.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md)

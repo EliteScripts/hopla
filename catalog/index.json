@@ -9,6 +9,10 @@
     },
     "evidence": [
       {
+        "path": "evidence/node-ci-setup-node-cache/bench/axios@v1.22.0-ci.json",
+        "sha256": "b22b3b08ee55c3653bb20dc670f0e8969632a2ed1b4ae35069b872dc6c0763af"
+      },
+      {
         "path": "evidence/node-ci-setup-node-cache/roundtrip.json",
         "sha256": "7c08ba11949ef7846988cb28203eb5191a376393ce3c1fb554c193e732e25697"
       },

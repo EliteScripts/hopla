@@ -27,7 +27,7 @@ def bench(rid):
             "target_mb": [b["benchmark"]["target_size_mb"], r["benchmark"]["target_size_mb"]],
             "rss_mb": [b["benchmark"]["peak_rss_mb"], r["benchmark"]["peak_rss_mb"]],
             "isolated": fp["isolated"], "isolation": fp.get("isolation", "container"), "governor": fp.get("governor"), "loadavg": fp.get("loadavg_start"),
-            "cpu": b["benchmark"]["environment"]["cpu"], "rustc": b["benchmark"]["environment"]["rustc"],
+            "cpu": b["benchmark"]["environment"]["cpu"], "rustc": b["benchmark"]["environment"].get("rustc"),
         })
     return out
 

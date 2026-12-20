@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <title>HOPLA</title>
@@ -54,6 +54,12 @@
   <h2 data-i18n="plain.title">In plain words</h2>
   <p data-i18n="plain.p1">A Rust program must be compiled, turned into a working app, before it runs. Like a dish that must be cooked before it is served. For Rust developers this cooking is slow, and it happens dozens of times a day.</p>
   <p data-i18n="plain.p2">HOPLA is a book of kitchen recipes. It looks at your kitchen, suggests recipes from the official manual, applies them only if you agree, and can put everything back as it was. Every recipe is timed. If it doesn’t save time, the book says so.</p>
+</section>
+
+<section id="video">
+  <h2 data-i18n="video.title">In 100 seconds</h2>
+  <video class="explainer" controls preload="metadata" playsinline poster="media/hopla-fr-poster.png" src="media/hopla-fr.mp4" aria-describedby="video-note"></video>
+  <p id="video-note" class="muted" data-i18n="video.note">Video in French. Every figure comes from the published benchmark files.</p>
 </section>
 
 <section id="day">

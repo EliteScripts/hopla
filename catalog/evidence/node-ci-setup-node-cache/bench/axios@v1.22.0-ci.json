@@ -1,0 +1,103 @@
+{
+ "comparison": {
+  "recipe_vs_base": {
+   "ci95_s": [
+    -4.404,
+    3.406
+   ],
+   "delta_median_s": -2.214,
+   "delta_pct": -23.3,
+   "significant": false
+  }
+ },
+ "fingerprint": {
+  "cold": false,
+  "command": "npm ci --ignore-scripts --no-audit --no-fund",
+  "governor": null,
+  "hopla_commit": "eef6afaa4225847b656e6b0c24b06a79f23785f9",
+  "interleaved": true,
+  "isolated": true,
+  "isolation": "github-hosted",
+  "loadavg_start": null,
+  "lock_sha256": "82915a4a43e762ea789f627882ae6197ddec8adc4c333f46d884a874bf5ad98e",
+  "lockfile": "package-lock.json",
+  "nproc": 2,
+  "prepare": null,
+  "project_commit": "c3ce6ee3de8fe82bed2141f14846e2722021865a",
+  "recipe": "node-ci-setup-node-cache",
+  "runner_images": [
+   "ubuntu26 20261214.36.1"
+  ],
+  "tracked_env": {},
+  "warmup": 1,
+  "workflow_run": "https://github.com/EliteScripts/hopla/actions/runs/50603216698"
+ },
+ "variants": {
+  "base": {
+   "benchmark": {
+    "date": "2026-12-20",
+    "environment": {
+     "cpu": "GitHub-hosted runner, 2 vCPU",
+     "node": "v24.24.0",
+     "npm": "11.21.3",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43"
+    },
+    "median_seconds": 9.517,
+    "peak_rss_mb": null,
+    "project": "axios@v1.22.0",
+    "raw_results": "catalog/evidence/node-ci-setup-node-cache/bench/axios@v1.22.0-ci.json",
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": 158.1
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    6.471,
+    10.183,
+    7.337,
+    9.921,
+    9.517
+   ]
+  },
+  "recipe": {
+   "benchmark": {
+    "date": "2026-12-20",
+    "environment": {
+     "cpu": "GitHub-hosted runner, 2 vCPU",
+     "node": "v24.24.0",
+     "npm": "11.21.3",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43"
+    },
+    "median_seconds": 7.303,
+    "peak_rss_mb": null,
+    "project": "axios@v1.22.0",
+    "raw_results": "catalog/evidence/node-ci-setup-node-cache/bench/axios@v1.22.0-ci.json",
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": 158.1
+   },
+   "cache_hit": [
+    "true",
+    "true",
+    "true",
+    "true",
+    "true"
+   ],
+   "env": {},
+   "raw_seconds": [
+    5.779,
+    11.426,
+    5.491,
+    7.303,
+    9.877
+   ]
+  }
+ }
+}

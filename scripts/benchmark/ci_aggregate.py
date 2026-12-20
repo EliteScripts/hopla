@@ -50,7 +50,9 @@ def record(proj):
         "project": os.environ["PROJECT"], "recipe": os.environ["RECIPE"], "tool": tool,
         "project_commit": first_line("git", "rev-parse", "HEAD", cwd=proj),
         "lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest() if lock.is_file() else None,
-        "versions": {k: first_line(*c) for k, c in versions.items()},
+        # A Docker build runs its own toolchain: the workflow passes the image's versions instead.
+        "versions": json.loads(os.environ["VERSIONS"]) if os.environ.get("VERSIONS") else {k: first_line(*c) for k, c in versions.items()},
+        "command": os.environ.get("COMMAND") or TOOLS[tool][1],
         "runner": {"os": platform.platform(), "nproc": os.cpu_count(),
                    "image": f"{os.environ.get('ImageOS', '?')} {os.environ.get('ImageVersion', '?')}"},
         "hopla_commit": os.environ.get("GITHUB_SHA"),
@@ -69,13 +71,13 @@ def aggregate(runs_dir):
     first = runs[0]
     # One project, commit and lockfile across every job, or the comparison is meaningless.
     # Same runner image and vCPU count too: a mixed fleet would bias base vs recipe. Rerun if not.
-    for k, f in [("project", None), ("recipe", None), ("project_commit", None), ("lock_sha256", None),
+    for k, f in [("project", None), ("recipe", None), ("command", None), ("project_commit", None), ("lock_sha256", None),
                  ("tool versions", lambda r: json.dumps(r["versions"], sort_keys=True)),
                  ("runner image", lambda r: r["runner"]["image"]), ("vCPU count", lambda r: r["runner"]["nproc"])]:
         if len({(f or (lambda r: r[k]))(r) for r in runs}) != 1:
             sys.exit(f"runs disagree on {k}: rerun the workflow")
     date = datetime.date.today().isoformat()
-    lockname, command, _, _ = TOOLS[first["tool"]]
+    lockname, command = TOOLS[first["tool"]][0], first["command"]
 
     def variant(v, env):
         rs = by[v]
@@ -118,6 +120,8 @@ if __name__ == "__main__":
     if cmd == "resolve":
         p = ref(arg)
         print(f"repo={p['repo'].removeprefix('https://github.com/')}\ncommit={p['commit']}")
+        if "edit" in p:  # one-literal source change used by the Docker scenario
+            print(f"edit_file={p['edit']['file']}\nedit_anchor={p['edit']['anchor']}")
     elif cmd == "record":
         record(arg)
     elif cmd == "aggregate":

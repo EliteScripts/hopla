@@ -1,7 +1,8 @@
 name: bench-ci
-# HCS-043: measure scenario `ci` on fresh GitHub-hosted runners.
-# base = no cache. recipe = Swatinem/rust-cache, cache filled by `warmup` in the same run.
-# Timed span: cache restore (recipe only) + `cargo build --locked`. Manual trigger only.
+# HCS-043: measure scenario `ci` of a Cargo CI recipe on fresh GitHub-hosted runners.
+# base = no cache. recipe = the recipe's change; caches are filled by `warmup` in the same run
+# and keyed by the run id, so no other run can feed them.
+# Timed span: cache setup/restore + `cargo build --locked`. Manual trigger only.
 on:
   workflow_dispatch:
     inputs:
@@ -10,17 +11,25 @@ on:
         type: choice
         options: ["typos@v1.53.0", "ripgrep@16.0.0", "axum@axum-v0.8.9"]
         default: "typos@v1.53.0"
+      recipe:
+        description: Recipe measured against base
+        type: choice
+        options: ["rust-ci-rust-cache", "rust-ci-sccache", "rust-ci-incremental-off"]
+        default: "rust-ci-rust-cache"
 permissions:
   contents: read
 env:
-  CARGO_INCREMENTAL: "0"
   CARGO_TERM_COLOR: never
   TOOLCHAIN: "1.100.0"
+  SCCACHE_VERSION: "v0.21.0"
   PROJECT: ${{ inputs.project }}
-  RECIPE: rust-ci-rust-cache
+  RECIPE: ${{ inputs.recipe }}
   CACHE_KEY: hopla-bench-${{ inputs.project }}-${{ github.run_id }}
+  # sccache GHA backend: entries namespaced by run, never shared across runs.
+  SCCACHE_GHA_VERSION: hopla-${{ github.run_id }}
 jobs:
   warmup:
+    if: inputs.recipe != 'rust-ci-incremental-off'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -30,13 +39,21 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: "${{ steps.ref.outputs.repo }}", ref: "${{ steps.ref.outputs.commit }}", path: proj, persist-credentials: false }
       - run: rustup toolchain install "$TOOLCHAIN" --profile minimal && rustup default "$TOOLCHAIN"
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - if: inputs.recipe == 'rust-ci-rust-cache'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with: { shared-key: "${{ env.CACHE_KEY }}", workspaces: "proj -> target" }
-      - run: cargo build --locked
+      - if: inputs.recipe == 'rust-ci-sccache'
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with: { version: "${{ env.SCCACHE_VERSION }}" }
+      - if: inputs.recipe == 'rust-ci-sccache'
+        run: printf 'SCCACHE_GHA_ENABLED=true\nRUSTC_WRAPPER=sccache\n' >> "$GITHUB_ENV"
+      - run: CARGO_INCREMENTAL=0 cargo build --locked
         working-directory: proj
 
   measure:
     needs: warmup
+    # incremental-off needs no warm-up: run when warmup succeeded, or was skipped for that recipe.
+    if: always() && (needs.warmup.result == 'success' || (needs.warmup.result == 'skipped' && inputs.recipe == 'rust-ci-incremental-off'))
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -51,25 +68,43 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: "${{ steps.ref.outputs.repo }}", ref: "${{ steps.ref.outputs.commit }}", path: proj, persist-credentials: false }
       - run: rustup toolchain install "$TOOLCHAIN" --profile minimal && rustup default "$TOOLCHAIN"
+      # Cache recipes: incremental off in both variants, so the cache is the only difference.
+      # rust-ci-incremental-off: the setting is the only difference (base = Cargo default).
+      - name: Incremental setting
+        env:
+          OFF: ${{ inputs.recipe != 'rust-ci-incremental-off' || matrix.variant == 'recipe' }}
+        run: if [ "$OFF" = true ]; then echo CARGO_INCREMENTAL=0 >> "$GITHUB_ENV"; fi
       - name: Start timer
         run: echo "T0=$(date +%s.%N)" >> "$GITHUB_ENV"
-      - id: cache
-        if: matrix.variant == 'recipe'
+      - id: rc
+        if: matrix.variant == 'recipe' && inputs.recipe == 'rust-ci-rust-cache'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with: { shared-key: "${{ env.CACHE_KEY }}", workspaces: "proj -> target", save-if: "false" }
+      - if: matrix.variant == 'recipe' && inputs.recipe == 'rust-ci-sccache'
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with: { version: "${{ env.SCCACHE_VERSION }}", disable_annotations: true }
+      - if: matrix.variant == 'recipe' && inputs.recipe == 'rust-ci-sccache'
+        run: printf 'SCCACHE_GHA_ENABLED=true\nRUSTC_WRAPPER=sccache\n' >> "$GITHUB_ENV"
       - run: cargo build --locked
         working-directory: proj
+      - id: hits
+        if: matrix.variant == 'recipe' && inputs.recipe == 'rust-ci-sccache'
+        # Not timed. Hit ratio recorded as evidence that the cache was really used.
+        run: |
+          "$SCCACHE_PATH" --show-stats | tee stats.txt
+          echo "hit=$(awk '/^Cache hits /{h=$3} /^Cache misses /{m=$3} END{print h "/" h+m}' stats.txt)" >> "$GITHUB_OUTPUT"
       - name: Record
         env:
           VARIANT: ${{ matrix.variant }}
           RUN: ${{ matrix.run }}
-          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+          CACHE_HIT: ${{ steps.rc.outputs.cache-hit || steps.hits.outputs.hit }}
         run: python3 -I hopla/scripts/benchmark/ci_aggregate.py record proj > run.json && cat run.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "run-${{ matrix.variant }}-${{ matrix.run }}", path: run.json }
 
   aggregate:
     needs: measure
+    if: always() && needs.measure.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

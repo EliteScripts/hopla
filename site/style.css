@@ -116,3 +116,7 @@ pre { margin: 0; background: #18212c; color: #e6eaef; padding: 1rem 1.25rem; pad
 footer { padding-block: 3rem 2rem; }
 @media (max-width: 30rem) { .facts { grid-template-columns: 1fr; } .chart .lbl { font-size: 20px; } .chart .ax { font-size: 17px; } .top nav { order: 3; width: 100%; } }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+/* Explainer video */
+.explainer { display: block; width: 100%; max-width: 960px; aspect-ratio: 16 / 9; border: 1px solid var(--rule); border-radius: var(--r); background: var(--sheet); }
+#video .muted { color: var(--muted); font-size: .9rem; margin-top: .6rem; }

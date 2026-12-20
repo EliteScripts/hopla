@@ -1,0 +1,101 @@
+{
+ "comparison": {
+  "recipe_vs_base": {
+   "ci95_s": [
+    -49.266,
+    -20.993
+   ],
+   "delta_median_s": -36.355,
+   "delta_pct": -58.4,
+   "significant": true
+  }
+ },
+ "fingerprint": {
+  "cargo_lock_sha256": "8f90a6f7346bf3ba38376a6bf86521a7c2f0439ee6e59d243863273350b2f3ee",
+  "cold": false,
+  "command": "cargo build --locked",
+  "governor": null,
+  "hopla_commit": "83c3cd656aa7817871dab22e6720467fe88c7f97",
+  "interleaved": true,
+  "isolated": true,
+  "isolation": "github-hosted",
+  "loadavg_start": null,
+  "nproc": 2,
+  "prepare": null,
+  "project_commit": "530a344fe896d73d3051f14d9985d10463c95fba",
+  "runner_images": [
+   "ubuntu26 20261214.36.1"
+  ],
+  "tracked_env": {},
+  "warmup": 1,
+  "workflow_run": "https://github.com/EliteScripts/hopla/actions/runs/50598908117"
+ },
+ "variants": {
+  "base": {
+   "benchmark": {
+    "date": "2026-12-20",
+    "environment": {
+     "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+     "cpu": "GitHub-hosted runner, 2 vCPU",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+     "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+    },
+    "median_seconds": 62.2,
+    "peak_rss_mb": null,
+    "project": "typos@v1.53.0",
+    "raw_results": "catalog/evidence/rust-ci-rust-cache/bench/typos@v1.53.0-ci.json",
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": 880.0
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    75.111,
+    54.535,
+    73.707,
+    46.838,
+    62.2
+   ]
+  },
+  "recipe": {
+   "benchmark": {
+    "date": "2026-12-20",
+    "environment": {
+     "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+     "cpu": "GitHub-hosted runner, 2 vCPU",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+     "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+    },
+    "median_seconds": 25.845,
+    "peak_rss_mb": null,
+    "project": "typos@v1.53.0",
+    "raw_results": "catalog/evidence/rust-ci-rust-cache/bench/typos@v1.53.0-ci.json",
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": 880.0
+   },
+   "cache_hit": [
+    "true",
+    "true",
+    "true",
+    "true",
+    "true"
+   ],
+   "env": {},
+   "raw_seconds": [
+    25.845,
+    27.068,
+    24.862,
+    26.399,
+    25.766
+   ]
+  }
+ }
+}

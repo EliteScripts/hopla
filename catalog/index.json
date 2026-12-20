@@ -9,6 +9,10 @@
     },
     "evidence": [
       {
+        "path": "evidence/rust-ci-rust-cache/bench/typos@v1.53.0-ci.json",
+        "sha256": "c10b92837ed651de4ffe7f27b7b38c3d6e5b890aa58f5af938965f334bd5add0"
+      },
+      {
         "path": "evidence/rust-ci-rust-cache/roundtrip.json",
         "sha256": "650009d528c5babfb18c787b13550a8edd0c3822d4b3ff1b334338cf6975c41d"
       },

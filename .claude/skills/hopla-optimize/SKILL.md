@@ -2,9 +2,8 @@
 name: hopla-optimize
 description: Find and apply the HOPLA catalog recipe for a Cargo build finding, with consent, engine-owned rollback and verification. Use after /hopla-audit or when asked to speed up Rust builds.
 ---
-1. `hopla catalog search <words>`, then `hopla catalog status`. Load one recipe only: `hopla catalog get <id>`.
-2. `verified`: apply as specified. `tested` or lower: tell the user it is unproven, and apply only as an experiment.
-3. Show the exact TOML change before writing. Wait for consent.
-4. Apply exactly the recipe `apply` ops (Cargo.toml / .cargo/config.toml only). Keep a copy of the original files for rollback.
-5. Run the recipe `verify` commands. On failure, restore the originals.
-6. Offer `/hopla-benchmark`. Without evidence, say "expected", never "achieved".
+1. `hopla audit <path>`: each finding names a recipe and its computed status.
+2. `hopla apply <id> --path <path>`: dry run, prints the exact diff. Show it; wait for consent.
+3. `verified`: `hopla apply <id> --path <path> --yes --verify`. `tested`: say the gain is unproven; add `--allow-unproven` only if the user agrees. Lower statuses are refused by the engine.
+4. Never edit the files yourself. Undo: `hopla rollback <id> --path <path>` (refuses if files changed since; `--force` only with consent).
+5. Claim gains only from catalog evidence ("measured on <project>"), never for the user's project without `/hopla-benchmark`.

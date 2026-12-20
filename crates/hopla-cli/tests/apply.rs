@@ -1,0 +1,132 @@
+//! End-to-end `hopla apply` / `hopla rollback` on a copy of a fixture project.
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+fn repo() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap()
+}
+
+fn hopla(cwd: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_hopla"))
+        .args(args)
+        .current_dir(cwd)
+        .env("HOPLA_CATALOG", repo().join("catalog"))
+        .output()
+        .unwrap()
+}
+
+fn copy(src: &Path, dst: &Path) {
+    fs::create_dir_all(dst).unwrap();
+    for e in fs::read_dir(src).unwrap().flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            copy(&p, &dst.join(e.file_name()));
+        } else {
+            fs::copy(&p, dst.join(e.file_name())).unwrap();
+        }
+    }
+}
+
+fn project(name: &str) -> PathBuf {
+    let dst = std::env::temp_dir().join(format!("hopla-apply-test-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dst);
+    copy(&repo().join("catalog/fixtures/ci-workflow"), &dst);
+    dst
+}
+
+fn read_all(root: &Path) -> Vec<(PathBuf, Vec<u8>)> {
+    let mut out = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        for e in fs::read_dir(&d).unwrap().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else {
+                out.push((
+                    p.strip_prefix(root).unwrap().to_path_buf(),
+                    fs::read(&p).unwrap(),
+                ));
+            }
+        }
+    }
+    out.sort();
+    out
+}
+
+const ID: &str = "rust-ci-rust-cache";
+
+#[test]
+fn dry_run_writes_nothing_and_unproven_needs_consent() {
+    let p = project("dry");
+    let before = read_all(&p);
+    let o = hopla(&p, &["apply", ID, "--allow-unproven"]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    assert!(String::from_utf8_lossy(&o.stdout).contains("+      - uses: Swatinem/rust-cache@"));
+    assert_eq!(read_all(&p), before, "dry run must not write");
+    let o = hopla(&p, &["apply", ID, "--yes"]);
+    assert!(
+        !o.status.success(),
+        "a non-verified recipe needs --allow-unproven"
+    );
+    assert_eq!(read_all(&p), before);
+    fs::remove_dir_all(&p).unwrap();
+}
+
+#[test]
+fn apply_then_rollback_is_byte_identical_and_guards_later_edits() {
+    let p = project("roundtrip");
+    let before = read_all(&p);
+    let o = hopla(&p, &["apply", ID, "--yes", "--allow-unproven"]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let ci = fs::read_to_string(p.join(".github/workflows/ci.yml")).unwrap();
+    assert_eq!(
+        ci.matches("Swatinem/rust-cache@").count(),
+        2,
+        "test + lint jobs"
+    );
+    assert_eq!(
+        fs::read(p.join(".github/workflows/release.yml")).unwrap(),
+        fs::read(repo().join("catalog/fixtures/ci-workflow/.github/workflows/release.yml"))
+            .unwrap()
+    );
+    // A second apply is refused while the first is not rolled back.
+    assert!(
+        !hopla(&p, &["apply", ID, "--yes", "--allow-unproven"])
+            .status
+            .success()
+    );
+    // Edits after apply are protected.
+    fs::write(
+        p.join(".github/workflows/ci.yml"),
+        ci.clone() + "# my edit\n",
+    )
+    .unwrap();
+    assert!(!hopla(&p, &["rollback", ID]).status.success());
+    fs::write(p.join(".github/workflows/ci.yml"), &ci).unwrap();
+    let o = hopla(&p, &["rollback", ID]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(
+        read_all(&p),
+        before,
+        "rollback restores every byte and removes .hopla/"
+    );
+    fs::remove_dir_all(&p).unwrap();
+}
+
+#[test]
+fn refuses_recipes_below_tested() {
+    // rust-sccache-local is `sourced` (verify skipped without sccache): never applied.
+    let p = project("sourced");
+    let o = hopla(
+        &p,
+        &["apply", "rust-sccache-local", "--yes", "--allow-unproven"],
+    );
+    assert!(!o.status.success());
+    assert!(String::from_utf8_lossy(&o.stderr).contains("only tested or verified"));
+    fs::remove_dir_all(&p).unwrap();
+}

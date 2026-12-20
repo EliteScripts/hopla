@@ -18,10 +18,12 @@ Or from source: `cargo install --locked --path crates/hopla-cli`.
 
 ## Use
 ```sh
-hopla audit /path/to/project          # read-only
-hopla catalog status                  # computed status + blockers
-hopla catalog search cache
+hopla audit /path/to/project                      # read-only
+hopla apply rust-ci-rust-cache --path /path/to/project              # dry run: prints the diff
+hopla apply rust-ci-rust-cache --path /path/to/project --yes --verify
+hopla rollback rust-ci-rust-cache --path /path/to/project           # byte-exact undo
 ```
+The catalog is built into the binary. Only `tested` (with `--allow-unproven`) and `verified` recipes can be applied.
 
 ## Catalog status
 ```sh

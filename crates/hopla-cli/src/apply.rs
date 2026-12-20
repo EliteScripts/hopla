@@ -1,0 +1,250 @@
+//! `hopla apply` / `hopla rollback` on a user project (HCS-023 outside fixtures).
+//! Dry run by default. The backup is written BEFORE any project file changes, and rollback refuses
+//! to overwrite edits made after the apply.
+
+use crate::catalog::{Catalog, Entry, sha256};
+use crate::evidence::Status;
+use crate::{check, gha, ops};
+use anyhow::{Context, Result, bail};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+const BACKUPS: &str = ".hopla/backups";
+
+#[derive(Serialize, Deserialize)]
+struct Saved {
+    recipe: String,
+    recipe_sha256: String,
+    date: String,
+    /// Original text of each touched file; `None` = the file did not exist.
+    before: BTreeMap<String, Option<String>>,
+    /// sha256 of each file right after apply; `None` = absent.
+    after: BTreeMap<String, Option<String>>,
+}
+
+fn backup_path(root: &Path, id: &str) -> PathBuf {
+    root.join(BACKUPS).join(format!("{id}.json"))
+}
+
+fn digest(path: &Path) -> Result<Option<String>> {
+    match fs::read(path) {
+        Ok(b) => Ok(Some(sha256(&b))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e).with_context(|| format!("read {}", path.display())),
+    }
+}
+
+/// Files the recipe may touch, relative to the project root.
+fn touched(root: &Path, e: &Entry) -> Result<Vec<String>> {
+    let mut out = Vec::new();
+    for op in &e.recipe.apply {
+        if op.workflow_step.is_some() {
+            if let Ok(rd) = fs::read_dir(root.join(gha::WORKFLOWS)) {
+                for f in rd.flatten() {
+                    let n = f.file_name().to_string_lossy().into_owned();
+                    if n.ends_with(".yml") || n.ends_with(".yaml") {
+                        out.push(format!("{}/{n}", gha::WORKFLOWS));
+                    }
+                }
+            }
+        } else {
+            out.push(op.file.clone());
+        }
+    }
+    out.sort();
+    out.dedup();
+    Ok(out)
+}
+
+/// Unified diff of what apply would change, computed on a private copy.
+fn preview(root: &Path, e: &Entry) -> Result<(String, ops::Backup)> {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)?
+        .as_nanos();
+    let tmp = std::env::temp_dir().join(format!("hopla-preview-{}-{nanos}", std::process::id()));
+    // create_dir, not create_dir_all: fails on a pre-existing path or symlink instead of following it.
+    fs::create_dir(&tmp).with_context(|| format!("create {}", tmp.display()))?;
+    let (a, b) = (tmp.join("a"), tmp.join("b"));
+    for f in touched(root, e)? {
+        let src = root.join(&f);
+        if src.is_file() {
+            for d in [&a, &b] {
+                fs::create_dir_all(d.join(&f).parent().unwrap())?;
+                fs::copy(&src, d.join(&f))?;
+            }
+        }
+    }
+    let backup = ops::apply_recipe(&b, &e.recipe)?;
+    let out = Command::new("diff")
+        .args(["-ruN", "a", "b"])
+        .current_dir(&tmp)
+        .output()
+        .context("`diff` is needed to show the change")?;
+    let _ = fs::remove_dir_all(&tmp);
+    Ok((String::from_utf8_lossy(&out.stdout).into_owned(), backup))
+}
+
+fn status_ok(status: Status, allow_unproven: bool) -> Result<()> {
+    match status {
+        Status::Verified => Ok(()),
+        Status::Tested if allow_unproven => {
+            eprintln!("warning: recipe is `tested`, not `verified`: the gain is not proven");
+            Ok(())
+        }
+        Status::Tested => bail!(
+            "recipe is `tested`, not `verified`: rerun with --allow-unproven to try it anyway"
+        ),
+        s => bail!(
+            "recipe is `{}`: only tested or verified recipes can be applied",
+            format!("{s:?}").to_lowercase()
+        ),
+    }
+}
+
+fn run_verify(root: &Path, e: &Entry) -> Result<bool> {
+    if let Some(m) = e.recipe.requires.iter().find(|b| !check::in_path(b)) {
+        eprintln!("verify skipped: `{m}` is not installed (HCS-031)");
+        return Ok(true);
+    }
+    for line in &e.recipe.verify.run {
+        let mut parts = line.split_whitespace();
+        let Some(prog) = parts.next() else { continue };
+        eprintln!("verify: {line}");
+        let st = Command::new(prog)
+            .args(parts)
+            .current_dir(root)
+            .status()
+            .with_context(|| format!("run `{line}`"))?;
+        if !st.success() {
+            eprintln!("verify failed: `{line}`");
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+pub struct Opts {
+    pub yes: bool,
+    pub verify: bool,
+    pub allow_unproven: bool,
+}
+
+pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Result<bool> {
+    let root = root
+        .canonicalize()
+        .with_context(|| format!("path not found: {}", root.display()))?;
+    if !root.join("Cargo.toml").is_file() {
+        bail!("{} is not a Cargo project (no Cargo.toml)", root.display());
+    }
+    let e = cat.get(id)?;
+    status_ok(cat.assess(e, today).status, o.allow_unproven)?;
+    let bp = backup_path(&root, id);
+    if bp.exists() {
+        bail!(
+            "`{id}` is already applied ({}): run `hopla rollback {id}` first",
+            bp.display()
+        );
+    }
+    let env = |k: &str| std::env::var(k).ok();
+    if !ops::detect(&root, &e.recipe.detect, &env)? {
+        println!("nothing to do: `{id}` does not apply to this project");
+        return Ok(true);
+    }
+    let (diff, _) = preview(&root, e)?;
+    print!("{diff}");
+    if !o.yes {
+        println!("dry run: nothing written. Rerun with --yes to apply.");
+        return Ok(true);
+    }
+    // 1. Backup on disk first.
+    let mut before = BTreeMap::new();
+    for f in touched(&root, e)? {
+        let p = root.join(&f);
+        let text = match fs::read(&p) {
+            Ok(b) => Some(
+                String::from_utf8(b)
+                    .with_context(|| format!("{f} is not UTF-8: refusing to edit"))?,
+            ),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => None,
+            Err(err) => return Err(err).with_context(|| format!("read {f}")),
+        };
+        before.insert(f, text);
+    }
+    let mut saved = Saved {
+        recipe: id.into(),
+        recipe_sha256: e.sha256.clone(),
+        date: today.into(),
+        before,
+        after: BTreeMap::new(),
+    };
+    fs::create_dir_all(bp.parent().unwrap())?;
+    fs::write(&bp, serde_json::to_string_pretty(&saved)?)?;
+    // 2. Apply (the engine rolls back by itself if a write fails).
+    if let Err(err) = ops::apply_recipe(&root, &e.recipe) {
+        fs::remove_file(&bp)?;
+        return Err(err);
+    }
+    for f in saved.before.keys() {
+        saved.after.insert(f.clone(), digest(&root.join(f))?);
+    }
+    fs::write(&bp, serde_json::to_string_pretty(&saved)?)?;
+    println!("applied `{id}`. Undo: hopla rollback {id}");
+    if !fs::read_to_string(root.join(".gitignore"))
+        .unwrap_or_default()
+        .lines()
+        .any(|l| l.trim().trim_matches('/') == ".hopla")
+    {
+        println!("tip: add `.hopla/` to .gitignore");
+    }
+    // 3. Verify; on failure, undo.
+    if o.verify && !run_verify(&root, e)? {
+        rollback(&root, id, false)?;
+        println!("rolled back: verification failed");
+        return Ok(false);
+    }
+    Ok(true)
+}
+
+pub fn rollback(root: &Path, id: &str, force: bool) -> Result<()> {
+    let root = root
+        .canonicalize()
+        .with_context(|| format!("path not found: {}", root.display()))?;
+    let bp = backup_path(&root, id);
+    let saved: Saved =
+        serde_json::from_str(&fs::read_to_string(&bp).with_context(|| {
+            format!("no backup for `{id}` in {}", root.join(BACKUPS).display())
+        })?)?;
+    if saved.after.is_empty() && !force {
+        bail!(
+            "apply of `{id}` did not finish; inspect the files, then rerun with --force to restore the originals"
+        );
+    }
+    for (f, h) in &saved.after {
+        if &digest(&root.join(f))? != h && !force {
+            bail!(
+                "{f} changed after apply: rollback would lose those edits. Rerun with --force to restore the original anyway"
+            );
+        }
+    }
+    for (f, text) in &saved.before {
+        let p = root.join(f);
+        match text {
+            Some(t) => fs::write(&p, t)?,
+            None => {
+                let _ = fs::remove_file(&p);
+                if let Some(d) = p.parent().filter(|d| *d != root) {
+                    let _ = fs::remove_dir(d); // only if empty
+                }
+            }
+        }
+    }
+    fs::remove_file(&bp)?;
+    for d in [root.join(BACKUPS), root.join(".hopla")] {
+        let _ = fs::remove_dir(d); // only if empty
+    }
+    println!("rolled back `{id}`");
+    Ok(())
+}

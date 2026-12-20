@@ -1,8 +1,10 @@
 //! HOPLA engine: local build audit and the HCS catalog (see SPEC.md).
 
+mod apply;
 mod audit;
 mod catalog;
 mod check;
+mod embedded;
 mod evidence;
 mod gha;
 mod ops;
@@ -38,14 +40,41 @@ enum Cmd {
         /// Skip measuring the target dir (faster on large projects)
         #[arg(long)]
         no_target_size: bool,
-        /// Catalog used to label referenced recipes
-        #[arg(long, env = "HOPLA_CATALOG", default_value = "catalog")]
-        catalog: PathBuf,
+        /// Catalog directory (default: the catalog built into this binary)
+        #[arg(long, env = "HOPLA_CATALOG")]
+        catalog: Option<PathBuf>,
+    },
+    /// Apply one catalog recipe to a project (dry run unless --yes)
+    Apply {
+        id: String,
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+        /// Write the change (otherwise only show the diff)
+        #[arg(long)]
+        yes: bool,
+        /// Run the recipe's verify commands after apply; roll back if one fails
+        #[arg(long)]
+        verify: bool,
+        /// Allow a `tested` recipe whose gain is not proven yet
+        #[arg(long)]
+        allow_unproven: bool,
+        #[arg(long, env = "HOPLA_CATALOG")]
+        catalog: Option<PathBuf>,
+    },
+    /// Restore the files a recipe changed, byte for byte
+    Rollback {
+        id: String,
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+        /// Restore even if the files were edited after apply
+        #[arg(long)]
+        force: bool,
     },
     /// Catalog operations (HCS v1)
     Catalog {
-        #[arg(long, env = "HOPLA_CATALOG", default_value = "catalog")]
-        dir: PathBuf,
+        /// Catalog directory (default: ./catalog inside the HOPLA repo, else the built-in catalog)
+        #[arg(long, env = "HOPLA_CATALOG")]
+        dir: Option<PathBuf>,
         #[command(subcommand)]
         cmd: CatalogCmd,
     },
@@ -99,6 +128,33 @@ fn write_json(path: PathBuf, value: &impl serde::Serialize) -> Result<()> {
     Ok(())
 }
 
+/// Explicit dir; else ./catalog when run inside the HOPLA repo; else the built-in catalog.
+/// Returns the dir and the date evidence is judged at: today for a live catalog, the snapshot date
+/// for the built-in one (its evidence cannot be refreshed by the user).
+fn resolve_catalog(dir: Option<PathBuf>) -> Result<(PathBuf, String)> {
+    let today = evidence::today();
+    if let Some(d) = dir {
+        return Ok((d, today));
+    }
+    if std::path::Path::new("SPEC.md").is_file()
+        && std::path::Path::new("catalog/official-sources.toml").is_file()
+    {
+        return Ok((PathBuf::from("catalog"), today));
+    }
+    let d = embedded::dir()?;
+    let snap = fs::read_dir(d.join("evidence"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| fs::read_to_string(e.path().join("sources.json")).ok())
+        .filter_map(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+        .filter_map(|v| v["checked"].as_str().map(String::from))
+        .max()
+        .unwrap_or(today);
+    eprintln!("catalog: built-in, evidence as of {snap}");
+    Ok((d, snap))
+}
+
 fn run() -> Result<ExitCode> {
     let (dir, cmd) = match Cli::parse().cmd {
         Cmd::Audit {
@@ -112,8 +168,8 @@ fn run() -> Result<ExitCode> {
                 println!("{}", serde_json::to_string_pretty(&report)?);
             } else {
                 // Without a readable catalog, recipe ids are shown unlabeled.
-                let cat = Catalog::load(&catalog).ok();
-                let today = evidence::today();
+                let (dir, today) = resolve_catalog(catalog)?;
+                let cat = Catalog::load(&dir).ok();
                 audit::print_text(&report, |id| match &cat {
                     None => id.to_string(),
                     Some(c) => match c.get(id) {
@@ -127,10 +183,41 @@ fn run() -> Result<ExitCode> {
             }
             return Ok(ExitCode::SUCCESS);
         }
+        Cmd::Apply {
+            id,
+            path,
+            yes,
+            verify,
+            allow_unproven,
+            catalog,
+        } => {
+            let (dir, today) = resolve_catalog(catalog)?;
+            let cat = Catalog::load(&dir)?;
+            let ok = apply::apply(
+                &cat,
+                &today,
+                &id,
+                &path,
+                apply::Opts {
+                    yes,
+                    verify,
+                    allow_unproven,
+                },
+            )?;
+            return Ok(if ok {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            });
+        }
+        Cmd::Rollback { id, path, force } => {
+            apply::rollback(&path, &id, force)?;
+            return Ok(ExitCode::SUCCESS);
+        }
         Cmd::Catalog { dir, cmd } => (dir, cmd),
     };
+    let (dir, today) = resolve_catalog(dir)?;
     let cat = Catalog::load(&dir)?;
-    let today = evidence::today();
     let select = |id: &Option<String>| -> Result<Vec<&catalog::Entry>> {
         Ok(match id {
             Some(id) => vec![cat.get(id)?],

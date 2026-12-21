@@ -79,6 +79,14 @@
         "sha256": "5c81b118e037ce6b7964569c65c14792ca611403bddd7e197ea5db4f31ad2778"
       },
       {
+        "path": "evidence/rust-dev-debuginfo-reduce/bench/bat@v0.27.0-cold.json",
+        "sha256": "a51c230832941e2f673b0a71c7620741d44c2c5778c3a4c5c1be2738ddc8a246"
+      },
+      {
+        "path": "evidence/rust-dev-debuginfo-reduce/bench/bat@v0.27.0-incremental.json",
+        "sha256": "cc3799a1809c2e34f098a608133b4130f6cab2094b800e2e65d74be85a2cada9"
+      },
+      {
         "path": "evidence/rust-dev-debuginfo-reduce/bench/ripgrep@16.0.0-cold.json",
         "sha256": "e44f695c1ed2196ed84c8de1a8e4ae2fe3daa39c177b8d07efd6eb96b83dfe40"
       },
@@ -124,6 +132,14 @@
       {
         "path": "evidence/rust-sccache-local/bench/axum@axum-v0.8.9-cold.json",
         "sha256": "d143c86464d12a732bf1ec33bedd46f6d42bde9eedb332f4f56c5ad0a099745d"
+      },
+      {
+        "path": "evidence/rust-sccache-local/bench/bat@v0.27.0-cold.json",
+        "sha256": "b0605ff418547b663cb4724721f8bc3bfcca1007a8e675ffebe0d5fdad8524b0"
+      },
+      {
+        "path": "evidence/rust-sccache-local/bench/egui@0.38.1-cold.json",
+        "sha256": "7e5f2ea30a3e5624175244aeb80f076f92d7e5bee2d7eb037f7737cb6b0f312c"
       },
       {
         "path": "evidence/rust-sccache-local/bench/ripgrep@16.0.0-cold.json",

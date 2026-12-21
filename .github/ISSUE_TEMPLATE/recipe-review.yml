@@ -1,0 +1,42 @@
+name: Recipe review or test
+description: Review a recipe, or report what it did on your project. A maintainer reads it, then counts it (SPEC.md HCS-050).
+title: "Review: "
+body:
+  - type: input
+    id: recipe
+    attributes:
+      label: Recipe
+      description: Its id, as `hopla audit` or `catalog/recipes/` shows it.
+      placeholder: rust-ci-install-action
+    validations:
+      required: true
+  - type: dropdown
+    id: verdict
+    attributes:
+      label: Verdict
+      description: Block if the change is wrong, unsafe, or not supported by its sources.
+      options:
+        - pass
+        - block
+    validations:
+      required: true
+  - type: textarea
+    id: findings
+    attributes:
+      label: Findings
+      description: What you checked and what you found, one point per line.
+    validations:
+      required: true
+  - type: textarea
+    id: measurement
+    attributes:
+      label: Measurement
+      description: Optional. `hopla compare` output, or your CI job times before and after. No private code, paths or secrets.
+      render: text
+  - type: checkboxes
+    id: read
+    attributes:
+      label: Read
+      options:
+        - label: I read the recipe and its sources.
+          required: true

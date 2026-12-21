@@ -11,4 +11,6 @@
    ```
 4. Open a PR. Benchmarks (`scripts/benchmark/run-isolated.sh`) and reviews are run by maintainers.
 
+To review or test a recipe, open the *Recipe review or test* issue form: once a maintainer has read it, it counts (SPEC.md HCS-050).
+
 Never submit customer code, secrets, internal paths or unmeasured figures.

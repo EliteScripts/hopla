@@ -70,3 +70,59 @@ fn repo_catalog_is_valid_indexed_and_never_overclaims() {
         }
     }
 }
+
+fn copy_dir(src: &std::path::Path, dst: &std::path::Path) {
+    std::fs::create_dir_all(dst).unwrap();
+    for e in std::fs::read_dir(src).unwrap().flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            copy_dir(&p, &dst.join(e.file_name()));
+        } else {
+            std::fs::copy(&p, dst.join(e.file_name())).unwrap();
+        }
+    }
+}
+
+#[test]
+fn community_reviews_count_as_one_vendor_and_any_can_block_hcs050() {
+    let dst = std::env::temp_dir().join(format!("hopla-community-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dst);
+    copy_dir(std::path::Path::new(CATALOG), &dst);
+    let id = "rust-ci-sccache";
+    let reviews = dst.join("evidence").join(id).join("reviews");
+    let old: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(reviews.join("groq.json")).unwrap()).unwrap();
+    let sha = old["recipe_sha256"].as_str().unwrap().to_string();
+    std::fs::remove_dir_all(&reviews).unwrap();
+    std::fs::create_dir_all(&reviews).unwrap();
+    let write = |name: &str, vendor: &str, verdict: &str| {
+        let doc = serde_json::json!({
+            "recipe_sha256": sha, "reviewer": format!("human:{name}"), "vendor": vendor,
+            "verdict": verdict, "date": "2026-12-21", "findings": ["checked"],
+            "source": "https://github.com/EliteScripts/hopla/issues/1",
+        });
+        std::fs::write(reviews.join(format!("{name}.json")), doc.to_string()).unwrap();
+    };
+    let dir = dst.to_str().unwrap().to_string();
+    let status = || {
+        let (ok, out) = hopla(&["catalog", "--dir", &dir, "status", "--json"]);
+        assert!(ok, "{out}");
+        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+        v.as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["id"] == id)
+            .unwrap()["status"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    write("community-a", "community", "pass");
+    write("community-b", "community", "pass");
+    assert_eq!(status(), "tested", "two community reviews are one vendor");
+    write("human", "human", "pass");
+    assert_eq!(status(), "verified");
+    write("community-c", "community", "block");
+    assert_eq!(status(), "tested", "one community block stops it");
+    std::fs::remove_dir_all(&dst).unwrap();
+}

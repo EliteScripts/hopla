@@ -82,6 +82,9 @@ pub struct Review {
     pub verdict: Verdict,
     pub date: String,
     pub findings: Vec<String>,
+    /// Where a `community` review was filed: its GitHub issue.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
 }
 
 /// Days since 1970-01-01 for a `YYYY-MM-DD` date (H. Hinnant's algorithm).

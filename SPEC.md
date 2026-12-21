@@ -93,7 +93,7 @@ quote = "full debug info, default for dev"
 
 ## 6. Review
 
-- **HCS-050** `verified` requires at least 2 `pass` reviews from distinct vendors, and no `block`. The maintainer counts as vendor `human`. Reviews bound to another recipe hash are ignored.
+- **HCS-050** `verified` requires at least 2 `pass` reviews from distinct vendors, and no `block`. The maintainer counts as vendor `human`. Other people review with the GitHub issue form; the maintainer imports a review after reading it, only if the recipe has not changed since the issue was opened. All such reviews count together as vendor `community`, and any of them can block. Reviews bound to another recipe hash are ignored.
 - **HCS-051** Automated AI reviewers MUST be called through API keys with a provider-side spending cap. Personal subscriptions (Claude, ChatGPT…) MUST NOT be used in automated pipelines.
 - **HCS-052** A review cannot override a gate. It can only block.
 

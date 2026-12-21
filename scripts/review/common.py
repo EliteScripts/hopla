@@ -57,10 +57,11 @@ def payload(recipe_id: str) -> tuple[str, str]:
     return hashlib.sha256(raw).hexdigest(), user
 
 
-def save(recipe_id: str, sha: str, reviewer: str, vendor: str, result: dict) -> Path:
+def save(recipe_id: str, sha: str, reviewer: str, vendor: str, result: dict,
+         name: str | None = None, source: str | None = None) -> Path:
     if result.get("verdict") not in ("pass", "block") or not isinstance(result.get("findings"), list):
         raise SystemExit(f"invalid review output: {result!r}")
-    out = CATALOG / "evidence" / recipe_id / "reviews" / f"{vendor}.json"
+    out = CATALOG / "evidence" / recipe_id / "reviews" / f"{name or vendor}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     doc = {
         "recipe_sha256": sha,
@@ -70,6 +71,22 @@ def save(recipe_id: str, sha: str, reviewer: str, vendor: str, result: dict) -> 
         "date": datetime.date.today().isoformat(),
         "findings": [str(f) for f in result["findings"]],
     }
+    if source:
+        doc["source"] = source
     out.write_text(json.dumps(doc, indent=2) + "\n")
     print(f"{recipe_id}: {doc['verdict']} by {reviewer} -> {out.relative_to(ROOT)}", file=sys.stderr)
     return out
+
+
+def summary(recipe_id: str) -> str:
+    out = []
+    for f in sorted((CATALOG / "evidence" / recipe_id / "bench").glob("*.json")):
+        d = json.loads(f.read_text())
+        c, v = d["comparison"]["recipe_vs_base"], d["variants"]
+        out.append(f"  {f.name}: {v['base']['benchmark']['median_seconds']} s -> {v['recipe']['benchmark']['median_seconds']} s "
+                   f"({c['delta_pct']:+} %, CI95 {c['ci95_s']} s, {'significant' if c['significant'] else 'NOT significant'})")
+    rt = CATALOG / "evidence" / recipe_id / "roundtrip.json"
+    if rt.is_file():
+        for r in json.loads(rt.read_text()).get("fixtures", []):
+            out.append(f"  fixture {r.get('fixture')}: {json.dumps({k: v for k, v in r.items() if k != 'fixture'})}")
+    return "\n".join(out) or "  (no evidence)"

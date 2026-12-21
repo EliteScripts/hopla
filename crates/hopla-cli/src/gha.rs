@@ -1,6 +1,6 @@
 //! GitHub Actions workflow edits, line-based so every other byte of the file is kept
 //! (no YAML re-serialization): insert one pinned `uses:` step (HCS-024), or add one input under
-//! an existing step's `with:` (HCS-025).
+//! an existing step's `with:` (HCS-025), or replace a `cargo install` step (HCS-033).
 
 /// Directory a workflow op targets (the `file` value of such an op).
 pub const WORKFLOWS: &str = ".github/workflows";
@@ -436,6 +436,158 @@ pub fn set_env(name: &str, text: &str, key: &str, value: &str) -> Option<String>
     splice(text, env_at(name, text, key, value).into_iter().collect())
 }
 
+/// Keys a replaceable `cargo install` step may have: all of them are valid on a `uses:` step too.
+const INSTALL_KEYS: [&str; 4] = ["name", "id", "if", "run"];
+
+/// HCS-033: the tool of a `run:` value that is exactly `cargo install <tool>`, with `--locked`
+/// before or after the tool, `<tool>` in `tools`. Any other form is `None`.
+fn install_tool<'a>(value: &str, tools: &'a [String]) -> Option<&'a str> {
+    let v = value.trim();
+    let v = match v.chars().next() {
+        Some(q @ ('"' | '\'')) if v.len() >= 2 && v.ends_with(q) => &v[1..v.len() - 1],
+        _ => v,
+    };
+    let w: Vec<&str> = v.split_whitespace().collect();
+    let tool = match w.as_slice() {
+        ["cargo", "install", t] | ["cargo", "install", "--locked", t] => *t,
+        ["cargo", "install", t, "--locked"] => *t,
+        _ => return None,
+    };
+    tools.iter().map(String::as_str).find(|x| *x == tool)
+}
+
+/// HCS-033: `(line, its text before the run key, tool)` for one step, or `None` if the step is not
+/// replaceable: only `INSTALL_KEYS` on one level, no block scalar, a plain one-line `run:` without
+/// comment that installs a listed tool.
+fn install_step(
+    lines: &[&str],
+    scalar: &[bool],
+    dash: usize,
+    (a, b): (usize, usize),
+    tools: &[String],
+) -> Option<(usize, String, String)> {
+    let first = body(lines[a]);
+    let after = &first[dash + 1..];
+    let col = dash + 1 + (after.len() - after.trim_start_matches(' ').len());
+    let mut run = None;
+    for k in a..b {
+        if scalar[k] {
+            return None;
+        }
+        if k > a && blank_or_comment(lines[k]) {
+            continue;
+        }
+        let l = body(lines[k]);
+        if k > a && indent(l) != col {
+            return None; // nested mapping (`env:`, `with:`) or a continued plain scalar
+        }
+        let (key, value) = l.get(col..)?.split_once(':')?;
+        if !INSTALL_KEYS.contains(&key) || !(value.is_empty() || value.starts_with(' ')) {
+            return None;
+        }
+        if key == "run" {
+            if run.is_some() || value.contains(" #") {
+                return None;
+            }
+            run = Some((
+                k,
+                l[..col].to_string(),
+                install_tool(value, tools)?.to_string(),
+            ));
+        }
+    }
+    run
+}
+
+fn install_plan(name: &str, text: &str, tools: &[String]) -> Vec<(usize, String, String)> {
+    if crate::audit::is_release_workflow(name, text) {
+        return Vec::new();
+    }
+    let lines: Vec<&str> = text.split_inclusive('\n').collect();
+    let scalar = scalar_mask(&lines);
+    if privileged(&lines, &scalar) {
+        return Vec::new();
+    }
+    let mut at: Vec<(usize, String, String)> = steps_blocks(&lines, &scalar)
+        .iter()
+        .flat_map(|s| {
+            s.steps
+                .iter()
+                .filter_map(|&r| install_step(&lines, &scalar, s.dash, r, tools))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    at.sort();
+    at
+}
+
+/// True if a step of the workflow could be replaced (HCS-033 detect).
+pub fn install_missing(name: &str, text: &str, tools: &[String]) -> bool {
+    !install_plan(name, text, tools).is_empty()
+}
+
+/// Replace the `run:` line of every replaceable `cargo install` step by a pinned install-action
+/// step with `tool` and `fallback: none` (HCS-033). `None` if nothing changes.
+pub fn replace_install(
+    name: &str,
+    text: &str,
+    uses: &str,
+    comment: Option<&str>,
+    tools: &[String],
+) -> Option<String> {
+    let head = match comment {
+        Some(c) => format!("uses: {uses} # {c}"),
+        None => format!("uses: {uses}"),
+    };
+    let at = install_plan(name, text, tools)
+        .into_iter()
+        .map(|(line, lead, tool)| {
+            let pad = " ".repeat(lead.len());
+            let new = vec![
+                format!("{lead}{head}"),
+                format!("{pad}with:"),
+                format!("{pad}  tool: {tool}"),
+                format!("{pad}  fallback: none"),
+            ];
+            (line, new)
+        })
+        .collect();
+    replace(text, at)
+}
+
+/// Replace whole lines by lines given without ending, at sorted line indexes. Each replaced line
+/// keeps its own ending; the new lines use it too. `None` if `at` is empty.
+fn replace(text: &str, at: Vec<(usize, Vec<String>)>) -> Option<String> {
+    if at.is_empty() {
+        return None;
+    }
+    let lines: Vec<&str> = text.split_inclusive('\n').collect();
+    let mut out = String::with_capacity(text.len() + at.len() * 120);
+    let mut next = at.iter().peekable();
+    for (i, l) in lines.iter().enumerate() {
+        match next.peek() {
+            Some((line, new)) if *line == i => {
+                let end = &l[body(l).len()..];
+                let nl = if end.is_empty() {
+                    let ended = lines[..i].iter().rev().find(|x| x.ends_with('\n'));
+                    if ended.is_some_and(|x| x.ends_with("\r\n")) {
+                        "\r\n"
+                    } else {
+                        "\n"
+                    }
+                } else {
+                    end
+                };
+                out.push_str(&new.join(nl));
+                out.push_str(end);
+                next.next();
+            }
+            _ => out.push_str(l),
+        }
+    }
+    Some(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -660,5 +812,77 @@ jobs:
         );
         assert!(uses_anywhere(CI, "actions/checkout"));
         assert!(!uses_anywhere(CI, "Swatinem/rust-cache"));
+    }
+
+    const IA: &str = "taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112";
+
+    fn tools() -> Vec<String> {
+        ["cargo-audit", "cross"].map(String::from).to_vec()
+    }
+
+    #[test]
+    fn replaces_only_plain_cargo_install_steps_and_keeps_every_other_byte_hcs033() {
+        let ci = "on: [push]\r\njobs:\r\n  audit:\r\n    runs-on: ubuntu-latest\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - name: Install\r\n        if: github.event_name == 'push'\r\n        run: cargo install cargo-audit --locked\r\n      -   run: \"cargo install --locked cross\"\r\n          name: x\r\n      - run: cargo audit\r\n";
+        assert!(install_missing("ci.yml", ci, &tools()));
+        let out = replace_install("ci.yml", ci, IA, Some("v2.91.5"), &tools()).unwrap();
+        assert_eq!(
+            out,
+            "on: [push]\r\njobs:\r\n  audit:\r\n    runs-on: ubuntu-latest\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - name: Install\r\n        if: github.event_name == 'push'\r\n        uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5\r\n        with:\r\n          tool: cargo-audit\r\n          fallback: none\r\n      -   uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5\r\n          with:\r\n            tool: cross\r\n            fallback: none\r\n          name: x\r\n      - run: cargo audit\r\n"
+        );
+        // Idempotent: nothing left to replace.
+        assert!(!install_missing("ci.yml", &out, &tools()));
+        assert_eq!(
+            replace_install("ci.yml", &out, IA, Some("v2.91.5"), &tools()),
+            None
+        );
+        // A last line without ending stays without one.
+        let tail = "jobs:\n  a:\n    steps:\n      - run: cargo install cross";
+        assert_eq!(
+            replace_install("ci.yml", tail, IA, None, &tools()).unwrap(),
+            format!(
+                "jobs:\n  a:\n    steps:\n      - uses: {IA}\n        with:\n          tool: cross\n          fallback: none"
+            )
+        );
+    }
+
+    #[test]
+    fn never_replaces_another_form_a_release_or_a_privileged_workflow_hcs033() {
+        let step = |s: &str| {
+            format!(
+                "on: [push]\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n{s}"
+            )
+        };
+        for s in [
+            "      - run: cargo install cargo-audit --git https://github.com/rustsec/rustsec\n",
+            "      - run: cargo install --path .\n",
+            "      - run: cargo install cargo-audit --version 0.21.0\n",
+            "      - run: cargo install cargo-audit --force\n",
+            "      - run: cargo install cargo-audit cross\n",
+            "      - run: cargo install cargo-audit && cargo audit\n",
+            "      - run: cargo install cargo-audit # security\n",
+            "      - run: cargo install cargo-deb\n",
+            "      - run: \"cargo install cargo-audit\n",
+            "      - run: |\n          cargo install cargo-audit\n",
+            "      - run: cargo install\n          cargo-audit\n",
+            "      - run: cargo install cargo-audit\n        env:\n          RUSTFLAGS: -Dwarnings\n",
+            "      - run: cargo install cargo-audit\n        working-directory: tools\n",
+            "      - run: cargo install cargo-audit\n        shell: bash\n",
+            "      - {run: cargo install cargo-audit}\n",
+        ] {
+            let w = step(s);
+            assert!(!install_missing("ci.yml", &w, &tools()), "{s}");
+            assert_eq!(
+                replace_install("ci.yml", &w, IA, None, &tools()),
+                None,
+                "{s}"
+            );
+        }
+        let plain = step("      - run: cargo install cargo-audit\n");
+        assert!(install_missing("ci.yml", &plain, &tools()));
+        assert!(!install_missing("release.yml", &plain, &tools()));
+        let tagged = plain.replace("on: [push]", "on:\n  push:\n    tags: [\"v*\"]");
+        assert!(!install_missing("ci.yml", &tagged, &tools()));
+        let privileged = plain.replace("on: [push]", "on: [pull_request_target]");
+        assert!(!install_missing("ci.yml", &privileged, &tools()));
     }
 }

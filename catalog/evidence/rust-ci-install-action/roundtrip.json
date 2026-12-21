@@ -1,0 +1,47 @@
+{
+  "recipe_sha256": "be76e5265a6a11ad892fae9767479698cfbcd0922c052ba4c1a4d5df7c9c655f",
+  "checked": "2026-12-21",
+  "hopla_version": "0.1.2",
+  "fixtures": [
+    {
+      "fixture": "bin-commented",
+      "detected": false,
+      "apply_clears_detect": false,
+      "idempotent": false,
+      "rollback_identical": false,
+      "verify": "not_run"
+    },
+    {
+      "fixture": "bin-minimal",
+      "detected": false,
+      "apply_clears_detect": false,
+      "idempotent": false,
+      "rollback_identical": false,
+      "verify": "not_run"
+    },
+    {
+      "fixture": "bin-optimized",
+      "detected": false,
+      "apply_clears_detect": false,
+      "idempotent": false,
+      "rollback_identical": false,
+      "verify": "not_run"
+    },
+    {
+      "fixture": "ci-install",
+      "detected": true,
+      "apply_clears_detect": true,
+      "idempotent": true,
+      "rollback_identical": true,
+      "verify": "pass"
+    },
+    {
+      "fixture": "ci-workflow",
+      "detected": false,
+      "apply_clears_detect": false,
+      "idempotent": false,
+      "rollback_identical": false,
+      "verify": "not_run"
+    }
+  ]
+}

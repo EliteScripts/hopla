@@ -121,6 +121,10 @@ pub fn detect(root: &Path, conds: &[Cond], env: &dyn Fn(&str) -> Option<String>)
             !workflows(root)?
                 .iter()
                 .any(|(_, text)| crate::gha::uses_anywhere(text, a))
+        } else if let Some(t) = &c.workflow_cargo_install {
+            workflows(root)?
+                .iter()
+                .any(|(name, text)| crate::gha::install_missing(name, text, t))
         } else if let Some(k) = &c.workflow_env_missing {
             workflows(root)?
                 .iter()
@@ -219,21 +223,28 @@ pub type Backup = BTreeMap<String, Option<Vec<u8>>>;
 
 pub fn apply(root: &Path, ops: &[Op], backup: &mut Backup) -> Result<()> {
     for op in ops {
-        if op.workflow_step.is_some() || op.workflow_input.is_some() || op.workflow_env.is_some() {
+        if op.is_workflow() {
             for (name, text) in workflows(root)? {
-                let new = match (&op.workflow_step, &op.workflow_input) {
-                    (Some(w), _) => crate::gha::insert(&name, &text, &w.uses, w.comment.as_deref()),
-                    (None, Some(w)) => {
-                        let value = w
-                            .value
-                            .as_deref()
-                            .context("HCS-025: workflow_input without value")?;
-                        crate::gha::set_input(&name, &text, &w.uses, &w.key, value)
-                    }
-                    (None, None) => op
-                        .workflow_env
-                        .as_ref()
-                        .and_then(|w| crate::gha::set_env(&name, &text, &w.key, &w.value)),
+                let new = if let Some(w) = &op.workflow_step {
+                    crate::gha::insert(&name, &text, &w.uses, w.comment.as_deref())
+                } else if let Some(w) = &op.workflow_input {
+                    let value = w
+                        .value
+                        .as_deref()
+                        .context("HCS-025: workflow_input without value")?;
+                    crate::gha::set_input(&name, &text, &w.uses, &w.key, value)
+                } else if let Some(w) = &op.workflow_env {
+                    crate::gha::set_env(&name, &text, &w.key, &w.value)
+                } else if let Some(w) = &op.workflow_install {
+                    crate::gha::replace_install(
+                        &name,
+                        &text,
+                        &w.uses,
+                        w.comment.as_deref(),
+                        &w.tools,
+                    )
+                } else {
+                    None
                 };
                 if let Some(new) = new {
                     let rel = format!("{}/{name}", crate::gha::WORKFLOWS);

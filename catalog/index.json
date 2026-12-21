@@ -43,6 +43,25 @@
     ]
   },
   {
+    "id": "rust-ci-install-action",
+    "title": "Install CI tools as checked prebuilt binaries instead of cargo install",
+    "kind": "compilation",
+    "recipe": {
+      "path": "recipes/rust-ci-install-action.toml",
+      "sha256": "be76e5265a6a11ad892fae9767479698cfbcd0922c052ba4c1a4d5df7c9c655f"
+    },
+    "evidence": [
+      {
+        "path": "evidence/rust-ci-install-action/roundtrip.json",
+        "sha256": "b00828c57c6d368b2e28e36ca7fed50a88513ce74f3d71f92896a505f703e569"
+      },
+      {
+        "path": "evidence/rust-ci-install-action/sources.json",
+        "sha256": "1e42a2c342a64a52e9da4439aca2d3cce5516d56f4d8ba3b859db9d621e43b8c"
+      }
+    ]
+  },
+  {
     "id": "rust-ci-rust-cache",
     "title": "Cache Cargo dependencies in GitHub Actions with rust-cache",
     "kind": "compilation",

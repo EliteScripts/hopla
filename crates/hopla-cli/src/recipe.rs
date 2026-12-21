@@ -50,6 +50,8 @@ pub struct Cond {
     pub workflow_env_missing: Option<String>,
     /// HCS-027: no workflow uses this action (`owner/repo`): keeps alternative recipes apart.
     pub workflow_without: Option<String>,
+    /// HCS-033: a non-release workflow has a plain `cargo install <tool>` step for one of these.
+    pub workflow_cargo_install: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -64,6 +66,55 @@ pub struct Op {
     pub workflow_input: Option<WorkflowInput>,
     /// HCS-026: add `key: "value"` to the workflow-level `env:`.
     pub workflow_env: Option<WorkflowEnv>,
+    /// HCS-033: replace plain `cargo install <tool>` steps by a pinned install-action step.
+    pub workflow_install: Option<WorkflowInstall>,
+}
+
+impl Op {
+    /// The op edits GitHub Actions workflows (HCS-024..026, HCS-033), not a TOML file.
+    pub fn is_workflow(&self) -> bool {
+        self.workflow_ops() > 0
+    }
+
+    fn workflow_ops(&self) -> usize {
+        [
+            self.workflow_step.is_some(),
+            self.workflow_input.is_some(),
+            self.workflow_env.is_some(),
+            self.workflow_install.is_some(),
+        ]
+        .iter()
+        .filter(|b| **b)
+        .count()
+    }
+}
+
+/// The only action HCS-033 writes: its `tool` and `fallback` inputs are specific to it.
+pub const INSTALL_ACTION: &str = "taiki-e/install-action";
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkflowInstall {
+    /// `taiki-e/install-action@<40-hex commit sha>`.
+    pub uses: String,
+    pub comment: Option<String>,
+    /// Crate names installed by `cargo install`, as the action knows them.
+    pub tools: Vec<String>,
+}
+
+/// HCS-033: a crate name, `[a-z][a-z0-9_-]*`, at most 64 chars.
+fn crate_name(s: &str) -> bool {
+    (1..=64).contains(&s.len())
+        && s.starts_with(|c: char| c.is_ascii_lowercase())
+        && s.chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "-_".contains(c))
+}
+
+/// HCS-024, HCS-033: a short version tag like `v2.9.3`.
+fn tag_ok(c: &str) -> bool {
+    (1..=40).contains(&c.len())
+        && c.chars()
+            .all(|x| x.is_ascii_alphanumeric() || "._+-".contains(x))
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -359,6 +410,7 @@ impl Recipe {
                 c.exists_any.is_some(),
                 c.workflow_env_missing.is_some(),
                 c.workflow_without.is_some(),
+                c.workflow_cargo_install.is_some(),
             ]
             .iter()
             .filter(|b| **b)
@@ -430,6 +482,41 @@ impl Recipe {
             e.push(v("HCS-021", "apply must not be empty"));
         }
         for (i, op) in self.apply.iter().enumerate() {
+            if op.workflow_ops() > 1 {
+                e.push(v(
+                    "HCS-021",
+                    format!("apply[{i}] has more than one workflow operation"),
+                ));
+            }
+            if let Some(w) = &op.workflow_install {
+                if op.file != crate::gha::WORKFLOWS || !op.set.is_empty() {
+                    e.push(v(
+                        "HCS-033",
+                        format!(
+                            "apply[{i}] workflow_install needs file = \"{}\" and no set",
+                            crate::gha::WORKFLOWS
+                        ),
+                    ));
+                }
+                if !pinned_action(&w.uses)
+                    || w.uses.split('@').next() != Some(INSTALL_ACTION)
+                    || !w.comment.as_deref().is_none_or(tag_ok)
+                {
+                    e.push(v(
+                        "HCS-033",
+                        format!("apply[{i}] workflow_install needs {INSTALL_ACTION}@<full commit sha> and a short tag"),
+                    ));
+                }
+                if w.tools.is_empty() || !w.tools.iter().all(|t| crate_name(t)) {
+                    e.push(v(
+                        "HCS-033",
+                        format!(
+                            "apply[{i}] workflow_install needs a non-empty list of crate names"
+                        ),
+                    ));
+                }
+                continue;
+            }
             if let Some(w) = &op.workflow_env {
                 if op.file != crate::gha::WORKFLOWS
                     || !op.set.is_empty()
@@ -481,11 +568,7 @@ impl Recipe {
                         ),
                     ));
                 }
-                if !w.comment.as_deref().is_none_or(|c| {
-                    (1..=40).contains(&c.len())
-                        && c.chars()
-                            .all(|x| x.is_ascii_alphanumeric() || "._+-".contains(x))
-                }) {
+                if !w.comment.as_deref().is_none_or(tag_ok) {
                     e.push(v(
                         "HCS-024",
                         format!("apply[{i}] comment must be a short tag like v2.9.3"),
@@ -578,6 +661,39 @@ impl Recipe {
             e.push(v(
                 "HCS-026",
                 "workflow_env_missing and workflow_env must name the same variables",
+            ));
+        }
+        // HCS-033: detect and apply list the same tools, or apply could leave detect true.
+        for (i, c) in self.detect.iter().enumerate() {
+            if let Some(t) = &c.workflow_cargo_install {
+                if t.is_empty() || !t.iter().all(|x| crate_name(x)) {
+                    e.push(v(
+                        "HCS-033",
+                        format!("detect[{i}] workflow_cargo_install needs a non-empty list of crate names"),
+                    ));
+                }
+            }
+        }
+        let mut detected: Vec<&str> = self
+            .detect
+            .iter()
+            .filter_map(|c| c.workflow_cargo_install.as_ref())
+            .flatten()
+            .map(String::as_str)
+            .collect();
+        let mut applied: Vec<&str> = self
+            .apply
+            .iter()
+            .filter_map(|o| o.workflow_install.as_ref())
+            .flat_map(|w| &w.tools)
+            .map(String::as_str)
+            .collect();
+        detected.sort_unstable();
+        applied.sort_unstable();
+        if detected != applied {
+            e.push(v(
+                "HCS-033",
+                "workflow_cargo_install and workflow_install must list the same tools",
             ));
         }
         if self.verify.run.iter().all(|c| c.trim().is_empty()) {
@@ -879,5 +995,50 @@ quote = "cache-on-failure"
         let mut r = ok.clone();
         r.detect[1].workflow_without = Some("rust-cache".into());
         assert_eq!(rules(&r), ["HCS-027"]);
+    }
+
+    #[test]
+    fn workflow_install_is_pinned_to_install_action_and_matches_detect_hcs033() {
+        let text = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../catalog/recipes/rust-ci-install-action.toml"
+        ))
+        .unwrap();
+        let off = vec!["https://github.com/taiki-e/install-action".to_string()];
+        let rules = |r: &Recipe| {
+            r.validate("rust-ci-install-action", &off)
+                .into_iter()
+                .map(|v| v.rule)
+                .collect::<Vec<_>>()
+        };
+        let ok: Recipe = toml::from_str(&text).unwrap();
+        assert_eq!(rules(&ok), Vec::<&str>::new());
+        let edit = |f: &dyn Fn(&mut WorkflowInstall)| {
+            let mut r = ok.clone();
+            f(r.apply[0].workflow_install.as_mut().unwrap());
+            rules(&r)
+        };
+        // Unpinned, another action, a bad tag, no tools, a tool that is not a crate name.
+        assert!(edit(&|w| w.uses = "taiki-e/install-action@v2".into()).contains(&"HCS-033"));
+        assert!(
+            edit(
+                &|w| w.uses = "evil/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112".into()
+            )
+            .contains(&"HCS-033")
+        );
+        assert!(edit(&|w| w.comment = Some("v2 ; rm".into())).contains(&"HCS-033"));
+        assert!(edit(&|w| w.tools.clear()).contains(&"HCS-033"));
+        assert!(edit(&|w| w.tools[0] = "--git".into()).contains(&"HCS-033"));
+        // Detect and apply must list the same tools.
+        let mut r = ok.clone();
+        r.detect[0].workflow_cargo_install.as_mut().unwrap().pop();
+        assert_eq!(rules(&r), ["HCS-033"]);
+        // One workflow operation per apply entry.
+        let mut r = ok.clone();
+        r.apply[0].workflow_env = Some(WorkflowEnv {
+            key: "X".into(),
+            value: "1".into(),
+        });
+        assert!(rules(&r).contains(&"HCS-021"));
     }
 }

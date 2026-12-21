@@ -1,0 +1,124 @@
+{
+  "variants": {
+    "base": {
+      "benchmark": {
+        "scenario": "incremental",
+        "project": "axum@axum-v0.8.9",
+        "runs": 10,
+        "median_seconds": 0.702,
+        "peak_rss_mb": 386.0,
+        "target_size_mb": 320.0,
+        "environment": {
+          "os": "Linux 6.12.122+deb13-amd64",
+          "cpu": "Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+          "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+          "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)"
+        },
+        "date": "2026-12-21",
+        "raw_results": "catalog/evidence/rust-dev-split-debuginfo/bench/axum@axum-v0.8.9-incremental.json"
+      },
+      "env": {},
+      "raw_seconds": [
+        0.7,
+        0.685,
+        0.684,
+        0.837,
+        0.665,
+        0.877,
+        1.205,
+        0.705,
+        0.759,
+        0.65
+      ],
+      "raw_peak_rss_mb": [
+        366.9,
+        374.1,
+        364.7,
+        386.0,
+        369.9,
+        366.6,
+        370.0,
+        360.4,
+        356.8,
+        374.5
+      ]
+    },
+    "recipe": {
+      "benchmark": {
+        "scenario": "incremental",
+        "project": "axum@axum-v0.8.9",
+        "runs": 10,
+        "median_seconds": 0.744,
+        "peak_rss_mb": 392.3,
+        "target_size_mb": 337.0,
+        "environment": {
+          "os": "Linux 6.12.122+deb13-amd64",
+          "cpu": "Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+          "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+          "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)"
+        },
+        "date": "2026-12-21",
+        "raw_results": "catalog/evidence/rust-dev-split-debuginfo/bench/axum@axum-v0.8.9-incremental.json"
+      },
+      "env": {
+        "CARGO_PROFILE_DEV_SPLIT_DEBUGINFO": "unpacked"
+      },
+      "raw_seconds": [
+        0.715,
+        0.745,
+        0.731,
+        0.84,
+        2.12,
+        0.742,
+        0.681,
+        0.771,
+        0.717,
+        1.248
+      ],
+      "raw_peak_rss_mb": [
+        368.7,
+        359.2,
+        376.8,
+        372.6,
+        392.3,
+        367.1,
+        383.0,
+        377.0,
+        378.7,
+        369.1
+      ]
+    }
+  },
+  "comparison": {
+    "recipe_vs_base": {
+      "delta_median_s": 0.041,
+      "delta_pct": 5.8,
+      "ci95_s": [
+        -0.095,
+        0.296
+      ],
+      "significant": false
+    }
+  },
+  "fingerprint": {
+    "command": "cargo build --offline --locked",
+    "cold": false,
+    "prepare": "python3 -I /hopla/edit.py axum/src/routing/mod.rs 'Nesting at the root is no longer supported. Use merge instead.'",
+    "warmup": 1,
+    "interleaved": true,
+    "project_commit": "c59208c86fded335cd85e388030ad59347b0e5ae",
+    "cargo_lock_sha256": "cab05f2d0df035f995e450ebbae0357244f516d3f59dfdde14f3a073bf383381",
+    "hopla_commit": "cca2cce95eaf4b2697ca5c7a60c2e3a7000d1b14",
+    "isolated": true,
+    "nproc": 12,
+    "governor": "performance",
+    "loadavg_start": 4.54,
+    "tracked_env": {
+      "RUSTFLAGS": null,
+      "RUSTC_WRAPPER": null,
+      "CARGO_INCREMENTAL": null,
+      "CARGO_BUILD_JOBS": null,
+      "SCCACHE_DIR": null
+    }
+  }
+}

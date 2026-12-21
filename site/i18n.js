@@ -108,6 +108,7 @@ en: {
   "foot": "Figures on this page are generated from the catalog evidence.",
   "rs.rust-ci-sccache": "sccache in CI", "rs.rust-ci-rust-cache": "rust-cache in CI", "rs.rust-sccache-local": "sccache, local",
   "rs.rust-dev-debuginfo-reduce": "lighter debug info",   "rs.rust-ci-incremental-off": "CARGO_INCREMENTAL=0 in CI", "rs.rust-docker-cargo-chef": "cargo-chef in Docker",
+  "rs.rust-dev-split-debuginfo": "split debug info", "rs.rust-ci-debuginfo-off": "CI without debug info",
 },
 fr: {
   "get.build": "Ensuite, au quotidien : hopla build à la place de cargo build. Mêmes options, les réglages mesurés pour ce build seulement, rien d’écrit. hopla stats affiche vos temps de build.",
@@ -219,6 +220,8 @@ fr: {
   "rt.rust-sccache-local": "Mettre en cache les sorties de rustc entre les builds avec sccache",
   "rs.rust-ci-sccache": "sccache en CI", "rs.rust-ci-rust-cache": "rust-cache en CI", "rs.rust-sccache-local": "sccache, en local",
   "rs.rust-dev-debuginfo-reduce": "débogage allégé",   "rs.rust-ci-incremental-off": "CARGO_INCREMENTAL=0 en CI", "rs.rust-docker-cargo-chef": "cargo-chef dans Docker",
+  "rs.rust-dev-split-debuginfo": "débogage séparé", "rs.rust-ci-debuginfo-off": "CI sans débogage",
+  "rt.rust-dev-split-debuginfo": "Séparer les infos de débogage du binaire en dev (split-debuginfo = unpacked)", "rt.rust-ci-debuginfo-off": "Ne pas générer d’infos de débogage pour les builds et tests dans GitHub Actions",
 },
 de: {
   "get.build": "Danach im Alltag: hopla build statt cargo build. Gleiche Optionen, die gemessenen Einstellungen nur für diesen Build, nichts geschrieben. hopla stats zeigt Ihre Build-Zeiten.",
@@ -330,6 +333,8 @@ de: {
   "rt.rust-sccache-local": "rustc-Ausgaben zwischen Builds mit sccache cachen",
   "rs.rust-ci-sccache": "sccache in der CI", "rs.rust-ci-rust-cache": "rust-cache in der CI", "rs.rust-sccache-local": "sccache, lokal",
   "rs.rust-dev-debuginfo-reduce": "leichtere Debug-Infos",   "rs.rust-ci-incremental-off": "CARGO_INCREMENTAL=0 in der CI", "rs.rust-docker-cargo-chef": "cargo-chef in Docker",
+  "rs.rust-dev-split-debuginfo": "getrennte Debug-Infos", "rs.rust-ci-debuginfo-off": "CI ohne Debug-Infos",
+  "rt.rust-dev-split-debuginfo": "Debug-Infos im dev-Profil vom Binary trennen (split-debuginfo = unpacked)", "rt.rust-ci-debuginfo-off": "Keine Debug-Infos für Builds und Tests in GitHub Actions",
 },
 es: {
   "get.build": "Después, cada día: hopla build en lugar de cargo build. Mismas opciones, los ajustes medidos solo para ese build, sin escribir nada. hopla stats muestra tus tiempos de build.",
@@ -441,5 +446,7 @@ es: {
   "rt.rust-sccache-local": "Cachear las salidas de rustc entre builds con sccache",
   "rs.rust-ci-sccache": "sccache en CI", "rs.rust-ci-rust-cache": "rust-cache en CI", "rs.rust-sccache-local": "sccache, local",
   "rs.rust-dev-debuginfo-reduce": "depuración ligera",   "rs.rust-ci-incremental-off": "CARGO_INCREMENTAL=0 en CI", "rs.rust-docker-cargo-chef": "cargo-chef en Docker",
+  "rs.rust-dev-split-debuginfo": "depuración separada", "rs.rust-ci-debuginfo-off": "CI sin depuración",
+  "rt.rust-dev-split-debuginfo": "Separar la información de depuración del binario en dev (split-debuginfo = unpacked)", "rt.rust-ci-debuginfo-off": "Sin información de depuración en builds y tests de GitHub Actions",
 },
 };

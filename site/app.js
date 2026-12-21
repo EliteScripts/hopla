@@ -22,11 +22,11 @@
   }
   const benches = () => data.recipes.flatMap(r => r.bench.map(b => ({ r, b })));
 
-  // Hero: before/after prisms, one pair per recipe with a significant gain (best project), largest gains first.
+  // Hero: before/after prisms, one pair per verified recipe with a significant gain (best project), largest gains first.
   function iso() {
     const best = new Map();
     for (const p of benches()) {
-      if (!p.b.significant || p.b.delta_pct >= 0) continue;
+      if (p.r.status !== "verified" || !p.b.significant || p.b.delta_pct >= 0) continue;
       const cur = best.get(p.r.id);
       if (!cur || p.b.delta_pct < cur.b.delta_pct) best.set(p.r.id, p);
     }

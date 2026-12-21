@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Explainer video, middle part (FR), from catalog evidence; opening and closing shots are made separately: slides.html -> PNG (headless Chromium) -> MP4 (ffmpeg).
+"""Explainer video, one film per site language, from catalog evidence: slides.html -> PNG (headless Chromium) -> MP4 (ffmpeg).
 Every figure on screen is read from catalog/evidence: nothing typed by hand.
-Usage: python3 -I video/make.py [out.mp4]"""
+Usage: python3 -I video/make.py [en fr de es]   (default: all; writes site/media/hopla-<lang>.mp4 and its poster)"""
 import json, os, pathlib, shutil, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 EV = ROOT / "catalog/evidence"
-OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "site/media/hopla-fr.mp4"
+LANGS = ("en", "fr", "de", "es")
+LANG = "fr"  # set by main() before each film
 
 
 def ev(recipe, name, path=None):
@@ -17,8 +18,14 @@ def ev(recipe, name, path=None):
             "pct": c["delta_pct"], "sig": c["significant"], "runs": d["variants"]["base"]["benchmark"]["runs"]}
 
 
-def fr(x, n=1):
-    return f"{x:.{n}f}".replace(".", ",")
+def num(x, n=1):
+    s = f"{x:.{n}f}"
+    return s if LANG == "en" else s.replace(".", ",")
+
+
+def pct(x, n=1):
+    """True minus sign; English writes no space before %."""
+    return num(x, n).replace("-", "\u2212") + ("%" if LANG == "en" else "\u00a0%")
 
 
 sc = {p: ev("rust-sccache-local", f"{p}-cold.json") for p in ["ripgrep@16.0.0", "typos@v1.53.0", "axum@axum-v0.8.9"]}
@@ -31,9 +38,9 @@ def bars(rows, unit="s"):
     out = []
     for name, r in rows:
         out.append(f"""<div class=row><div class=name>{name}</div><div class=bars>
-<div class="bar base" style="width:{r['base']/mx*100:.1f}%"><span>{fr(r['base'])} {unit}</span></div>
-<div class="bar rec" style="width:{r['recipe']/mx*100:.1f}%"><span>{fr(r['recipe'])} {unit}</span></div></div>
-<div class=pct>{fr(r['pct']).replace("-", "−")} %</div></div>""")
+<div class="bar base" style="width:{r['base']/mx*100:.1f}%"><span>{num(r['base'])} {unit}</span></div>
+<div class="bar rec" style="width:{r['recipe']/mx*100:.1f}%"><span>{num(r['recipe'])} {unit}</span></div></div>
+<div class=pct>{pct(r['pct'])}</div></div>""")
     return "\n".join(out)
 
 
@@ -55,9 +62,9 @@ def iso(rows):
         prism(a, -a, H, "b"); prism(a + 1.3, -a, h2, "g")
         bx, by = P(a + .5, -a + .5, H); gx, gy = P(a + 1.8, -a + .5, h2)
         sx, sy = P(a + 2.3, -a, h2)  # côté droit du prisme vert : l'étiquette ne chevauche plus le gris
-        labels += [(bx, by - 34, f"{fr(r['base'], 0)} s", "v"), (sx + 16, sy + 22, f"{fr(r['recipe'], 0)} s", "v s")]
+        labels += [(bx, by - 34, f"{num(r['base'], 0)} s", "v"), (sx + 16, sy + 22, f"{num(r['recipe'], 0)} s", "v s")]
         cx, _ = P(a + 1.15, -a + .5, 0)
-        labels += [(cx, None, f"{fr(r['pct'], 0).replace('-', '−')} %", "p"), (cx, None, name, "n")]
+        labels += [(cx, None, pct(r['pct'], 0), "p"), (cx, None, name, "n")]
     base = max(y for _, y in pts) + 70
     txt = []
     for x, y, t, c in labels:
@@ -99,48 +106,196 @@ def flow(steps):
     return f'<div class=flow>{"".join(out)}</div>'
 
 
-# Middle of the film only: the opening and closing shots (name, logo) are made separately.
-# (seconds on screen, html)
-SLIDES = [
-(9, f"""<h2>Chaque développeur Rust attend son compilateur.</h2>
+# On-screen text per language. {ci_s}, {runs}, {ci_runs} and {hours} are filled from the evidence.
+TEXT = {
+"en": {
+ "s1": "Every Rust developer waits for the compiler.",
+ "s1a": "Dozens of <code>cargo build</code> runs a day.",
+ "s1b": "In CI, every machine starts from scratch: <b>{ci_s} s</b> per build on typos, paid on every commit.",
+ "s1c": "The settings that speed it up exist, but are rarely turned on.",
+ "s2": "The fix: turn on the right settings once, already measured.",
+ "once": "once", "then": "then, as before", "recipe": "recipe",
+ "s2n": "The setting applies to cargo build, cargo run, cargo test, your IDE and your CI. Undone byte for byte.",
+ "s3": "How it works",
+ "audit": "Audit", "audit_d": "finds the useful recipes, changes nothing",
+ "measure": "Measure", "measure_d": "the gain on your project, changes nothing",
+ "apply": "Apply", "apply_d": "diff shown, build and tests checked",
+ "undo": "Undo", "undo_d": "one command, byte for byte",
+ "s3n": "Nothing to read, nothing to configure: the tool knows what to do and shows it first.",
+ "s4": "A recipe is four proofs.",
+ "src": "Source", "src_d": "exact quote from the official docs",
+ "tested": "Tested", "tested_d": "applied and undone on test projects",
+ "measured": "Measured", "measured_d": "isolated A/B on real projects",
+ "reviewed": "Reviewed", "reviewed_d": "two reviews from different vendors, AI or human",
+ "s4n": "The status is computed from the evidence. Recipes with no gain are published too.",
+ "s5": "The result on your machine",
+ "s5s": "Full build, compilation cache · median of {runs} alternating runs · offline container",
+ "as_is": "as is", "with_hopla": "with hopla",
+ "s6": "The result in CI: time, which is money.",
+ "no_cache": "no cache", "s6l": "with the recipe · real GitHub machines, {ci_runs} jobs per variant",
+ "s6m": "<b>{hours} hours</b> of CI saved every 1,000 builds (sccache on typos).",
+ "s7": "Proof on your own project", "with_recipes": "with the recipes",
+ "s7n": "Alternating clean builds, on your machine, with your code. Nothing is written. The figure you see is yours.",
+ "s8": "Who is it for?",
+ "solo": "Solo developer", "solo_d": "Less waiting on every build. Free: audit, measurement, apply, and the MCP server for your AI assistant.",
+ "team": "Team", "team_d": "Minutes of CI saved on every commit, measured on real GitHub machines.",
+ "s9": "Getting started takes a minute.",
+ "c1": "what slows the build", "c2": "the gain, measured on your machine", "c3": "keep it, undoable",
+ "s9n": "Free and open source: the tool, every recipe and every measurement, failures included.",
+},
+"fr": {
+ "s1": "Chaque développeur Rust attend son compilateur.",
+ "s1a": "Des dizaines de <code>cargo build</code> par jour.",
+ "s1b": "En CI, chaque machine repart de zéro : <b>{ci_s} s</b> par build sur typos, payées à chaque commit.",
+ "s1c": "Les réglages qui accélèrent existent, mais restent rarement activés.",
+ "s2": "La solution : activer une fois les bons réglages, déjà mesurés.",
+ "once": "une fois", "then": "ensuite, comme avant", "recipe": "recette",
+ "s2n": "Le réglage vaut pour cargo build, cargo run, cargo test, votre IDE et votre CI. Annulable à l'octet près.",
+ "s3": "Comment ça marche",
+ "audit": "Audit", "audit_d": "trouve les recettes utiles, ne modifie rien",
+ "measure": "Mesure", "measure_d": "le gain sur votre projet, ne modifie rien",
+ "apply": "Application", "apply_d": "diff montré, build et tests vérifiés",
+ "undo": "Retour", "undo_d": "en une commande, à l'octet près",
+ "s3n": "Le développeur n'a rien à lire, rien à configurer : l'outil sait quoi faire et le montre avant.",
+ "s4": "Une recette, c'est quatre preuves.",
+ "src": "Source", "src_d": "citation exacte de la doc officielle",
+ "tested": "Testée", "tested_d": "appliquée et annulée sur des projets témoins",
+ "measured": "Mesurée", "measured_d": "A/B isolé sur de vrais projets",
+ "reviewed": "Relue", "reviewed_d": "deux relectures de fournisseurs distincts, IA ou humain",
+ "s4n": "Le statut est calculé à partir des preuves. Les recettes sans gain sont publiées aussi.",
+ "s5": "Le résultat sur votre poste",
+ "s5s": "Build complet, cache de compilation · médiane de {runs} mesures alternées · conteneur hors réseau",
+ "as_is": "tel quel", "with_hopla": "avec hopla",
+ "s6": "Le résultat en CI : du temps, donc de l'argent.",
+ "no_cache": "sans cache", "s6l": "avec la recette · machines GitHub réelles, {ci_runs} jobs par variante",
+ "s6m": "<b>{hours} heures</b> de CI économisées tous les 1\u00a0000 builds (sccache sur typos).",
+ "s7": "La preuve sur votre propre projet", "with_recipes": "avec les recettes",
+ "s7n": "Builds propres alternés, sur votre machine, avec votre code. Rien n'est écrit. Le chiffre qui s'affiche est le vôtre.",
+ "s8": "Pour qui ?",
+ "solo": "Développeur solo", "solo_d": "Moins d'attente à chaque build. Gratuit : audit, mesure, application, et le MCP pour votre assistant IA.",
+ "team": "Équipe", "team_d": "Des minutes de CI en moins à chaque commit, mesurées sur des machines GitHub réelles.",
+ "s9": "Commencer prend une minute.",
+ "c1": "ce qui ralentit le build", "c2": "le gain, mesuré chez vous", "c3": "le garder, annulable",
+ "s9n": "Gratuit et open source : l'outil, toutes les recettes et toutes les mesures, échecs compris.",
+},
+"de": {
+ "s1": "Wer in Rust entwickelt, wartet auf den Compiler.",
+ "s1a": "Dutzende <code>cargo build</code> am Tag.",
+ "s1b": "In der CI fängt jede Maschine bei null an: <b>{ci_s} s</b> pro Build bei typos, bei jedem Commit bezahlt.",
+ "s1c": "Die Einstellungen, die beschleunigen, gibt es, aber sie sind selten aktiviert.",
+ "s2": "Die Lösung: die richtigen Einstellungen einmal aktivieren, bereits gemessen.",
+ "once": "einmal", "then": "danach wie gewohnt", "recipe": "rezept",
+ "s2n": "Die Einstellung gilt für cargo build, cargo run, cargo test, Ihre IDE und Ihre CI. Byte für Byte rücknehmbar.",
+ "s3": "So funktioniert es",
+ "audit": "Audit", "audit_d": "findet die passenden Rezepte, ändert nichts",
+ "measure": "Messung", "measure_d": "der Gewinn an Ihrem Projekt, ändert nichts",
+ "apply": "Anwenden", "apply_d": "Diff gezeigt, Build und Tests geprüft",
+ "undo": "Rücknahme", "undo_d": "ein Befehl, Byte für Byte",
+ "s3n": "Nichts zu lesen, nichts zu konfigurieren: Das Werkzeug weiß, was zu tun ist, und zeigt es vorher.",
+ "s4": "Ein Rezept, das sind vier Nachweise.",
+ "src": "Quelle", "src_d": "wörtliches Zitat aus der offiziellen Doku",
+ "tested": "Getestet", "tested_d": "angewendet und zurückgenommen an Testprojekten",
+ "measured": "Gemessen", "measured_d": "isolierter A/B-Vergleich an echten Projekten",
+ "reviewed": "Geprüft", "reviewed_d": "zwei Prüfungen verschiedener Anbieter, KI oder Mensch",
+ "s4n": "Der Status wird aus den Nachweisen berechnet. Rezepte ohne Gewinn werden ebenfalls veröffentlicht.",
+ "s5": "Das Ergebnis auf Ihrem Rechner",
+ "s5s": "Kompletter Build, Compiler-Cache · Median aus {runs} abwechselnden Läufen · Container ohne Netz",
+ "as_is": "unverändert", "with_hopla": "mit hopla",
+ "s6": "Das Ergebnis in der CI: Zeit, also Geld.",
+ "no_cache": "ohne Cache", "s6l": "mit dem Rezept · echte GitHub-Maschinen, {ci_runs} Jobs je Variante",
+ "s6m": "<b>{hours} Stunden</b> CI gespart pro 1000 Builds (sccache bei typos).",
+ "s7": "Der Nachweis an Ihrem eigenen Projekt", "with_recipes": "mit den Rezepten",
+ "s7n": "Abwechselnde saubere Builds, auf Ihrem Rechner, mit Ihrem Code. Nichts wird geschrieben. Die angezeigte Zahl ist Ihre.",
+ "s8": "Für wen?",
+ "solo": "Allein entwickeln", "solo_d": "Weniger Warten bei jedem Build. Kostenlos: Audit, Messung, Anwenden und der MCP-Server für Ihren KI-Assistenten.",
+ "team": "Im Team", "team_d": "Minuten weniger CI bei jedem Commit, gemessen auf echten GitHub-Maschinen.",
+ "s9": "Der Einstieg dauert eine Minute.",
+ "c1": "was den Build bremst", "c2": "der Gewinn, bei Ihnen gemessen", "c3": "behalten, rücknehmbar",
+ "s9n": "Kostenlos und Open Source: das Werkzeug, alle Rezepte und alle Messungen, Fehlschläge inklusive.",
+},
+"es": {
+ "s1": "Quien programa en Rust espera al compilador.",
+ "s1a": "Decenas de <code>cargo build</code> al día.",
+ "s1b": "En CI, cada máquina empieza de cero: <b>{ci_s} s</b> por build en typos, que pagas en cada commit.",
+ "s1c": "Los ajustes que aceleran existen, pero casi nunca se activan.",
+ "s2": "La solución: activar una vez los ajustes adecuados, ya medidos.",
+ "once": "una vez", "then": "después, como siempre", "recipe": "receta",
+ "s2n": "El ajuste vale para cargo build, cargo run, cargo test, tu IDE y tu CI. Se deshace byte a byte.",
+ "s3": "Cómo funciona",
+ "audit": "Auditoría", "audit_d": "encuentra las recetas útiles, no cambia nada",
+ "measure": "Medición", "measure_d": "la ganancia en tu proyecto, no cambia nada",
+ "apply": "Aplicación", "apply_d": "diff a la vista, build y tests comprobados",
+ "undo": "Vuelta atrás", "undo_d": "un comando, byte a byte",
+ "s3n": "Nada que leer, nada que configurar: la herramienta sabe qué hacer y te lo muestra antes.",
+ "s4": "Una receta son cuatro pruebas.",
+ "src": "Fuente", "src_d": "cita exacta de la documentación oficial",
+ "tested": "Probada", "tested_d": "aplicada y deshecha en proyectos de prueba",
+ "measured": "Medida", "measured_d": "A/B aislado en proyectos reales",
+ "reviewed": "Revisada", "reviewed_d": "dos revisiones de proveedores distintos, IA o humano",
+ "s4n": "El estado se calcula a partir de las pruebas. Las recetas sin ganancia también se publican.",
+ "s5": "El resultado en tu máquina",
+ "s5s": "Build completo, caché de compilación · mediana de {runs} ejecuciones alternas · contenedor sin red",
+ "as_is": "tal cual", "with_hopla": "con hopla",
+ "s6": "El resultado en CI: tiempo, es decir, dinero.",
+ "no_cache": "sin caché", "s6l": "con la receta · máquinas reales de GitHub, {ci_runs} jobs por variante",
+ "s6m": "<b>{hours} horas</b> de CI ahorradas cada 1000 builds (sccache en typos).",
+ "s7": "La prueba en tu propio proyecto", "with_recipes": "con las recetas",
+ "s7n": "Builds limpios alternos, en tu máquina, con tu código. No se escribe nada. La cifra que ves es la tuya.",
+ "s8": "¿Para quién?",
+ "solo": "Por tu cuenta", "solo_d": "Menos espera en cada build. Gratis: auditoría, medición, aplicación y el servidor MCP para tu asistente de IA.",
+ "team": "En equipo", "team_d": "Minutos de CI menos en cada commit, medidos en máquinas reales de GitHub.",
+ "s9": "Empezar lleva un minuto.",
+ "c1": "lo que frena el build", "c2": "la ganancia, medida en tu máquina", "c3": "conservarla, reversible",
+ "s9n": "Gratis y open source: la herramienta, todas las recetas y todas las mediciones, fallos incluidos.",
+},
+}
+
+
+def slides(L):
+    """(seconds on screen, html) for each slide, in the language of L."""
+    v = {"ci_s": num(scci["base"], 0), "runs": sc["ripgrep@16.0.0"]["runs"], "ci_runs": ci["runs"], "hours": num(hours_1000, 0)}
+    T = lambda k: L[k].format(**v)
+    return [
+(9, f"""<h2>{T('s1')}</h2>
 <div class=split>{ico("clock", "huge")}<ul class=big>
-<li>Des dizaines de <code>cargo build</code> par jour.</li>
-<li>En CI, chaque machine repart de zéro : <b>{fr(scci['base'], 0)} s</b> par build sur typos, payées à chaque commit.</li>
-<li>Les réglages qui accélèrent existent, mais restent rarement activés.</li></ul></div>"""),
-(9, f"""<h2>La solution : activer une fois les bons réglages, déjà mesurés.</h2>
-<div class=swap><div class=term><span class=dim>une fois</span>$ hopla apply &lt;recette&gt; --yes</div>
+<li>{T('s1a')}</li>
+<li>{T('s1b')}</li>
+<li>{T('s1c')}</li></ul></div>"""),
+(9, f"""<h2>{T('s2')}</h2>
+<div class=swap><div class=term><span class=dim>{T('once')}</span>$ hopla apply &lt;{T('recipe')}&gt; --yes</div>
 <svg class=arrow big viewBox="0 0 60 40"><path d="M4 20h46M38 8l14 12-14 12"/></svg>
-<div class="term ok"><span class=dim>ensuite, comme avant</span>$ cargo build</div></div>
-<p class=note>Le réglage vaut pour cargo build, cargo run, cargo test, votre IDE et votre CI. Annulable à l'octet près.</p>"""),
-(10, f"""<h2>Comment ça marche</h2>
-{flow([("search", "Audit", "trouve les recettes utiles, ne modifie rien"), ("chart", "Mesure", "le gain sur votre projet, ne modifie rien"), ("bolt", "Application", "diff montré, build et tests vérifiés"), ("undo", "Retour", "en une commande, à l'octet près")])}
-<p class=note>Le développeur n'a rien à lire, rien à configurer : l'outil sait quoi faire et le montre avant.</p>"""),
-(11, f"""<h2>Une recette, c'est quatre preuves.</h2>
-{flow([("quote", "Source", "citation exacte de la doc officielle"), ("flask", "Testée", "appliquée et annulée sur des projets témoins"), ("chart", "Mesurée", "A/B isolé sur de vrais projets"), ("eyes", "Relue", "par deux relecteurs indépendants")])}
-<p class=note>Le statut est calculé à partir des preuves. Les recettes sans gain sont publiées aussi.</p>"""),
-(11, f"""<h2>Le résultat sur votre poste</h2>
-<p class=sub>Build complet, cache de compilation · médiane de {sc['ripgrep@16.0.0']['runs']} mesures alternées · conteneur hors réseau</p>
+<div class="term ok"><span class=dim>{T('then')}</span>$ cargo build</div></div>
+<p class=note>{T('s2n')}</p>"""),
+(10, f"""<h2>{T('s3')}</h2>
+{flow([("search", T('audit'), T('audit_d')), ("chart", T('measure'), T('measure_d')), ("bolt", T('apply'), T('apply_d')), ("undo", T('undo'), T('undo_d'))])}
+<p class=note>{T('s3n')}</p>"""),
+(11, f"""<h2>{T('s4')}</h2>
+{flow([("quote", T('src'), T('src_d')), ("flask", T('tested'), T('tested_d')), ("chart", T('measured'), T('measured_d')), ("eyes", T('reviewed'), T('reviewed_d'))])}
+<p class=note>{T('s4n')}</p>"""),
+(11, f"""<h2>{T('s5')}</h2>
+<p class=sub>{T('s5s')}</p>
 {iso([('ripgrep', sc['ripgrep@16.0.0']), ('typos', sc['typos@v1.53.0']), ('axum', sc['axum@axum-v0.8.9'])])}
-<div class=legend><i class="sw base"></i>tel quel <i class="sw rec"></i>avec hopla</div>"""),
-(11, f"""<h2>Le résultat en CI : du temps, donc de l'argent.</h2>
-<div class=legend><i class="sw base"></i>sans cache <i class="sw rec"></i>avec la recette · machines GitHub réelles, {ci['runs']} jobs par variante</div>
+<div class=legend><i class="sw base"></i>{T('as_is')} <i class="sw rec"></i>{T('with_hopla')}</div>"""),
+(11, f"""<h2>{T('s6')}</h2>
+<div class=legend><i class="sw base"></i>{T('no_cache')} <i class="sw rec"></i>{T('s6l')}</div>
 {bars([('rust-cache', ci), ('sccache', scci)])}
-<div class=money>{ico("cloud")}<p><b>{fr(hours_1000, 0)} heures</b> de CI économisées tous les 1 000 builds (sccache sur typos).</p></div>"""),
-(10, """<h2>La preuve sur votre propre projet</h2>
+<div class=money>{ico("cloud")}<p>{T('s6m')}</p></div>"""),
+(10, f"""<h2>{T('s7')}</h2>
 <div class=lanes>
-<div class=lane><b>tel quel</b><i class=g></i><i class=g></i><i class=g></i></div>
-<div class=lane><b>avec les recettes</b><i class=v></i><i class=v></i><i class=v></i></div></div>
+<div class=lane><b>{T('as_is')}</b><i class=g></i><i class=g></i><i class=g></i></div>
+<div class=lane><b>{T('with_recipes')}</b><i class=v></i><i class=v></i><i class=v></i></div></div>
 <div class=term>$ hopla compare --runs 3</div>
-<p class=note>Builds propres alternés, sur votre machine, avec votre code. Rien n'est écrit. Le chiffre qui s'affiche est le vôtre.</p>"""),
-(10, f"""<h2>Pour qui ?</h2><div class=cols2>
-<div class=card>{ico("user")}<b>Développeur solo</b><p>Moins d'attente à chaque build. Gratuit : audit, mesure, application, et le MCP pour votre assistant IA.</p></div>
-<div class=card>{ico("team")}<b>Équipe</b><p>Des minutes de CI en moins à chaque commit, mesurées sur des machines GitHub réelles.</p></div></div>"""),
-(10, """<h2>Commencer prend une minute.</h2>
-<div class=term3><div>$ hopla audit<span>ce qui ralentit le build</span></div>
-<div>$ hopla compare<span>le gain, mesuré chez vous</span></div>
-<div>$ hopla apply &lt;recette&gt;<span>le garder, annulable</span></div></div>
-<p class=note>Gratuit et open source : l'outil, toutes les recettes et toutes les mesures, échecs compris.</p>"""),
-]
+<p class=note>{T('s7n')}</p>"""),
+(10, f"""<h2>{T('s8')}</h2><div class=cols2>
+<div class=card>{ico("user")}<b>{T('solo')}</b><p>{T('solo_d')}</p></div>
+<div class=card>{ico("team")}<b>{T('team')}</b><p>{T('team_d')}</p></div></div>"""),
+(10, f"""<h2>{T('s9')}</h2>
+<div class=term3><div>$ hopla audit<span>{T('c1')}</span></div>
+<div>$ hopla compare<span>{T('c2')}</span></div>
+<div>$ hopla apply &lt;{T('recipe')}&gt;<span>{T('c3')}</span></div></div>
+<p class=note>{T('s9n')}</p>"""),
+    ]
+
 
 CSS = """
 *{box-sizing:border-box;margin:0}
@@ -206,15 +361,24 @@ svg.iso{display:block;width:100%;height:600px}
 
 
 def main():
+    global LANG
+    langs = sys.argv[1:] or list(LANGS)
+    if bad := [x for x in langs if x not in LANGS]:
+        sys.exit(f"unknown language: {' '.join(bad)} (choose from: {' '.join(LANGS)})")
     ff, chrome = shutil.which("ffmpeg"), shutil.which("chromium")
     if not ff or not chrome:
         sys.exit("needs ffmpeg and chromium")
+    for LANG in langs:
+        film(ff, chrome, ROOT / f"site/media/hopla-{LANG}.mp4")
+
+
+def film(ff, chrome, dest):
     with tempfile.TemporaryDirectory() as t:
         t = pathlib.Path(t)
         lst = []
-        for i, (secs, body) in enumerate(SLIDES):
+        for i, (secs, body) in enumerate(slides(TEXT[LANG])):
             html = t / f"s{i:02}.html"
-            html.write_text(f"<!doctype html><html lang=fr><meta charset=utf-8><style>{CSS}</style><body>{body}</body></html>", encoding="utf-8")
+            html.write_text(f"<!doctype html><html lang={LANG}><meta charset=utf-8><style>{CSS}</style><body>{body}</body></html>", encoding="utf-8")
             png = t / f"s{i:02}.png"
             # Own throwaway profile: never the user's browser profile.
             subprocess.run([chrome, "--headless=new", "--disable-gpu", f"--user-data-dir={t/'prof'}",
@@ -232,12 +396,12 @@ def main():
             filt.append(f"{prev}[{i}:v]xfade=transition=fade:duration={fade}:offset={off:.2f}{out}")
             prev = out
         filt.append(f"{prev}format=yuv420p[out]")
-        OUT.parent.mkdir(parents=True, exist_ok=True)
+        dest.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run([ff, "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(filt), "-map", "[out]",
-                        "-r", "30", "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-movflags", "+faststart", str(OUT)], check=True)
+                        "-r", "30", "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-movflags", "+faststart", str(dest)], check=True)
         # Poster = first slide.
-        shutil.copy(lst[0][0], OUT.with_suffix(".jpg").with_name(OUT.stem + "-poster.png"))
-    print(f"wrote {OUT.relative_to(ROOT) if OUT.is_relative_to(ROOT) else OUT}")
+        shutil.copy(lst[0][0], dest.with_name(dest.stem + "-poster.png"))
+    print(f"wrote {dest.relative_to(ROOT)}")
 
 
 main()

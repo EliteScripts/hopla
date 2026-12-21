@@ -4,7 +4,7 @@
 
 ![HOPLA overview](docs/hopla-overview.svg)
 
-HOPLA is a catalog of build optimizations for Rust where every entry is **code** (detect → apply → rollback), backed by an **official source quote**, **tested on fixtures**, **benchmarked A/B in isolation**, and **reviewed by two independent vendors** (the maintainer counts as one). Status is computed from evidence, never declared. See [`SPEC.md`](SPEC.md).
+HOPLA is a catalog of build optimizations for Rust where every entry is **code** (detect → apply → rollback), backed by an **official source quote**, **tested on fixtures**, **benchmarked A/B in isolation**, and **reviewed by two different vendors** (AI models so far; the maintainer counts as one; a review can only block, never replace the measurements). Status is computed from evidence, never declared. See [`SPEC.md`](SPEC.md).
 
 Free and open source. It runs on your machine: no account, no telemetry; an AI assistant uses your own account.
 
@@ -20,7 +20,7 @@ Or from source: `cargo install --locked --path crates/hopla-cli`.
 Three steps, in the project folder: find, measure, keep.
 ```sh
 hopla audit                                  # 1. what slows the build, and the recipes that fit (read-only)
-hopla compare --runs 3                       # 2. clean builds, as-is vs with those recipes (writes nothing, HCS-070)
+hopla compare                                # 2. clean builds, as-is vs with those recipes (writes nothing, HCS-070)
 hopla apply rust-sccache-local               # 3. dry run: prints the diff
 hopla apply rust-sccache-local --yes          #    backup, change, then build and tests: undone on failure
 hopla rollback rust-sccache-local            # byte-exact undo

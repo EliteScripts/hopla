@@ -17,6 +17,52 @@ fn load(path: &Path) -> Result<DocumentMut> {
         .with_context(|| format!("parse {}", path.display()))
 }
 
+/// Writes `bytes` to `path` so that a crash leaves the old or the new content, never a mix (HCS-028):
+/// a sibling temporary file, flushed to disk, then renamed over the target, with the target's
+/// permissions. Refuses to replace a symbolic link; the rename itself never follows one.
+pub fn write_atomic(path: &Path, bytes: impl AsRef<[u8]>) -> Result<()> {
+    if fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+        bail!(
+            "HCS-028: {} is a symbolic link; hopla does not write through links",
+            path.display()
+        );
+    }
+    let name = path
+        .file_name()
+        .with_context(|| format!("HCS-028: no file name in {}", path.display()))?;
+    let dir = path
+        .parent()
+        .filter(|d| !d.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let tmp = dir.join(format!(".{}.hopla-tmp", name.to_string_lossy()));
+    // A temporary file left by a crash goes first; `create_new` then never follows a planted link.
+    let _ = fs::remove_file(&tmp);
+    if let Err(err) = write_tmp_then_rename(&tmp, path, bytes.as_ref()) {
+        let _ = fs::remove_file(&tmp);
+        return Err(err).with_context(|| format!("write {}", path.display()));
+    }
+    // Makes the rename itself durable.
+    #[cfg(unix)]
+    if let Ok(d) = fs::File::open(dir) {
+        let _ = d.sync_all();
+    }
+    Ok(())
+}
+
+fn write_tmp_then_rename(tmp: &Path, path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut f = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(tmp)?;
+    f.write_all(bytes)?;
+    if let Ok(m) = fs::metadata(path) {
+        f.set_permissions(m.permissions())?;
+    }
+    f.sync_all()?;
+    fs::rename(tmp, path)
+}
+
 fn has_key(doc: &DocumentMut, key: &str) -> bool {
     let Some(parts) = key_path(key) else {
         return false;
@@ -164,7 +210,7 @@ pub fn apply(root: &Path, ops: &[Op], backup: &mut Backup) -> Result<()> {
                     if let std::collections::btree_map::Entry::Vacant(e) = backup.entry(rel) {
                         e.insert(snapshot(&path)?);
                     }
-                    fs::write(&path, new)?;
+                    write_atomic(&path, new)?;
                 }
             }
             continue;
@@ -180,7 +226,7 @@ pub fn apply(root: &Path, ops: &[Op], backup: &mut Backup) -> Result<()> {
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;
         }
-        fs::write(&path, doc.to_string())?;
+        write_atomic(&path, doc.to_string())?;
     }
     Ok(())
 }
@@ -190,7 +236,7 @@ pub fn rollback(root: &Path, backup: &Backup) -> Result<()> {
     for (file, orig) in backup {
         let path = root.join(file);
         match orig {
-            Some(bytes) => fs::write(&path, bytes)?,
+            Some(bytes) => write_atomic(&path, bytes)?,
             None => {
                 let _ = fs::remove_file(&path);
                 if let Some(dir) = path.parent().filter(|d| *d != root) {
@@ -215,6 +261,71 @@ pub fn apply_recipe(root: &Path, r: &Recipe) -> Result<Backup> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("hopla-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn write_atomic_replaces_the_whole_file_keeps_its_mode_and_leaves_nothing_behind_hcs028() {
+        let d = scratch("atomic");
+        let p = d.join("Cargo.toml");
+        fs::write(&p, "old content, longer than the new one\n").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&p, fs::Permissions::from_mode(0o640)).unwrap();
+        }
+        write_atomic(&p, "new\n").unwrap();
+        assert_eq!(fs::read_to_string(&p).unwrap(), "new\n");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                fs::metadata(&p).unwrap().permissions().mode() & 0o777,
+                0o640
+            );
+        }
+        // A new file is created too, and no temporary file is left in either case.
+        write_atomic(&d.join("config.toml"), "x = 1\n").unwrap();
+        let mut names: Vec<_> = fs::read_dir(&d)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        names.sort();
+        assert_eq!(names, ["Cargo.toml", "config.toml"]);
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn write_atomic_never_writes_through_a_link_hcs028() {
+        use std::os::unix::fs::symlink;
+        let d = scratch("atomic-link");
+        let outside = d.join("outside.txt");
+        fs::write(&outside, "keep").unwrap();
+        let proj = d.join("p");
+        fs::create_dir(&proj).unwrap();
+        let p = proj.join("Cargo.toml");
+        // The target is a link: refused, the linked file is untouched.
+        symlink(&outside, &p).unwrap();
+        let err = write_atomic(&p, "x").unwrap_err();
+        assert!(format!("{err:#}").contains("HCS-028"), "{err:#}");
+        assert_eq!(fs::read_to_string(&outside).unwrap(), "keep");
+        // The temporary name is a planted link: replaced, never followed.
+        fs::remove_file(&p).unwrap();
+        fs::write(&p, "old").unwrap();
+        let tmp = proj.join(".Cargo.toml.hopla-tmp");
+        symlink(&outside, &tmp).unwrap();
+        write_atomic(&p, "new").unwrap();
+        assert_eq!(fs::read_to_string(&p).unwrap(), "new");
+        assert_eq!(fs::read_to_string(&outside).unwrap(), "keep");
+        assert!(fs::symlink_metadata(&tmp).is_err());
+        fs::remove_dir_all(&d).unwrap();
+    }
 
     #[test]
     fn set_preserves_formatting_and_uses_implicit_parent() {

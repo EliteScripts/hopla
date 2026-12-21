@@ -247,12 +247,68 @@ Target dirs: {} (deleted at the end)",
             .map_or(String::new(), |n| n.to_string_lossy().into_owned()),
         (mb / ma - 1.0) * 100.0
     );
-    println!("Few runs on a busy machine are noisy: --runs 5 for a steadier figure.");
-    println!("To keep a gain, for every cargo command, the IDE and CI (shows the diff first):");
-    for id in &ids {
-        println!("  hopla apply {id}");
+    // `med` sorted both lists: first and last are the range.
+    println!(
+        "Range: {:.1} to {:.1} s as-is, {:.1} to {:.1} s with the recipes.",
+        a[0],
+        a[a.len() - 1],
+        b[0],
+        b[b.len() - 1]
+    );
+    let v = verdict(&a, &b);
+    println!("{}", v.text());
+    if v != Verdict::Slower {
+        println!("To keep a gain, for every cargo command, the IDE and CI (shows the diff first):");
+        for id in &ids {
+            println!("  hopla apply {id}");
+        }
     }
     Ok(ExitCode::SUCCESS)
+}
+
+/// What the runs can tell (HCS-071). A difference is called only when every run of one variant
+/// beats every run of the other, with at least 3 runs each: when nothing changed, 3 runs each
+/// come out fully apart in one given direction 1 time in 20.
+#[derive(Debug, PartialEq)]
+enum Verdict {
+    Few,
+    Faster,
+    Slower,
+    Overlap,
+}
+
+impl Verdict {
+    fn text(&self) -> &'static str {
+        match self {
+            Verdict::Few => {
+                "With fewer than 3 runs of each, a gain cannot be told from noise: rerun with --runs 3 or more."
+            }
+            Verdict::Faster => {
+                "Every run with the recipes was faster than every run as-is: a clear gain on this machine."
+            }
+            Verdict::Slower => {
+                "Every run with the recipes was slower than every run as-is: these recipes do not help this project here."
+            }
+            Verdict::Overlap => {
+                "The ranges overlap: the difference is within this machine's noise. Rerun with --runs 5 or more."
+            }
+        }
+    }
+}
+
+fn verdict(as_is: &[f64], with: &[f64]) -> Verdict {
+    if as_is.len() < 3 || with.len() < 3 {
+        return Verdict::Few;
+    }
+    let max = |v: &[f64]| v.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let min = |v: &[f64]| v.iter().copied().fold(f64::INFINITY, f64::min);
+    if max(with) < min(as_is) {
+        Verdict::Faster
+    } else if min(with) > max(as_is) {
+        Verdict::Slower
+    } else {
+        Verdict::Overlap
+    }
 }
 
 /// Install command for a required tool, when a safe, official one is known.
@@ -330,6 +386,30 @@ mod tests {
         let opt = repo().join("catalog/fixtures/bin-optimized");
         let (u, _) = plan(&cat, today, &opt, true, &none, &|_| true).unwrap();
         assert!(!ids(&u).contains(&"rust-dev-debuginfo-reduce".to_string()));
+    }
+
+    #[test]
+    fn compare_calls_a_difference_only_when_the_runs_do_not_overlap_hcs071() {
+        assert_eq!(
+            verdict(&[10.0, 11.0, 12.0], &[7.0, 8.0, 9.0]),
+            Verdict::Faster
+        );
+        assert_eq!(
+            verdict(&[10.0, 11.0, 12.0], &[13.0, 14.0, 15.0]),
+            Verdict::Slower
+        );
+        assert_eq!(
+            verdict(&[10.0, 11.0, 12.0], &[9.0, 10.5, 13.0]),
+            Verdict::Overlap
+        );
+        // A tie is not a gain.
+        assert_eq!(
+            verdict(&[10.0, 11.0, 12.0], &[8.0, 9.0, 10.0]),
+            Verdict::Overlap
+        );
+        // One or two runs never call a gain, however far apart.
+        assert_eq!(verdict(&[60.0], &[10.0]), Verdict::Few);
+        assert_eq!(verdict(&[60.0, 61.0], &[10.0, 11.0]), Verdict::Few);
     }
 
     #[test]

@@ -166,7 +166,9 @@
       li.append(tags, el("h3", {}, short(r.id)), el("p", { class: "fine" }, title(r)));
       li.append(b ? el("p", { class: "gain" }, `${num(b.delta_pct, 0, true)} %`) : el("p", { class: "gain none" }, t(r.bench.length ? "bl.nogain" : "bl.nobench")));
       const k = r.bench.filter(x => x.significant && x.delta_pct < 0).length;
-      if (b) li.append(el("p", { class: "fine" }, `${b.project.split("@")[0]}, ${t("sc." + b.scenario)}` + (r.bench.length > 1 ? `; ${t("cards.n", { k, n: r.bench.length })}` : "")));
+      const ds = r.bench.map(x => x.delta_pct).sort((x, y) => x - y), h = ds.length >> 1;
+      const m = num(ds.length % 2 ? ds[h] : (ds[h - 1] + ds[h]) / 2, 0, true);
+      if (b) li.append(el("p", { class: "fine" }, `${b.project.split("@")[0]}, ${t("sc." + b.scenario)}` + (r.bench.length > 1 ? `; ${t("cards.n", { k, m, n: r.bench.length })}` : "")));
       return li;
     }));
     const projects = [...new Set(benches().map(p => p.b.project.split("@")[0]))].join(", ");
@@ -293,7 +295,15 @@
     $("lang").value = lang;
     document.querySelectorAll("[data-i18n]").forEach(n => { n.textContent = t(n.dataset.i18n); });
     document.title = "HOPLA: " + t(document.body.dataset.page === "docs" ? "docs.title" : "home.title");
-    iso(); cards(); results(); measure(); table(); term(); anatomy(); catalog(); links();
+    iso(); cards(); results(); measure(); table(); term(); anatomy(); catalog(); links(); film();
+  }
+  // The explainer film exists in each site language (video/make.py).
+  function film() {
+    const v = $("explainer");
+    const src = `media/hopla-${lang}.mp4`;
+    if (!v || v.getAttribute("src") === src) return;
+    v.poster = `media/hopla-${lang}-poster.png`;
+    v.src = src;
   }
   // The measurements chart is drawn at the panel's real width: redraw when it changes.
   if ($("strips")) {

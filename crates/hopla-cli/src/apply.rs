@@ -195,7 +195,7 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
         after: BTreeMap::new(),
     };
     fs::create_dir_all(bp.parent().unwrap())?;
-    fs::write(&bp, serde_json::to_string_pretty(&saved)?)?;
+    ops::write_atomic(&bp, serde_json::to_string_pretty(&saved)?)?;
     // 2. Apply (the engine rolls back by itself if a write fails).
     if let Err(err) = ops::apply_recipe(&root, &e.recipe) {
         fs::remove_file(&bp)?;
@@ -204,7 +204,7 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
     for f in saved.before.keys() {
         saved.after.insert(f.clone(), digest(&root.join(f))?);
     }
-    fs::write(&bp, serde_json::to_string_pretty(&saved)?)?;
+    ops::write_atomic(&bp, serde_json::to_string_pretty(&saved)?)?;
     println!("applied `{id}`. Undo: hopla rollback {id}");
     if !fs::read_to_string(root.join(".gitignore"))
         .unwrap_or_default()
@@ -246,7 +246,7 @@ pub fn rollback(root: &Path, id: &str, force: bool) -> Result<()> {
     for (f, text) in &saved.before {
         let p = root.join(f);
         match text {
-            Some(t) => fs::write(&p, t)?,
+            Some(t) => ops::write_atomic(&p, t)?,
             None => {
                 let _ = fs::remove_file(&p);
                 if let Some(d) = p.parent().filter(|d| *d != root) {

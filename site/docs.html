@@ -46,7 +46,7 @@
     <li>
       <h3 data-i18n="get.s1t">Download</h3>
       <p data-i18n="get.s1d">One file for Linux x86_64. Check its SHA-256, then put it in your PATH.</p>
-      <p><a class="btn" id="dl-link" hidden rel="noopener" data-i18n="get.dl">Download HOPLA</a><span class="fine" id="dl-soon" data-i18n="get.soon">Release downloads come with the first public version. Until then, build from source with cargo install.</span></p>
+      <p><a class="btn" id="dl-link" href="https://github.com/EliteScripts/hopla/releases/latest" rel="noopener" data-i18n="get.dl">Download HOPLA</a><span class="fine" id="dl-soon" hidden data-i18n="get.soon">This copy of the site has no download link set up. Build from source with cargo install.</span></p>
       <div class="code"><pre><code>sha256sum -c hopla-*.tar.gz.sha256
 tar xzf hopla-*.tar.gz
 install -m 755 hopla-*/hopla ~/.local/bin/</code></pre><button type="button" data-i18n="copy">Copy</button></div>
@@ -57,7 +57,7 @@ install -m 755 hopla-*/hopla ~/.local/bin/</code></pre><button type="button" dat
       <p class="fine" data-i18n="get.new">No project yet? hopla new my-app creates one with the recipes in place.</p>
       <div class="code"><pre><code>cd my-project
 hopla audit
-hopla compare --runs 3</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+hopla compare</code></pre><button type="button" data-i18n="copy">Copy</button></div>
     </li>
     <li>
       <h3 data-i18n="get.s3t">Apply, keep or undo</h3>
@@ -87,7 +87,7 @@ hopla rollback rust-sccache-local</code></pre><button type="button" data-i18n="c
     <p data-i18n="cmd.lede">All free, all local. Add --help to any command for every option.</p>
     <dl class="legend cmds">
       <div><dt>hopla audit</dt><dd data-i18n="c.audit">What slows your build, read-only. --report writes a Markdown report with the measured gains.</dd></div>
-      <div><dt>hopla compare</dt><dd data-i18n="c.compare">Clean builds of your project, alternately as-is and with the recipes that fit, then both medians. Writes nothing. --runs 3 for more pairs.</dd></div>
+      <div><dt>hopla compare</dt><dd data-i18n="c.compare">Clean builds of your project, alternately as-is and with the recipes that fit: 3 pairs, then both medians and ranges. It calls a gain only when every run with the recipes is faster. Writes nothing. --runs 5 or more for a steadier figure.</dd></div>
       <div><dt>hopla apply &lt;recipe&gt;</dt><dd data-i18n="c.apply">Makes a recipe permanent in your files. Without --yes it only shows the diff.</dd></div>
       <div><dt>hopla rollback &lt;recipe&gt;</dt><dd data-i18n="c.rollback">Undoes an applied recipe, byte for byte.</dd></div>
       <div><dt>hopla new &lt;name&gt;</dt><dd data-i18n="c.new">Creates a Cargo project with the local recipes already applied.</dd></div>
@@ -104,7 +104,7 @@ hopla rollback rust-sccache-local</code></pre><button type="button" data-i18n="c
     <li><b data-i18n="h2t">Keeps proven recipes</b><span data-i18n="h2d">Verified ones, or tested ones with --allow-unproven.</span></li>
     <li><b data-i18n="h3t">Checks your machine</b><span data-i18n="h3d">Skips a recipe whose tool, such as sccache, is not installed.</span></li>
     <li><b data-i18n="h4t">Respects your settings</b><span data-i18n="h4d">Never overrides a variable you already set.</span></li>
-    <li><b data-i18n="h5t">Builds both ways</b><span data-i18n="h5d">Clean builds as-is and with the recipes, alternating, in throwaway folders deleted at the end. Then both medians.</span></li>
+    <li><b data-i18n="h5t">Builds both ways</b><span data-i18n="h5d">Clean builds as-is and with the recipes, alternating, in throwaway folders deleted at the end. Then both medians and ranges: a gain is called only when the ranges do not overlap.</span></li>
   </ol>
   <p class="fine" data-i18n="how.note">Recipes made for dev builds are skipped with --release. Nothing is written to your project and nothing is sent.</p>
   <h3 data-i18n="ci.title">In CI and in a team</h3>
@@ -151,7 +151,7 @@ demo/prove.sh</code></pre><button type="button" data-i18n="copy">Copy</button></
 
 <section id="proof" class="wrap">
   <h2 data-i18n="proof.title">Measurements</h2>
-  <p data-i18n="proof.lede">Every figure on this page is read from the benchmark files of the catalog. Runs alternate between the two variants, offline in a container or on fresh GitHub runners. A gain counts only if its 95 % interval excludes zero.</p>
+  <p data-i18n="proof.lede">Every figure on this page is read from the benchmark files of the catalog. Runs alternate between the two variants, offline in a container or on fresh GitHub runners. A gain counts only if its 95 % interval excludes zero. The interval is a bootstrap of the difference of medians (10,000 resamples, fixed seed), and the raw times are published in catalog/evidence.</p>
   <figure class="measure" id="measure" hidden>
     <figcaption>
       <span class="verdict" id="m-verdict"></span>
@@ -192,7 +192,7 @@ demo/prove.sh</code></pre><button type="button" data-i18n="copy">Copy</button></
     <ol class="ladder" id="ladder">
       <li data-status="sourced"><b data-i18n="st.sourced">Sourced</b><span data-i18n="r1.d">Quotes an official page, re-checked every night.</span></li>
       <li data-status="tested"><b data-i18n="st.tested">Tested</b><span data-i18n="r2.d">Applied to sample projects: the fix works, runs twice safely, undo is exact, build and tests pass.</span></li>
-      <li data-status="verified"><b data-i18n="st.verified">Verified</b><span data-i18n="r3.d">Faster on a real open-source project, and reviewed by two independent vendors.</span></li>
+      <li data-status="verified"><b data-i18n="st.verified">Verified</b><span data-i18n="r3.d">Faster on a real open-source project, and reviewed by two different vendors: AI models or the maintainer. A review can only block a recipe.</span></li>
     </ol>
     <p class="fine" data-i18n="lad.note">The status is computed from evidence, never typed by hand. Change one byte of a recipe and its evidence no longer counts.</p>
     <h3 data-i18n="cat.title">The catalog today</h3>

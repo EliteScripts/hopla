@@ -87,7 +87,7 @@ enum Cmd {
         #[arg(long, default_value = ".")]
         path: PathBuf,
         /// Counted clean builds of each variant, after one warm-up each
-        #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u16).range(1..=20))]
+        #[arg(long, default_value_t = 3, value_parser = clap::value_parser!(u16).range(1..=20))]
         runs: u16,
         /// Also use `tested` recipes whose gain is not proven yet
         #[arg(long)]

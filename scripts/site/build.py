@@ -8,8 +8,8 @@ CAT = ROOT / "catalog"
 
 
 def hopla(*args, check=True, cwd=ROOT, env=None):
-    exe = os.environ.get("HOPLA_BIN")
-    cmd = [exe, *args] if exe else ["cargo", "run", "-q", "--locked", "--manifest-path", str(ROOT / "Cargo.toml"), "--", *args]
+    exe = os.environ.get("HOPLA_BIN")  # may be relative to where this script was started
+    cmd = [str(pathlib.Path(exe).resolve()), *args] if exe else ["cargo", "run", "-q", "--locked", "--manifest-path", str(ROOT / "Cargo.toml"), "--", *args]
     return subprocess.run(cmd, cwd=cwd, check=check, capture_output=True, text=True, env=env).stdout
 
 

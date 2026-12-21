@@ -9,7 +9,7 @@ HOPLA is a catalog of build optimizations for Rust where every entry is **code**
 Free and open source. It runs on your machine: no account, no telemetry; an AI assistant uses your own account.
 
 ## Install
-Static Linux binary from a release (check the SHA-256 first):
+Static Linux binary from the [releases](https://github.com/EliteScripts/hopla/releases) (check the SHA-256 first):
 ```sh
 sha256sum -c hopla-vX.Y.Z-x86_64-unknown-linux-musl.tar.gz.sha256
 tar xzf hopla-vX.Y.Z-x86_64-unknown-linux-musl.tar.gz
@@ -44,7 +44,7 @@ hopla catalog validate && hopla catalog check-sources && hopla catalog check-app
 ```
 
 ## Site
-`scripts/site/serve.sh` builds the pages from catalog evidence and serves them on http://127.0.0.1:8090/: `index.html` (catalog first, three commands, pricing) and `docs.html` (install, demo, every measurement, recipe anatomy, FAQ).
+Published on GitHub Pages (https://elitescripts.github.io/hopla/) by `.github/workflows/pages.yml`. Locally, `scripts/site/serve.sh` builds the pages from catalog evidence and serves them on http://127.0.0.1:8090/: `index.html` (catalog, every measurement, three commands, open source) and `docs.html` (install, demo, every measurement, recipe anatomy, FAQ).
 
 ## Lab (maintainer)
 `python3 -I scripts/lab/server.py` → http://127.0.0.1:8091/ (or `... server.py go` in a terminal, no browser): done / to do, reference project health, **Go benchmarks** runs every pending isolated benchmark.

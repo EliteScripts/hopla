@@ -271,7 +271,6 @@
   // Download, payment and contact links come from config.js (git-ignored). Empty values: no button.
   function links() {
     const c = window.HOPLA_CONFIG || {}, https = u => typeof u === "string" && /^https:\/\//.test(u);
-    const mail = subject => `mailto:${encodeURIComponent(c.contact_email).replace("%40", "@")}?subject=${encodeURIComponent(subject)}`;
     const dl = $("dl-link");
     if (dl) {
       dl.hidden = !https(c.download_url);
@@ -280,8 +279,11 @@
     }
     const box = $("oss-ctas"), out = [];
     if (!box) return;
-    if (https(c.repo_url)) out.push(el("a", { class: "btn", href: c.repo_url, rel: "noopener" }, t("cta.repo")));
-    if (c.contact_email) out.push(el("a", { class: "btn ghost", href: mail(t("mail.audit")) }, t("cta.audit")));
+    if (https(c.repo_url)) {
+      // Audit requests are GitHub issues: public, like everything else in the project.
+      out.push(el("a", { class: "btn", href: c.repo_url, rel: "noopener" }, t("cta.repo")),
+        el("a", { class: "btn ghost", href: `${c.repo_url}/issues/new?title=${encodeURIComponent(t("audit.issue"))}`, rel: "noopener" }, t("cta.audit")));
+    }
     box.replaceChildren(...out);
   }
 

@@ -5,7 +5,6 @@
 __pycache__/
 .venv/
 /site/data.js
-/site/config.js
 /video/__pycache__/
 
 # Private keys: never in the repo

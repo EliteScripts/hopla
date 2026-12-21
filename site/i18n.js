@@ -74,7 +74,7 @@ en: {
   
  
   "cta.audit": "Ask for a free audit of your repo",
-  "mail.audit": "Free HOPLA build audit",
+  "audit.issue": "Free HOPLA build audit",
   "faq.title": "Questions",
   "q1": "Does HOPLA change my code?", "a1": "No. Only build settings (Cargo.toml, .cargo/config.toml, GitHub Actions workflows), only with your consent, and every change can be undone exactly.",
   "q2": "Which projects are supported?", "a2": "Rust with Cargo: local builds and GitHub Actions. The audit also checks Dockerfiles. The CLI runs on Linux.",
@@ -177,7 +177,7 @@ fr: {
   
  
   "cta.audit": "Demander un audit gratuit de votre dépôt",
-  "mail.audit": "Audit de build HOPLA gratuit",
+  "audit.issue": "Audit de build HOPLA gratuit",
   "faq.title": "Questions",
   "q1": "HOPLA modifie-t-il mon code ?", "a1": "Non. Seulement les réglages de build (Cargo.toml, .cargo/config.toml, workflows GitHub Actions), seulement avec votre accord, et chaque modification s’annule à l’identique.",
   "q2": "Quels projets sont pris en charge ?", "a2": "Rust avec Cargo : builds locaux et GitHub Actions. L’audit vérifie aussi les Dockerfiles. La CLI tourne sous Linux.",
@@ -285,7 +285,7 @@ de: {
   
  
   "cta.audit": "Kostenloses Audit Ihres Repos anfragen",
-  "mail.audit": "Kostenloses HOPLA-Build-Audit",
+  "audit.issue": "Kostenloses HOPLA-Build-Audit",
   "faq.title": "Fragen",
   "q1": "Ändert HOPLA meinen Code?", "a1": "Nein. Nur Build-Einstellungen (Cargo.toml, .cargo/config.toml, GitHub-Actions-Workflows), nur mit Ihrer Zustimmung, und jede Änderung lässt sich exakt zurücknehmen.",
   "q2": "Welche Projekte werden unterstützt?", "a2": "Rust mit Cargo: lokale Builds und GitHub Actions. Das Audit prüft auch Dockerfiles. Die CLI läuft unter Linux.",
@@ -393,7 +393,7 @@ es: {
   
  
   "cta.audit": "Pedir una auditoría gratuita de tu repositorio",
-  "mail.audit": "Auditoría de build HOPLA gratuita",
+  "audit.issue": "Auditoría de build HOPLA gratuita",
   "faq.title": "Preguntas",
   "q1": "¿HOPLA cambia mi código?", "a1": "No. Solo ajustes de build (Cargo.toml, .cargo/config.toml, workflows de GitHub Actions), solo con tu permiso, y cada cambio se deshace exactamente.",
   "q2": "¿Qué proyectos admite?", "a2": "Rust con Cargo: builds locales y GitHub Actions. La auditoría también revisa los Dockerfiles. La CLI funciona en Linux.",

@@ -75,7 +75,6 @@ fn call(name: &str, args: &Value) -> Result<(String, bool), String> {
                 id()?,
                 format!("--path={}", path()?),
                 "--yes".into(),
-                "--verify".into(),
             ];
             if args["allow_unproven"].as_bool() == Some(true) {
                 v.push("--allow-unproven".into());

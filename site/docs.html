@@ -61,9 +61,9 @@ hopla compare --runs 3</code></pre><button type="button" data-i18n="copy">Copy</
     </li>
     <li>
       <h3 data-i18n="get.s3t">Apply, keep or undo</h3>
-      <p data-i18n="get.s3d">Without --yes you only see the diff. --yes writes it, after a backup. --verify also builds and tests, and undoes the change if they fail. The setting then counts for cargo run, cargo test, your IDE, CI and your team.</p>
+      <p data-i18n="get.s3d">Without --yes you only see the diff. --yes writes it after a backup, then builds and tests, and undoes the change if they fail. The setting then counts for cargo run, cargo test, your IDE, CI and your team.</p>
       <div class="code"><pre><code>hopla apply rust-sccache-local
-hopla apply rust-sccache-local --yes --verify
+hopla apply rust-sccache-local --yes
 hopla rollback rust-sccache-local</code></pre><button type="button" data-i18n="copy">Copy</button></div>
     </li>
   </ol>

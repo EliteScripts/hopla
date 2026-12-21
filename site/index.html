@@ -15,6 +15,7 @@
   <a class="mark" href="#">HOPLA</a>
   <nav aria-label="Sections">
     <a href="#catalog" data-i18n="nav.catalog">Catalog</a>
+    <a href="#results" data-i18n="nav.results">Measurements</a>
     <a href="#start" data-i18n="nav.start">Get started</a>
     <a href="#plans" data-i18n="nav.plans">Pricing</a>
     <a href="docs.html" data-i18n="nav.docs">Docs</a>
@@ -52,6 +53,23 @@
     <ul class="cards" id="cards"></ul>
     <p class="fine" id="proofline"></p>
   </div>
+</section>
+
+<section id="results" class="wrap">
+  <h2 id="res-title" data-i18n="res.title">Every measurement, failures included</h2>
+  <p class="res-lede" data-i18n="res.lede">Each mark is one A/B measurement on a real open-source project: the same build as-is and with the recipe, in alternating runs. Left of zero, the build got faster. Measurements with no gain, and the ideas that made builds slower, stay on the page.</p>
+  <div class="res-panel">
+    <p class="res-count" id="res-count"></p>
+    <ul class="res-key">
+      <li><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="m ok" cx="8" cy="8" r="5.5"/></svg><span data-i18n="res.gain">Faster, significant</span></li>
+      <li><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="m ns" cx="8" cy="8" r="4.5"/></svg><span data-i18n="res.ns">No measurable difference</span></li>
+      <li><svg viewBox="0 0 16 16" aria-hidden="true"><rect class="m bad" x="3" y="3" width="10" height="10"/></svg><span data-i18n="res.worse">Slower, significant</span></li>
+      <li><svg viewBox="0 0 24 16" aria-hidden="true"><line class="ci" x1="2" x2="22" y1="8" y2="8"/></svg><span data-i18n="res.ci">95 % interval</span></li>
+    </ul>
+    <div class="strips" id="strips"></div>
+    <p class="res-tip" id="res-tip" role="status" hidden></p>
+  </div>
+  <p class="fine"><a href="docs.html#proof" data-i18n="res.table">The same measurements as a table, with machine and toolchain</a></p>
 </section>
 
 <section id="video" class="wrap">

@@ -26,6 +26,7 @@ code, pre { font: .875rem/1.5 ui-monospace, "DejaVu Sans Mono", Menlo, monospace
 .top { display: flex; align-items: center; gap: .5rem 1.5rem; flex-wrap: wrap; padding-block: 1rem; }
 .mark { font-weight: 850; letter-spacing: .08em; color: var(--ink); text-decoration: none; margin-right: auto; }
 .top nav { display: flex; gap: 1.1rem; flex-wrap: wrap; }
+@media (max-width: 40rem) { .top nav { order: 3; flex: 1 1 100%; min-width: 0; flex-wrap: nowrap; overflow-x: auto; gap: .9rem; white-space: nowrap; scrollbar-width: none; } }
 .top nav a { color: var(--muted); text-decoration: none; font-size: .95rem; }
 .top nav a:hover { color: var(--ink); }
 .lang select { font: inherit; font-size: .9rem; color: var(--ink); background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: .25rem .4rem; }
@@ -137,7 +138,7 @@ thead th { font-size: .8rem; color: var(--muted); font-weight: 600; }
 tbody th { font-weight: 550; }
 .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .v { white-space: nowrap; font-weight: 650; }
-.v[data-v="ok"] { color: var(--ok); } .v[data-v="ns"] { color: var(--wait); } .v[data-v="bad"] { color: var(--bad); }
+.v[data-v="ok"] { color: var(--ok); } .v[data-v="ns"] { color: var(--muted); } .v[data-v="bad"] { color: var(--bad); }
 .tag { font-size: .72rem; font-weight: 600; color: var(--muted); border: 1px solid var(--rule); border-radius: 4px; padding: 0 .3rem; white-space: nowrap; }
 
 /* Recipes */
@@ -220,3 +221,32 @@ footer a { margin-left: .5rem; }
 .flow li::before { content: counter(f); width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: .85rem; display: grid; place-items: center; }
 .flow li:last-child { border-color: var(--ok); }
 .flow span { color: var(--muted); font-size: .92rem; }
+
+/* Showcase: every measurement on one axis. Shape + colour give the verdict; text stays in ink tokens. */
+#results { padding-block: 3.5rem; }
+.res-lede { max-width: 62ch; color: var(--muted); }
+.res-panel { position: relative; margin-top: 1.25rem; padding: 1.1rem 1.2rem .6rem; background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r); }
+.res-count { margin: 0 0 .6rem; font-weight: 650; }
+.res-key { list-style: none; padding: 0; margin: 0 0 .8rem; display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; font-size: .875rem; color: var(--muted); }
+.res-key li { display: flex; align-items: center; gap: .4rem; }
+.res-key svg { width: 1rem; height: 1rem; overflow: visible; }
+.res-key svg[viewBox="0 0 24 16"] { width: 1.5rem; }
+.strips { width: 100%; }
+.strips svg { display: block; overflow: visible; }
+.strips .grid { stroke: var(--rule); stroke-width: 1; }
+.strips .zero { stroke: var(--ink); stroke-width: 1.5; opacity: .55; }
+.strips .row { stroke: var(--rule); stroke-width: 1; }
+.strips text { fill: var(--muted); font-size: 12px; }
+.strips .name { fill: var(--ink); font-size: 14px; font-weight: 650; }
+.strips .name, .strips .meta, .strips .group { stroke: var(--sheet); stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; }
+.strips .group { fill: var(--ink); font-size: 13px; font-weight: 650; }
+.strips .dir { font-size: 12px; }
+.m { stroke: var(--sheet); stroke-width: 3; paint-order: stroke; }
+.m.ok { fill: var(--ok); } .m.bad { fill: var(--bad); }
+.m.ns { fill: var(--sheet); stroke: var(--muted); stroke-width: 2; }
+.ci { stroke: var(--muted); stroke-width: 2; stroke-linecap: round; opacity: .45; }
+.ci.ok { stroke: var(--ok); } .ci.bad { stroke: var(--bad); }
+.hit { fill: transparent; cursor: help; }
+.hit:focus { outline: none; }
+.hit:focus-visible { stroke: var(--accent); stroke-width: 2; }
+.res-tip { position: absolute; z-index: 2; max-width: min(26rem, 90%); margin: 0; padding: .55rem .7rem; font-size: .85rem; line-height: 1.4; color: var(--term-ink); background: var(--term); border-radius: 8px; pointer-events: none; }

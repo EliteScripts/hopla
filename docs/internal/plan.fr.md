@@ -37,7 +37,7 @@ But : savoir en 2 à 3 semaines si des équipes paient. Décision fixée **avant
 Déroulé, toujours chez eux, rien ne sort de leur machine :
 1. `hopla audit --report > audit.md`, lu ensemble.
 2. `hopla compare --runs 3` : leur gain, sur leur machine.
-3. `hopla apply <recette>` (diff), puis `--yes --verify` sur une branche.
+3. `hopla apply <recette>` (diff), puis `--yes` sur une branche (compile et teste, annule en cas d'échec).
 4. CI : durée de 5 exécutions avant / après (onglet Actions). Leur chiffre, pas le nôtre.
 5. Annoncer le prix, noter la réponse exacte.
 

@@ -3,6 +3,7 @@
 // rt.<id>: recipe title, rs.<id>: short name. English titles come from the recipes themselves.
 window.I18N = {
 en: {
+  "nav.results": "Measurements", "res.title": "Every measurement, failures included", "res.lede": "Each mark is one A/B measurement on a real open-source project: the same build as-is and with the recipe, in alternating runs. Left of zero, the build got faster. Measurements with no gain, and the ideas that made builds slower, stay on the page.", "res.count": "{n} measurements: {g} faster, {z} with no measurable difference, {w} slower.", "res.gain": "Faster, significant", "res.ns": "No measurable difference", "res.worse": "Slower, significant", "res.ci": "95 % interval", "res.faster": "faster", "res.slower": "slower", "res.study": "measured, not a recipe", "res.studies": "Ideas measured and set aside", "res.k": "faster: {k} of {n}", "res.tip": "{project}, {scenario}: {a} s → {b} s, {d} % (95 % interval {lo} to {hi} %). {runs} runs of each, {where}.", "res.table": "The same measurements as a table, with machine and toolchain", "rs.rust-dev-build-override-opt": "optimized build scripts",
   "nav.catalog": "Catalog", "nav.start": "Get started", "nav.cmds": "Commands", "nav.docs": "Docs", "nav.home": "Home", "nav.demo": "Demo",
   "home.title": "Compile your Rust projects faster.",
   "home.lede": "HOPLA finds what slows down your Cargo builds and fixes it in one command. Every gain is measured on real projects. Every change can be undone.",
@@ -24,7 +25,7 @@ en: {
   "get.dl": "Download HOPLA", "get.soon": "The public download opens soon. Early access on request.",
   "get.s2t": "Audit and measure, nothing written", "get.s2d": "In your project folder. hopla audit lists the recipes that fit, with their measured gains. hopla compare measures them on your project: clean builds, as-is and with the recipes, alternately.",
   "get.new": "No project yet? hopla new my-app creates one with the recipes in place.",
-  "get.s3t": "Apply, keep or undo", "get.s3d": "Without --yes you only see the diff. --yes writes it, after a backup. --verify also builds and tests, and undoes the change if they fail. The setting then counts for cargo run, cargo test, your IDE, CI and your team.",
+  "get.s3t": "Apply, keep or undo", "get.s3d": "Without --yes you only see the diff. --yes writes it after a backup, then builds and tests, and undoes the change if they fail. The setting then counts for cargo run, cargo test, your IDE, CI and your team.",
   "copy": "Copy", "copied": "Copied",
   "term.cap": "Real output, on the 3D demo project below.",
   "get.mcpt": "With Claude Code or another AI assistant",
@@ -109,6 +110,7 @@ en: {
   "rs.rust-dev-deps-no-debuginfo": "deps without debug info",
 },
 fr: {
+  "nav.results": "Mesures", "res.title": "Toutes les mesures, échecs compris", "res.lede": "Chaque marque est une mesure A/B sur un vrai projet open source : le même build tel quel et avec la recette, en exécutions alternées. À gauche de zéro, le build est plus rapide. Les mesures sans gain, et les idées qui ralentissaient le build, restent sur la page.", "res.count": "{n} mesures : {g} plus rapides, {z} sans différence mesurable, {w} plus lentes.", "res.gain": "Plus rapide, significatif", "res.ns": "Pas de différence mesurable", "res.worse": "Plus lent, significatif", "res.ci": "Intervalle à 95 %", "res.faster": "plus rapide", "res.slower": "plus lent", "res.study": "mesurée, pas une recette", "res.studies": "Idées mesurées puis écartées", "res.k": "plus rapide : {k} sur {n}", "res.tip": "{project}, {scenario} : {a} s → {b} s, {d} % (intervalle à 95 % : {lo} à {hi} %). {runs} exécutions de chaque, {where}.", "res.table": "Les mêmes mesures en tableau, avec la machine et la toolchain", "rs.rust-dev-build-override-opt": "scripts de build optimisés",
   "nav.catalog": "Catalogue", "nav.start": "Démarrer", "nav.cmds": "Commandes", "nav.docs": "Documentation", "nav.home": "Accueil", "nav.demo": "Démo",
   "home.title": "Compilez vos projets Rust plus vite.",
   "home.lede": "HOPLA trouve ce qui ralentit vos builds Cargo et le corrige en une commande. Chaque gain est mesuré sur de vrais projets. Chaque modification s’annule.",
@@ -130,7 +132,7 @@ fr: {
   "get.dl": "Télécharger HOPLA", "get.soon": "Le téléchargement public ouvre bientôt. Accès anticipé sur demande.",
   "get.s2t": "Auditer et mesurer, sans rien écrire", "get.s2d": "Dans le dossier du projet. hopla audit liste les recettes adaptées, avec leurs gains mesurés. hopla compare les mesure sur votre projet : builds propres, tel quel et avec les recettes, en alternance.",
   "get.new": "Pas encore de projet ? hopla new mon-app en crée un avec les recettes déjà en place.",
-  "get.s3t": "Appliquer, garder ou annuler", "get.s3d": "Sans --yes, vous voyez seulement le diff. --yes l’écrit, après une sauvegarde. --verify compile et teste en plus, et annule si ça échoue. Le réglage vaut ensuite pour cargo run, cargo test, votre IDE, la CI et votre équipe.",
+  "get.s3t": "Appliquer, garder ou annuler", "get.s3d": "Sans --yes, vous voyez seulement le diff. --yes l’écrit après une sauvegarde, puis compile et teste, et annule si ça échoue. Le réglage vaut ensuite pour cargo run, cargo test, votre IDE, la CI et votre équipe.",
   "copy": "Copier", "copied": "Copié",
   "term.cap": "Sortie réelle, sur le projet de démo 3D ci-dessous.",
   "get.mcpt": "Avec Claude Code ou un autre assistant IA",
@@ -220,6 +222,7 @@ fr: {
   "rt.rust-dev-split-debuginfo": "Séparer les infos de débogage du binaire en dev (split-debuginfo = unpacked)", "rt.rust-ci-debuginfo-off": "Ne pas générer d’infos de débogage pour les builds et tests dans GitHub Actions",
 },
 de: {
+  "nav.results": "Messungen", "res.title": "Alle Messungen, Fehlschläge inklusive", "res.lede": "Jede Marke ist eine A/B-Messung an einem echten Open-Source-Projekt: derselbe Build unverändert und mit dem Rezept, in abwechselnden Läufen. Links von null wurde der Build schneller. Messungen ohne Gewinn und Ideen, die Builds langsamer machten, bleiben sichtbar.", "res.count": "{n} Messungen: {g} schneller, {z} ohne messbaren Unterschied, {w} langsamer.", "res.gain": "Schneller, signifikant", "res.ns": "Kein messbarer Unterschied", "res.worse": "Langsamer, signifikant", "res.ci": "95-%-Intervall", "res.faster": "schneller", "res.slower": "langsamer", "res.study": "gemessen, kein Rezept", "res.studies": "Gemessene und verworfene Ideen", "res.k": "schneller: {k} von {n}", "res.tip": "{project}, {scenario}: {a} s → {b} s, {d} % (95-%-Intervall {lo} bis {hi} %). {runs} Läufe je Variante, {where}.", "res.table": "Dieselben Messungen als Tabelle, mit Rechner und Toolchain", "rs.rust-dev-build-override-opt": "optimierte Build-Skripte",
   "nav.catalog": "Katalog", "nav.start": "Loslegen", "nav.cmds": "Befehle", "nav.docs": "Doku", "nav.home": "Start", "nav.demo": "Demo",
   "home.title": "Kompilieren Sie Ihre Rust-Projekte schneller.",
   "home.lede": "HOPLA findet, was Ihre Cargo-Builds bremst, und behebt es mit einem Befehl. Jeder Gewinn ist an echten Projekten gemessen. Jede Änderung lässt sich zurücknehmen.",
@@ -241,7 +244,7 @@ de: {
   "get.dl": "HOPLA herunterladen", "get.soon": "Der öffentliche Download öffnet bald. Früher Zugang auf Anfrage.",
   "get.s2t": "Audit und Messung, nichts geschrieben", "get.s2d": "Im Projektordner. hopla audit listet die passenden Rezepte mit ihren gemessenen Gewinnen. hopla compare misst sie an Ihrem Projekt: saubere Builds, abwechselnd unverändert und mit den Rezepten.",
   "get.new": "Noch kein Projekt? hopla new my-app legt eines mit den Rezepten an.",
-  "get.s3t": "Anwenden, behalten oder zurücknehmen", "get.s3d": "Ohne --yes sehen Sie nur den Diff. --yes schreibt ihn, nach einem Backup. --verify baut und testet zusätzlich und nimmt die Änderung bei Fehlern zurück. Die Einstellung gilt dann für cargo run, cargo test, Ihre IDE, die CI und Ihr Team.",
+  "get.s3t": "Anwenden, behalten oder zurücknehmen", "get.s3d": "Ohne --yes sehen Sie nur den Diff. --yes schreibt ihn nach einem Backup, baut und testet dann und nimmt die Änderung bei Fehlern zurück. Die Einstellung gilt dann für cargo run, cargo test, Ihre IDE, die CI und Ihr Team.",
   "copy": "Kopieren", "copied": "Kopiert",
   "term.cap": "Echte Ausgabe, am 3D-Demoprojekt unten.",
   "get.mcpt": "Mit Claude Code oder einem anderen KI-Assistenten",
@@ -331,6 +334,7 @@ de: {
   "rt.rust-dev-split-debuginfo": "Debug-Infos im dev-Profil vom Binary trennen (split-debuginfo = unpacked)", "rt.rust-ci-debuginfo-off": "Keine Debug-Infos für Builds und Tests in GitHub Actions",
 },
 es: {
+  "nav.results": "Mediciones", "res.title": "Todas las mediciones, fracasos incluidos", "res.lede": "Cada marca es una medición A/B en un proyecto open source real: el mismo build tal cual y con la receta, en ejecuciones alternadas. A la izquierda del cero, el build fue más rápido. Las mediciones sin ganancia, y las ideas que hacían el build más lento, siguen en la página.", "res.count": "{n} mediciones: {g} más rápidas, {z} sin diferencia medible, {w} más lentas.", "res.gain": "Más rápido, significativo", "res.ns": "Sin diferencia medible", "res.worse": "Más lento, significativo", "res.ci": "Intervalo al 95 %", "res.faster": "más rápido", "res.slower": "más lento", "res.study": "medida, no es una receta", "res.studies": "Ideas medidas y descartadas", "res.k": "más rápido: {k} de {n}", "res.tip": "{project}, {scenario}: {a} s → {b} s, {d} % (intervalo al 95 %: {lo} a {hi} %). {runs} ejecuciones de cada una, {where}.", "res.table": "Las mismas mediciones en tabla, con la máquina y la toolchain", "rs.rust-dev-build-override-opt": "scripts de build optimizados",
   "nav.catalog": "Catálogo", "nav.start": "Empezar", "nav.cmds": "Comandos", "nav.docs": "Documentación", "nav.home": "Inicio", "nav.demo": "Demo",
   "home.title": "Compila tus proyectos Rust más rápido.",
   "home.lede": "HOPLA encuentra lo que frena tus builds de Cargo y lo corrige con un comando. Cada ganancia se mide en proyectos reales. Cada cambio se puede deshacer.",
@@ -352,7 +356,7 @@ es: {
   "get.dl": "Descargar HOPLA", "get.soon": "La descarga pública abre pronto. Acceso anticipado bajo petición.",
   "get.s2t": "Auditar y medir, sin escribir nada", "get.s2d": "En la carpeta del proyecto. hopla audit lista las recetas que encajan, con sus ganancias medidas. hopla compare las mide en tu proyecto: builds limpios, tal cual y con las recetas, alternando.",
   "get.new": "¿Aún sin proyecto? hopla new mi-app crea uno con las recetas ya puestas.",
-  "get.s3t": "Aplicar, conservar o deshacer", "get.s3d": "Sin --yes solo ves el diff. --yes lo escribe, tras una copia. --verify además compila y prueba, y deshace el cambio si falla. El ajuste vale entonces para cargo run, cargo test, tu IDE, la CI y tu equipo.",
+  "get.s3t": "Aplicar, conservar o deshacer", "get.s3d": "Sin --yes solo ves el diff. --yes lo escribe tras una copia, luego compila y prueba, y deshace el cambio si falla. El ajuste vale entonces para cargo run, cargo test, tu IDE, la CI y tu equipo.",
   "copy": "Copiar", "copied": "Copiado",
   "term.cap": "Salida real, sobre el proyecto de demo 3D de abajo.",
   "get.mcpt": "Con Claude Code u otro asistente de IA",

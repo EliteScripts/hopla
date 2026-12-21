@@ -123,13 +123,13 @@
     const rows = [...benches().map(p => ({ id: p.r.id, full: title(p.r), study: false, b: p.b })),
       ...(data.studies || []).flatMap(s => s.bench.map(b => ({ id: s.id, full: short(s.id), study: true, b })))];
     $("all").replaceChildren(...rows.map(({ id, full, study, b }, i) => {
-      const tr = el("tr", i && rows[i - 1].id === id ? { class: "same" } : {}), ok = b.significant && b.delta_pct < 0, worse = b.significant && b.delta_pct > 0;
+      const tr = el("tr", i && rows[i - 1].id === id ? { class: "same" } : {});
       const th = el("th", { scope: "row", title: full }, i && rows[i - 1].id === id ? "" : short(id));
       if (study) th.append(" ", el("span", { class: "tag" }, t("all.study")));
       tr.append(th, el("td", {}, b.project), el("td", {}, t("sc." + b.scenario)),
         el("td", { class: "n" }, `${num(median(b.base_s))} s`), el("td", { class: "n" }, `${num(median(b.recipe_s))} s`),
         el("td", { class: "n" }, `${num(b.delta_pct, 1, true)} %`),
-        el("td", { class: "v", "data-v": ok ? "ok" : worse ? "bad" : "ns" }, t(ok ? "v.gain" : worse ? "v.worse" : "v.ns")));
+        el("td", { class: "v", "data-v": verdict(b) }, t(ok ? "v.gain" : worse ? "v.worse" : "v.ns")));
       return tr;
     }));
   }
@@ -171,7 +171,78 @@
       return li;
     }));
     const projects = [...new Set(benches().map(p => p.b.project.split("@")[0]))].join(", ");
-    $("proofline").replaceChildren(document.createTextNode(t("cards.proof", { projects }) + " "), el("a", { href: "docs.html#proof" }, t("cards.all")));
+    $("proofline").replaceChildren(document.createTextNode(t("cards.proof", { projects }) + " "), el("a", { href: "#results" }, t("cards.all")));
+  }
+
+  // Showcase: every measurement on one shared axis, failures and set-aside ideas included.
+  // One mark per A/B measurement; its 95 % interval as a line; shape and colour give the verdict.
+  const verdict = b => b.significant ? (b.delta_pct < 0 ? "ok" : "bad") : "ns";
+  function results() {
+    const box = $("strips");
+    if (!box) return;
+    const best = r => Math.min(0, ...r.bench.filter(b => verdict(b) === "ok").map(b => b.delta_pct));
+    const rows = [...data.recipes].filter(r => r.bench.length)
+      .sort((x, y) => RANK[y.status] - RANK[x.status] || best(x) - best(y))
+      .map(r => ({ id: r.id, meta: t("st." + r.status), bench: r.bench }));
+    const st = new Map();
+    for (const s of data.studies || []) st.set(s.id, [...(st.get(s.id) || []), ...s.bench]);
+    const all = [...rows, ...[...st].map(([id, bench]) => ({ id, meta: t("res.study"), bench, study: true }))];
+    const flat = all.flatMap(r => r.bench), count = v => flat.filter(b => verdict(b) === v).length;
+    $("res-count").textContent = t("res.count", { n: flat.length, g: count("ok"), z: count("ns"), w: count("bad") });
+
+    const W = box.clientWidth, narrow = W < 640, LBL = narrow ? 0 : 230, PAD = 16;
+    const lo = -100, hi = 160, x0 = LBL + PAD, x1 = W - PAD;
+    const X = v => x0 + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (x1 - x0);
+    const RH = narrow ? 64 : 48, GAP = 40, AX = 46, lane = { cold: -9, incremental: 0, ci: 9 };
+    const studies = all.filter(r => r.study).length;
+    const H = all.length * RH + (studies ? GAP : 0) + AX;
+    const svg = el("svg:svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, "aria-labelledby": "res-title res-count" });
+    for (const v of [-100, -50, 0, 50, 100, 150]) {
+      svg.append(el("svg:line", { x1: X(v), x2: X(v), y1: 0, y2: H - AX + 6, class: v ? "grid" : "zero" }),
+        el("svg:text", { x: X(v), y: H - AX + 22, class: "tick", "text-anchor": "middle" }, narrow && v % 100 ? "" : v ? `${num(v, 0, true)} %` : "0"));
+    }
+    svg.append(el("svg:text", { x: X(0) - 8, y: H - 4, class: "dir", "text-anchor": "end" }, "← " + t("res.faster")),
+      el("svg:text", { x: X(0) + 8, y: H - 4, class: "dir" }, t("res.slower") + " →"));
+    const tip = $("res-tip"), panel = box.parentElement;
+    const show = (text, cx, cy) => {
+      tip.textContent = text;
+      tip.hidden = false;
+      const w = tip.offsetWidth, left = Math.max(0, Math.min(panel.clientWidth - w, box.offsetLeft + cx - w / 2));
+      tip.style.left = `${left}px`;
+      tip.style.top = `${box.offsetTop + cy - tip.offsetHeight - 14}px`;
+    };
+    let y = 0;
+    all.forEach((r, i) => {
+      if (r.study && (i === 0 || !all[i - 1].study)) {
+        svg.append(el("svg:text", { x: narrow ? x0 : 0, y: y + GAP - 12, class: "group" }, t("res.studies")));
+        y += GAP;
+      }
+      const k = r.bench.filter(b => verdict(b) === "ok").length;
+      const meta = r.study ? r.meta : `${r.meta}, ${t("res.k", { k, n: r.bench.length })}`;
+      svg.append(el("svg:line", { x1: 0, x2: W, y1: y, y2: y, class: "row" }));
+      const cy = narrow ? y + 46 : y + RH / 2;
+      svg.append(el("svg:text", { x: narrow ? x0 : 0, y: narrow ? y + 16 : cy - 3, class: "name" }, short(r.id)),
+        el("svg:text", { x: narrow ? x0 : 0, y: narrow ? y + 30 : cy + 13, class: "meta" }, meta));
+      for (const b of r.bench) {
+        const m = median(b.base_s), [l, h] = b.ci95_s.map(s => s / m * 100), v = verdict(b);
+        const yy = cy + (lane[b.scenario] ?? 0), x = X(b.delta_pct);
+        svg.append(el("svg:line", { x1: X(l), x2: X(h), y1: yy, y2: yy, class: "ci " + v }));
+        svg.append(v === "bad" ? el("svg:rect", { x: x - 5, y: yy - 5, width: 10, height: 10, class: "m bad" })
+          : el("svg:circle", { cx: x, cy: yy, r: v === "ok" ? 5.5 : 4.5, class: "m " + v }));
+        const text = `${short(r.id)}: ${t("res." + { ok: "gain", ns: "ns", bad: "worse" }[v])}. ` + t("res.tip", {
+          project: b.project, scenario: t("sc." + b.scenario), a: num(m), b: num(median(b.recipe_s)),
+          d: num(b.delta_pct, 1, true), lo: num(l, 0, true), hi: num(h, 0, true), runs: b.base_s.length,
+          where: b.isolation === "github-hosted" ? t("m.gh") : t(b.isolated ? "iso.yes" : "iso.no") });
+        const hit = el("svg:circle", { cx: x, cy: yy, r: 11, class: "hit", tabindex: 0, role: "img", "aria-label": text });
+        hit.addEventListener("pointerenter", () => show(text, x, yy));
+        hit.addEventListener("focus", () => show(text, x, yy));
+        hit.addEventListener("pointerleave", () => { tip.hidden = true; });
+        hit.addEventListener("blur", () => { tip.hidden = true; });
+        svg.append(hit);
+      }
+      y += RH;
+    });
+    box.replaceChildren(svg);
   }
 
   function blocker(x) {
@@ -223,7 +294,14 @@
     $("lang").value = lang;
     document.querySelectorAll("[data-i18n]").forEach(n => { n.textContent = t(n.dataset.i18n); });
     document.title = "HOPLA: " + t(document.body.dataset.page === "docs" ? "docs.title" : "home.title");
-    iso(); cards(); measure(); table(); term(); anatomy(); catalog(); links();
+    iso(); cards(); results(); measure(); table(); term(); anatomy(); catalog(); links();
+  }
+  // The measurements chart is drawn at the panel's real width: redraw when it changes.
+  if ($("strips")) {
+    let w = 0;
+    new ResizeObserver(([e]) => {
+      if (Math.abs(e.contentRect.width - w) > 1) { w = e.contentRect.width; results(); }
+    }).observe($("strips"));
   }
 
   // ?lang=xx, then saved choice, then browser languages, then English.

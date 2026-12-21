@@ -57,12 +57,13 @@ enum Cmd {
         id: String,
         #[arg(long, default_value = ".")]
         path: PathBuf,
-        /// Write the change (otherwise only show the diff)
+        /// Write the change, then run the recipe's checks (cargo build, cargo test) and undo it
+        /// if one fails (HCS-032). Without --yes: only show the diff
         #[arg(long)]
         yes: bool,
-        /// Run the recipe's verify commands after apply; roll back if one fails
+        /// With --yes: skip the recipe's checks
         #[arg(long)]
-        verify: bool,
+        no_verify: bool,
         /// Allow a `tested` recipe whose gain is not proven yet
         #[arg(long)]
         allow_unproven: bool,
@@ -318,7 +319,7 @@ fn run() -> Result<ExitCode> {
             id,
             path,
             yes,
-            verify,
+            no_verify,
             allow_unproven,
             catalog,
         } => {
@@ -331,7 +332,7 @@ fn run() -> Result<ExitCode> {
                 &path,
                 apply::Opts {
                     yes,
-                    verify,
+                    verify: yes && !no_verify,
                     allow_unproven,
                 },
             )?;

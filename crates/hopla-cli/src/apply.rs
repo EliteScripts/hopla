@@ -119,7 +119,9 @@ fn run_verify(root: &Path, e: &Entry) -> Result<bool> {
             .status()
             .with_context(|| format!("run `{line}`"))?;
         if !st.success() {
-            eprintln!("verify failed: `{line}`");
+            eprintln!(
+                "verify failed: `{line}`. If the dependencies are not downloaded yet, run `cargo fetch`, then apply again."
+            );
             return Ok(false);
         }
     }

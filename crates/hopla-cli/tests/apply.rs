@@ -103,7 +103,8 @@ fn dry_run_writes_nothing_and_unproven_needs_consent() {
 fn apply_then_rollback_is_byte_identical_and_guards_later_edits() {
     let p = project("roundtrip");
     let before = read_all(&p);
-    let o = hopla(&p, &["apply", ID, "--yes", "--allow-unproven"]);
+    // --no-verify: this test is about bytes; the build check would add target/ and Cargo.lock.
+    let o = hopla(&p, &["apply", ID, "--yes", "--no-verify"]);
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
     let ci = fs::read_to_string(p.join(".github/workflows/ci.yml")).unwrap();
     assert_eq!(
@@ -118,7 +119,7 @@ fn apply_then_rollback_is_byte_identical_and_guards_later_edits() {
     );
     // A second apply is refused while the first is not rolled back.
     assert!(
-        !hopla(&p, &["apply", ID, "--yes", "--allow-unproven"])
+        !hopla(&p, &["apply", ID, "--yes", "--no-verify"])
             .status
             .success()
     );
@@ -138,6 +139,36 @@ fn apply_then_rollback_is_byte_identical_and_guards_later_edits() {
         "rollback restores every byte and removes .hopla/"
     );
     fs::remove_dir_all(&p).unwrap();
+}
+
+#[test]
+fn yes_checks_the_build_and_undoes_a_change_that_breaks_it_hcs032() {
+    let p = project("verify");
+    // A project that does not build: the change must not stay.
+    fs::write(
+        p.join("src/main.rs"),
+        "fn main() { compile_error!(\"broken on purpose\"); }\n",
+    )
+    .unwrap();
+    let ci = fs::read(p.join(".github/workflows/ci.yml")).unwrap();
+    let target = std::env::temp_dir().join(format!("hopla-verify-target-{}", std::process::id()));
+    let o = Command::new(env!("CARGO_BIN_EXE_hopla"))
+        .args(["apply", ID, "--yes"])
+        .current_dir(&p)
+        .env("HOPLA_CATALOG", repo().join("catalog"))
+        .env("CARGO_TARGET_DIR", &target)
+        .output()
+        .unwrap();
+    assert!(!o.status.success(), "a failed check fails the apply");
+    assert!(
+        String::from_utf8_lossy(&o.stdout).contains("rolled back"),
+        "{}",
+        String::from_utf8_lossy(&o.stdout)
+    );
+    assert_eq!(fs::read(p.join(".github/workflows/ci.yml")).unwrap(), ci);
+    assert!(!p.join(".hopla").exists(), "backup removed by the rollback");
+    fs::remove_dir_all(&p).unwrap();
+    let _ = fs::remove_dir_all(&target);
 }
 
 #[test]

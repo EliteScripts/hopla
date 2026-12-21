@@ -24,7 +24,7 @@ Three steps, in the project folder: find, measure, keep.
 hopla audit                                  # 1. what slows the build, and the recipes that fit (read-only)
 hopla compare --runs 3                       # 2. clean builds, as-is vs with those recipes (writes nothing, HCS-070)
 hopla apply rust-sccache-local               # 3. dry run: prints the diff
-hopla apply rust-sccache-local --yes --verify    #    backup, change, build and tests, undo on failure
+hopla apply rust-sccache-local --yes          #    backup, change, then build and tests: undone on failure
 hopla rollback rust-sccache-local            # byte-exact undo
 ```
 Once applied, the setting counts for `cargo build`, `cargo run`, `cargo test`, the IDE and CI.

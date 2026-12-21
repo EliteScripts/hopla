@@ -112,6 +112,6 @@ interval excludes zero. Your gain depends on your project: measure it after `hop
     for f in &r.findings {
         s += &format!("- **{}**: {}\n", f.title, f.evidence);
     }
-    s += "\nApply: `hopla apply <recipe>` (dry run), then `--yes --verify`. Undo: `hopla rollback <recipe>`.\n";
+    s += "\nApply: `hopla apply <recipe>` (dry run), then `--yes` (writes, then builds and tests; undone on failure). Undo: `hopla rollback <recipe>`.\n";
     s
 }

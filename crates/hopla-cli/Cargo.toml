@@ -1,6 +1,6 @@
 [package]
 name = "hopla-cli"
-version = "0.1.0"
+version = "0.1.1"
 description = "HOPLA engine: Rust build audit and verified recipe catalog"
 edition.workspace = true
 rust-version.workspace = true

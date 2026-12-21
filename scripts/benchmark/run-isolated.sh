@@ -25,7 +25,7 @@ case $scenario in
     mode=(--warmup 1 --prepare "$prep" --copy-to "/bench-target/src/$project") ;;
   *) echo "scenario $scenario not supported yet" >&2; exit 1 ;;
 esac
-env=$(python3 -I -c 'import sys,tomllib; e=tomllib.load(open(sys.argv[1],"rb"))["bench"]["env"]; print(",".join(f"{k}={v}" for k,v in sorted(e.items())))' "$root/catalog/recipes/$recipe.toml")
+env=$(python3 -I -c 'import sys,tomllib; e=tomllib.load(open(sys.argv[1],"rb"))["bench"].get("env",{}); print(",".join(f"{k}={v}" for k,v in sorted(e.items())))' "$root/catalog/recipes/$recipe.toml")
 # bench.config (HCS-040): Cargo settings with no env var, as TOML literals, one `--variant-config` each.
 mapfile -t config < <(python3 -I -c 'import json,sys,tomllib
 c=tomllib.load(open(sys.argv[1],"rb"))["bench"].get("config",{})

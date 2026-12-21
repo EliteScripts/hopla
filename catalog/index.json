@@ -48,7 +48,7 @@
     "kind": "compilation",
     "recipe": {
       "path": "recipes/rust-ci-install-action.toml",
-      "sha256": "be76e5265a6a11ad892fae9767479698cfbcd0922c052ba4c1a4d5df7c9c655f"
+      "sha256": "6b7015c41331daed21e468b2230f0f5e71bc26abf53e5f36d1b7f581791d9d22"
     },
     "evidence": [
       {
@@ -56,12 +56,20 @@
         "sha256": "e560858dffb4993d42e701bb8548458d50a5418678e4c3222f49fdfa2c4153ac"
       },
       {
+        "path": "evidence/rust-ci-install-action/reviews/gemini.json",
+        "sha256": "d4a4f6f29b546ed573fcf02b92b8ab5fba4363eccb0ec70fae5edec7e2d2ccd9"
+      },
+      {
+        "path": "evidence/rust-ci-install-action/reviews/groq.json",
+        "sha256": "412bb98681a9349f4596371c83c7093880eed5614b360f1824f3e7dfea894437"
+      },
+      {
         "path": "evidence/rust-ci-install-action/roundtrip.json",
-        "sha256": "b00828c57c6d368b2e28e36ca7fed50a88513ce74f3d71f92896a505f703e569"
+        "sha256": "54a41ecc4fcc824ccabc70be4df71a4d3f6822557c340cb3d392eeeedd6be785"
       },
       {
         "path": "evidence/rust-ci-install-action/sources.json",
-        "sha256": "1e42a2c342a64a52e9da4439aca2d3cce5516d56f4d8ba3b859db9d621e43b8c"
+        "sha256": "e447b77e8eb2d4f2d1fcd5a3f0145e4e6359bd80feb000ff711209899d3271b7"
       }
     ]
   },

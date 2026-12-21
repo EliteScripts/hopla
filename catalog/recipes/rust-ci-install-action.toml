@@ -29,3 +29,39 @@ quote = "disable all fallback options (error on unsupported tools)"
 [[source]]
 url = "https://github.com/taiki-e/install-action/blob/main/TOOLS.md"
 quote = "This is a list of tools that are installed from manifests managed in this action."
+
+[[source]]
+url = "https://github.com/taiki-e/install-action/blob/main/TOOLS.md"
+quote = "cargo-audit $CARGO_HOME/bin GitHub Releases Linux, macOS, Windows"
+
+[[source]]
+url = "https://github.com/taiki-e/install-action/blob/main/TOOLS.md"
+quote = "cargo-deny $CARGO_HOME/bin GitHub Releases Linux, macOS, Windows"
+
+[[source]]
+url = "https://github.com/taiki-e/install-action/blob/main/TOOLS.md"
+quote = "cargo-hack $CARGO_HOME/bin GitHub Releases Linux, macOS, Windows"
+
+[[source]]
+url = "https://github.com/taiki-e/install-action/blob/main/TOOLS.md"
+quote = "cargo-llvm-cov $CARGO_HOME/bin GitHub Releases Linux, macOS, Windows"
+
+[[source]]
+url = "https://github.com/taiki-e/install-action/blob/main/TOOLS.md"
+quote = "cargo-machete $CARGO_HOME/bin GitHub Releases Linux, macOS, Windows"
+
+[[source]]
+url = "https://github.com/taiki-e/install-action/blob/main/TOOLS.md"
+quote = "cargo-nextest (alias: nextest) $CARGO_HOME/bin GitHub Releases Linux, macOS, Windows"
+
+[[source]]
+url = "https://github.com/taiki-e/install-action/blob/main/TOOLS.md"
+quote = "cargo-semver-checks $CARGO_HOME/bin GitHub Releases Linux, macOS, Windows"
+
+[[source]]
+url = "https://github.com/taiki-e/install-action/blob/main/TOOLS.md"
+quote = "cargo-tarpaulin $CARGO_HOME/bin GitHub Releases Linux, macOS, Windows"
+
+[[source]]
+url = "https://github.com/taiki-e/install-action/blob/main/TOOLS.md"
+quote = "cross $CARGO_HOME/bin GitHub Releases Linux, macOS, Windows"

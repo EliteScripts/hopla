@@ -1,5 +1,5 @@
 {
-  "recipe_sha256": "be76e5265a6a11ad892fae9767479698cfbcd0922c052ba4c1a4d5df7c9c655f",
+  "recipe_sha256": "6b7015c41331daed21e468b2230f0f5e71bc26abf53e5f36d1b7f581791d9d22",
   "checked": "2026-12-21",
   "results": [
     {
@@ -8,6 +8,42 @@
     },
     {
       "url": "https://github.com/taiki-e/install-action",
+      "found": true
+    },
+    {
+      "url": "https://github.com/taiki-e/install-action/blob/main/TOOLS.md",
+      "found": true
+    },
+    {
+      "url": "https://github.com/taiki-e/install-action/blob/main/TOOLS.md",
+      "found": true
+    },
+    {
+      "url": "https://github.com/taiki-e/install-action/blob/main/TOOLS.md",
+      "found": true
+    },
+    {
+      "url": "https://github.com/taiki-e/install-action/blob/main/TOOLS.md",
+      "found": true
+    },
+    {
+      "url": "https://github.com/taiki-e/install-action/blob/main/TOOLS.md",
+      "found": true
+    },
+    {
+      "url": "https://github.com/taiki-e/install-action/blob/main/TOOLS.md",
+      "found": true
+    },
+    {
+      "url": "https://github.com/taiki-e/install-action/blob/main/TOOLS.md",
+      "found": true
+    },
+    {
+      "url": "https://github.com/taiki-e/install-action/blob/main/TOOLS.md",
+      "found": true
+    },
+    {
+      "url": "https://github.com/taiki-e/install-action/blob/main/TOOLS.md",
       "found": true
     },
     {

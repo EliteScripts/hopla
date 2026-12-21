@@ -1,0 +1,11 @@
+{
+  "recipe_sha256": "6b7015c41331daed21e468b2230f0f5e71bc26abf53e5f36d1b7f581791d9d22",
+  "reviewer": "model:gemini/gemini-3.8-flash",
+  "vendor": "gemini",
+  "verdict": "pass",
+  "date": "2026-12-21",
+  "findings": [
+    "Replacing `cargo install` with prebuilt binaries downloads release artifacts built with default features; workflows requiring non-default Cargo features on these CLI tools will not be supported by prebuilt binaries.",
+    "Tool downloads from GitHub Releases rely on GitHub API availability and token rate limits, though GitHub-hosted runners provide ambient credentials."
+  ]
+}

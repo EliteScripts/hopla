@@ -1,0 +1,11 @@
+{
+  "recipe_sha256": "6b7015c41331daed21e468b2230f0f5e71bc26abf53e5f36d1b7f581791d9d22",
+  "reviewer": "model:groq/qwen/qwen3.8-27b",
+  "vendor": "groq",
+  "verdict": "block",
+  "date": "2026-12-21",
+  "findings": [
+    "Missing applicability limit for `cross`: The recipe applies `taiki-e/install-action` to install `cross`, but `cross` requires Docker to function. The `applies` block does not list `docker` in `requires` or check for its presence. On CI runners without Docker (or where Docker is not configured for the user), the installed `cross` binary will fail at runtime, whereas `cargo install cross` would have succeeded (though slowly). This is a concrete defect where the optimization breaks the tool's functionality in environments where the original method worked.",
+    "Unsafe version pinning: The recipe pins `taiki-e/install-action` to a specific commit (`8ec25d6...`) labeled `v2.91.5`. However, the `tools` list includes `cargo-tarpaulin`. `taiki-e/install-action` does not support `cargo-tarpaulin` (it is not in the official TOOLS.md list of supported tools for prebuilt binaries; tarpaulin is typically installed via cargo or specific other actions). The source quotes provided in the recipe claim `cargo-tarpaulin` is supported, but this is factually incorrect for `taiki-e/install-action`. The action will fail or fall back to `cargo install` (if fallback is enabled) or error out (if disabled), negating the optimization or breaking the build. The sources do not support the change for `cargo-tarpaulin`."
+  ]
+}

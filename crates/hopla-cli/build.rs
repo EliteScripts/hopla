@@ -1,5 +1,7 @@
 //! Embeds the catalog (recipes, sources allowlist, reference projects, evidence, index) in the
 //! binary, so an installed `hopla` works anywhere without a checkout. Fixtures are not embedded.
+//! Premium recipes (`catalog/premium.toml`) and their evidence are left out (HCS-080), and so is
+//! index.json: it would list them, and nothing reads it at run time.
 use std::{env, fs, path::Path};
 
 fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) {
@@ -27,15 +29,35 @@ fn main() {
     let root = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../catalog");
     let root = root.canonicalize().expect("catalog/ next to the workspace");
     println!("cargo:rerun-if-changed={}", root.display());
+    // `"<id>" = "<date>"` lines; ids are plain tokens (HCS-001), so no TOML parser is needed.
+    let premium_file = root.join("premium.toml");
+    println!("cargo:rerun-if-changed={}", premium_file.display());
+    let premium: Vec<String> = fs::read_to_string(&premium_file)
+        .unwrap_or_default()
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .map(|l| {
+            l.split('=')
+                .next()
+                .unwrap()
+                .trim()
+                .trim_matches('"')
+                .to_string()
+        })
+        .collect();
     let mut files = Vec::new();
     for sub in ["recipes", "evidence", "benchmarks"] {
         walk(&root, &root.join(sub), &mut files);
         println!("cargo:rerun-if-changed={}", root.join(sub).display());
     }
-    for f in ["official-sources.toml", "index.json"] {
-        if root.join(f).is_file() {
-            files.push(f.to_string());
-        }
+    files.retain(|f| {
+        !premium.iter().any(|id| {
+            *f == format!("recipes/{id}.toml") || f.starts_with(&format!("evidence/{id}/"))
+        })
+    });
+    if root.join("official-sources.toml").is_file() {
+        files.push("official-sources.toml".to_string());
     }
     let body: String = files
         .iter()

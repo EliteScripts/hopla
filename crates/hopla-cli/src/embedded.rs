@@ -16,8 +16,14 @@ fn cache_root() -> Result<PathBuf> {
 }
 
 pub fn dir() -> Result<PathBuf> {
+    extract(FILES.iter().map(|(p, b)| (*p, *b)))
+}
+
+/// Writes a catalog file set once to `~/.cache/hopla/catalog/<content hash>` and returns that dir.
+/// Paths MUST already be checked (relative, no `..`): the built-in set or a verified bundle.
+pub fn extract<'a>(files: impl Iterator<Item = (&'a str, &'a [u8])> + Clone) -> Result<PathBuf> {
     let mut h = Sha256::new();
-    for (p, b) in FILES {
+    for (p, b) in files.clone() {
         h.update((p.len() as u64).to_le_bytes());
         h.update(p.as_bytes());
         h.update((b.len() as u64).to_le_bytes());
@@ -38,7 +44,7 @@ pub fn dir() -> Result<PathBuf> {
     fs::create_dir_all(&base)?;
     let tmp = base.join(format!(".tmp-{id}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&tmp);
-    for (p, b) in FILES {
+    for (p, b) in files {
         let f = tmp.join(p);
         fs::create_dir_all(f.parent().unwrap())?;
         fs::write(&f, b)?;

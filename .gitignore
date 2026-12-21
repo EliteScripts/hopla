@@ -7,3 +7,6 @@ __pycache__/
 /site/data.js
 /site/config.js
 /video/__pycache__/
+
+# Premium signing key (hopla catalog keygen): never in the repo
+*.key

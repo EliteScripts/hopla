@@ -1,5 +1,32 @@
 [
   {
+    "id": "rust-ci-debuginfo-off",
+    "title": "Skip debuginfo in GitHub Actions dev and test builds",
+    "kind": "compilation",
+    "recipe": {
+      "path": "recipes/rust-ci-debuginfo-off.toml",
+      "sha256": "773df5904f6cc34b6eb776de0da8cd5ff6fb2d39e1e8772126186d61a9024811"
+    },
+    "evidence": [
+      {
+        "path": "evidence/rust-ci-debuginfo-off/bench/bat@v0.27.0-cold.json",
+        "sha256": "c932944dcc7c2b9114e1f45b56bd3132083e615d58c7317b3ccb4acc2bff0647"
+      },
+      {
+        "path": "evidence/rust-ci-debuginfo-off/bench/ripgrep@16.0.0-cold.json",
+        "sha256": "735e8e66facb3a4b4e438560e97e45aba13c8ce636abb245502e2fb8ad3efdfe"
+      },
+      {
+        "path": "evidence/rust-ci-debuginfo-off/roundtrip.json",
+        "sha256": "f1c3f3cff91ea7dd35baa27281a272661b6aed733c927ca8b2c653b6c8ba87cf"
+      },
+      {
+        "path": "evidence/rust-ci-debuginfo-off/sources.json",
+        "sha256": "9cb45fba2728101f60e4bfd06b6aedd48cff83140abc182db56b88c49f86fc37"
+      }
+    ]
+  },
+  {
     "id": "rust-ci-rust-cache",
     "title": "Cache Cargo dependencies in GitHub Actions with rust-cache",
     "kind": "compilation",
@@ -117,6 +144,33 @@
       {
         "path": "evidence/rust-dev-debuginfo-reduce/sources.json",
         "sha256": "855958532b1da6a2a3397636fa83b12e8569e0474ac2d84aaf4069ad7348769d"
+      }
+    ]
+  },
+  {
+    "id": "rust-dev-split-debuginfo",
+    "title": "Keep dev debuginfo out of the linked binary (split-debuginfo = unpacked)",
+    "kind": "compilation",
+    "recipe": {
+      "path": "recipes/rust-dev-split-debuginfo.toml",
+      "sha256": "04045054eb8533b30c747a82d6c23d9bd90c82ac4fa3614a6c392480efec6f33"
+    },
+    "evidence": [
+      {
+        "path": "evidence/rust-dev-split-debuginfo/bench/bat@v0.27.0-cold.json",
+        "sha256": "6dfae28e72f4dac7b2a8e0e94ab201bfe29508dfbf689cd6499a1bd4c48df5dd"
+      },
+      {
+        "path": "evidence/rust-dev-split-debuginfo/bench/bat@v0.27.0-incremental.json",
+        "sha256": "06c3f72302b1591c40797f0b7572bbe0c255b316ebb4d07944deca1dc4da73f9"
+      },
+      {
+        "path": "evidence/rust-dev-split-debuginfo/roundtrip.json",
+        "sha256": "99e3235940fa3ebc825b881b92a97867fb36153bc129c1c169ac13069ce8afec"
+      },
+      {
+        "path": "evidence/rust-dev-split-debuginfo/sources.json",
+        "sha256": "d58f310c986e99c408c7889f63d178cbd6f1348bf59c3caef1e5b0f2c228ee52"
       }
     ]
   },

@@ -148,7 +148,7 @@
     $("term").hidden = false;
   }
   function anatomy() {
-    const r = data.recipes.find(x => x.id === "rust-sccache-local") || data.recipes[0];
+    const r = data.recipes.find(x => x.id === "rust-sccache-local") || data.recipes.find(x => x.toml);
     if (!r || !$("anatomy")) return;
     $("anatomy").replaceChildren(...r.toml.trimEnd().split("\n").map(line =>
       el("span", /^\[/.test(line) ? { class: "sec" } : /^\s*(quote|url)/.test(line) ? { class: "dim" } : {}, line + "\n")));
@@ -163,6 +163,7 @@
       const b = best(r), li = el("li", { "data-gain": b ? "yes" : "no" }), tags = el("p", { class: "tags" });
       const tool = r.id.split("-")[0], where = /-ci-/.test(r.id) ? "ci" : "local";
       tags.append(el("span", {}, tool === "rust" ? "Rust" : tool), el("span", {}, t("tag." + where)), el("span", {}, t("st." + r.status)));
+      if (r.premium) tags.append(el("span", { class: "premium" }, t("tag.premium", { date: r.premium })));
       li.append(tags, el("h3", {}, short(r.id)), el("p", { class: "fine" }, title(r)));
       li.append(b ? el("p", { class: "gain" }, `${num(b.delta_pct, 0, true)} %`) : el("p", { class: "gain none" }, t(r.bench.length ? "bl.nogain" : "bl.nobench")));
       if (b) li.append(el("p", { class: "fine" }, `${b.project.split("@")[0]}, ${t("sc." + b.scenario)}`));

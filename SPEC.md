@@ -98,6 +98,10 @@ quote = "full debug info, default for dev"
 
 - **HCS-071** `hopla compare` measures the user's own project: one uncounted warm-up of each variant (it fills compiler caches), then `--runs` pairs of clean builds, as-is and with the HCS-070 settings, alternating, each in its own throwaway target dir that is deleted at the end. It reports medians and says the result comes from that machine only. It refuses to run when no recipe applies or a build fails. It is a user measurement, never catalog evidence (HCS-040).
 
+## 7b. Premium catalog
+
+- **HCS-080** Recipes listed in `catalog/premium.toml` (`"<id>" = "<date it becomes free>"`) and their evidence MUST NOT be embedded in the free binary. The maintainer ships the whole catalog as one bundle signed with Ed25519 (`hopla catalog pack`). `hopla premium install` and every catalog read MUST verify the signature against the public key compiled into the binary (`HOPLA_PREMIUM_PUBKEY`) before reading anything else, and MUST refuse a bundle that fails it, has another format, or holds a path outside `recipes/`, `evidence/`, `benchmarks/`, `official-sources.toml`, or any file other than `.toml`/`.json`; a refused installed bundle falls back to the free built-in catalog. Status rules are the same for every recipe: premium is a delivery channel, never a status. Nothing is sent from the user's machine.
+
 ## 8. Status (computed, never declared)
 
 | Status | Requires |

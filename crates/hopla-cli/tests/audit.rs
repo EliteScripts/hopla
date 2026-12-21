@@ -70,3 +70,39 @@ fn repo_catalog_is_valid_indexed_and_never_overclaims() {
         }
     }
 }
+
+#[test]
+fn free_binary_leaves_out_premium_recipes_hcs080() {
+    // Outside the repo, `hopla` reads its built-in catalog: no premium id may appear there.
+    let premium = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/premium.toml"),
+    )
+    .unwrap();
+    let ids: Vec<&str> = premium
+        .lines()
+        .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+        .map(|l| l.split('=').next().unwrap().trim().trim_matches('"'))
+        .collect();
+    assert!(!ids.is_empty());
+    let cache = std::env::temp_dir().join(format!("hopla-free-{}", std::process::id()));
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_hopla"))
+        .args(["catalog", "status"])
+        .current_dir(std::env::temp_dir())
+        .env_remove("HOPLA_CATALOG")
+        .env("XDG_CACHE_HOME", &cache)
+        .env("XDG_DATA_HOME", &cache)
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        out.status.success() && text.contains("rust-sccache-local"),
+        "{text}"
+    );
+    for id in ids {
+        assert!(
+            !text.contains(id),
+            "premium recipe {id} embedded in the free binary"
+        );
+    }
+    let _ = std::fs::remove_dir_all(cache);
+}

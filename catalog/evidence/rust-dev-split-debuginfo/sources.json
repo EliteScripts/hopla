@@ -1,0 +1,18 @@
+{
+  "recipe_sha256": "04045054eb8533b30c747a82d6c23d9bd90c82ac4fa3614a6c392480efec6f33",
+  "checked": "2026-12-21",
+  "results": [
+    {
+      "url": "https://doc.rust-lang.org/rustc/codegen-options/index.html",
+      "found": true
+    },
+    {
+      "url": "https://doc.rust-lang.org/rustc/codegen-options/index.html",
+      "found": true
+    },
+    {
+      "url": "https://doc.rust-lang.org/cargo/reference/profiles.html",
+      "found": true
+    }
+  ]
+}

@@ -340,11 +340,26 @@ mod tests {
         let today = "2026-12-20";
         let fx = repo().join("catalog/fixtures/bin-minimal");
         let none = |_: &str| None;
-        let ids = |u: &[Use]| u.iter().map(|x| x.id.clone()).collect::<Vec<_>>();
+        // Le test porte sur ces deux recettes ; les autres du catalogue sont ignorées.
+        let both = ["rust-dev-debuginfo-reduce", "rust-sccache-local"];
+        let ids = |u: &[Use]| {
+            u.iter()
+                .map(|x| x.id.clone())
+                .filter(|i| both.contains(&i.as_str()))
+                .collect::<Vec<_>>()
+        };
+        let mine = |s: Vec<Skip>| {
+            s.into_iter()
+                .filter(|k| match k {
+                    Skip::Unproven(i) | Skip::Missing(i, _) | Skip::AlreadySet(i, _) => {
+                        both.contains(&i.as_str())
+                    }
+                })
+                .collect::<Vec<_>>()
+        };
 
         // Sans opt-in : seules les recettes vérifiées servent, les autres sont signalées.
         // (Indépendant du statut réel du catalogue, qui évolue avec les preuves.)
-        let both = ["rust-dev-debuginfo-reduce", "rust-sccache-local"];
         let verified =
             |id: &str| cat.assess(cat.get(id).unwrap(), today).status == Status::Verified;
         let (u, s) = plan(&cat, today, &fx, false, &none, &|_| true).unwrap();
@@ -355,18 +370,19 @@ mod tests {
             .filter(|i| !verified(i))
             .map(|i| Skip::Unproven(i.to_string()))
             .collect();
-        assert_eq!(s, unproven);
+        assert_eq!(mine(s), unproven);
 
         // Opt-in: exactly the benchmark env of each recipe.
         let (u, _) = plan(&cat, today, &fx, true, &none, &|_| true).unwrap();
         assert_eq!(ids(&u), ["rust-dev-debuginfo-reduce", "rust-sccache-local"]);
-        assert_eq!(u[1].env["RUSTC_WRAPPER"], "sccache");
+        let sccache = u.iter().find(|x| x.id == "rust-sccache-local").unwrap();
+        assert_eq!(sccache.env["RUSTC_WRAPPER"], "sccache");
 
         // Missing tool, or a variable the user already set: that recipe is skipped.
         let (u, s) = plan(&cat, today, &fx, true, &none, &|_| false).unwrap();
         assert_eq!(ids(&u), ["rust-dev-debuginfo-reduce"]);
         assert_eq!(
-            s,
+            mine(s),
             [Skip::Missing("rust-sccache-local".into(), "sccache".into())]
         );
         let set = |k: &str| (k == "CARGO_PROFILE_DEV_DEBUG").then(|| "full".to_string());

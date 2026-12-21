@@ -1,0 +1,5 @@
+# Premium recipes (HCS-080): left out of the free built-in catalog, shipped only in the signed
+# bundle (`hopla catalog pack`). Value: the date the recipe joins the free catalog; on that date,
+# delete its line and release. Evidence is unchanged: tier is not part of the recipe.
+"rust-ci-debuginfo-off" = "2027-06-21"
+"rust-dev-split-debuginfo" = "2027-06-21"

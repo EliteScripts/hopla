@@ -111,6 +111,9 @@ def main() -> int:
     p.add_argument("--project", required=True, help="reference project, e.g. ripgrep@16.0.0")
     p.add_argument("--runs", type=int, default=5, help="runs per variant (>= 5 for HCS-040)")
     p.add_argument("--variant", action="append", required=True, help="NAME or NAME=VAR=val[,VAR=val]; the first is the base")
+    p.add_argument("--variant-config", action="append", default=[],
+                   help="NAME=KEY=LITERAL: cargo setting with no env var, passed as `--config` to that variant only "
+                        "(KEY is a recipe key path, `*` after `package` is quoted for Cargo)")
     p.add_argument("--cold", action="store_true", help="empty the variant's dedicated target-dir before each run")
     p.add_argument("--prepare", help="untimed command before each run (e.g. 'touch src/main.rs')")
     p.add_argument("--warmup", type=int, default=1, help="uncounted runs per variant (fills caches)")
@@ -127,6 +130,15 @@ def main() -> int:
     if a.runs < 1:
         p.error("--runs must be >= 1")
     variants = [parse_variant(v) for v in a.variant]
+    configs = {n: {} for n, _ in variants}
+    for spec in a.variant_config:
+        name, k, lit = (spec.split("=", 2) + ["", ""])[:3]
+        if name not in configs or not k.startswith("profile.") or not lit:
+            raise SystemExit(f"--variant-config invalide « {spec} » : attendu NOM=profile.cle=litteral")
+        configs[name][k] = lit
+    cargo_key = lambda k: ".".join('"*"' if x == "*" else x for x in k.split("."))
+    cmds = {n: cmd + [x for k, v in sorted(c.items()) for x in ("--config", f"{cargo_key(k)}={v}")]
+            for n, c in configs.items()}
     if len({n for n, _ in variants}) != len(variants):
         p.error("duplicate variant names")
     cwd = str(Path(a.cwd).expanduser().resolve())
@@ -146,7 +158,7 @@ def main() -> int:
             shutil.rmtree(targets[name], ignore_errors=True)
         if a.prepare:
             subprocess.run(shlex.split(a.prepare), cwd=cwd, env=envs[name], check=True, stdout=subprocess.DEVNULL)
-        dt, rss, code = run_measured(cmd, cwd, envs[name])
+        dt, rss, code = run_measured(cmds[name], cwd, envs[name])
         if code != 0:
             # An optimization that breaks the build is not an optimization.
             raise SystemExit(f"variant {name} failed (exit {code}): series invalid")
@@ -189,6 +201,7 @@ def main() -> int:
                 "raw_results": a.record_as or a.out,
             },
             "env": extra,
+            "config": configs[name],
             "raw_seconds": times[name],
             "raw_peak_rss_mb": rss[name],
         }

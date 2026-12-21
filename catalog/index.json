@@ -101,25 +101,6 @@
     ]
   },
   {
-    "id": "rust-dev-build-override-opt",
-    "title": "Optimize proc macros and build scripts in dev builds",
-    "kind": "compilation",
-    "recipe": {
-      "path": "recipes/rust-dev-build-override-opt.toml",
-      "sha256": "3c276e89a0d9c7c96dc032ebbf51698ef4bb9f04e3d59da15dae79fe588b0f38"
-    },
-    "evidence": [
-      {
-        "path": "evidence/rust-dev-build-override-opt/roundtrip.json",
-        "sha256": "8b8e91d2a08b54d3ed26837c3b4c705f8ae3327f261eece4f12a08af58b4af6f"
-      },
-      {
-        "path": "evidence/rust-dev-build-override-opt/sources.json",
-        "sha256": "8c2c103f169702177fba472863ee7c4b6e914aa0bd491287eed8672d8649890f"
-      }
-    ]
-  },
-  {
     "id": "rust-dev-debuginfo-reduce",
     "title": "Reduce dev-profile debuginfo to line tables",
     "kind": "compilation",
@@ -175,6 +156,25 @@
       {
         "path": "evidence/rust-dev-debuginfo-reduce/sources.json",
         "sha256": "855958532b1da6a2a3397636fa83b12e8569e0474ac2d84aaf4069ad7348769d"
+      }
+    ]
+  },
+  {
+    "id": "rust-dev-deps-no-debuginfo",
+    "title": "Build dependencies without debuginfo in dev, keep it for your own code",
+    "kind": "compilation",
+    "recipe": {
+      "path": "recipes/rust-dev-deps-no-debuginfo.toml",
+      "sha256": "6148f4a4cc96e644677d17afe2eeb69413a497074657dd419374ccb82e4783d0"
+    },
+    "evidence": [
+      {
+        "path": "evidence/rust-dev-deps-no-debuginfo/roundtrip.json",
+        "sha256": "88a6c642b8dbdb92ecefcb791b017b886e54412e508dbfd2d06e77921d16a1b4"
+      },
+      {
+        "path": "evidence/rust-dev-deps-no-debuginfo/sources.json",
+        "sha256": "5bd33ab5ec8bc0949a3b2fa2b67db11a88230dc7703abe351d57d84b7961426a"
       }
     ]
   },

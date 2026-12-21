@@ -1,0 +1,124 @@
+{
+  "variants": {
+    "base": {
+      "benchmark": {
+        "scenario": "incremental",
+        "project": "bat@v0.27.0",
+        "runs": 10,
+        "median_seconds": 0.8,
+        "peak_rss_mb": 682.6,
+        "target_size_mb": 1289.5,
+        "environment": {
+          "os": "Linux 6.12.122+deb13-amd64",
+          "cpu": "Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+          "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+          "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)"
+        },
+        "date": "2026-12-21",
+        "raw_results": "catalog/evidence/rust-dev-build-override-opt/bench/bat@v0.27.0-incremental.json"
+      },
+      "env": {},
+      "raw_seconds": [
+        0.804,
+        0.837,
+        0.809,
+        0.805,
+        0.796,
+        0.79,
+        0.761,
+        0.808,
+        0.797,
+        0.774
+      ],
+      "raw_peak_rss_mb": [
+        681.4,
+        682.1,
+        682.5,
+        682.2,
+        682.2,
+        682.2,
+        681.6,
+        679.3,
+        681.7,
+        682.6
+      ]
+    },
+    "recipe": {
+      "benchmark": {
+        "scenario": "incremental",
+        "project": "bat@v0.27.0",
+        "runs": 10,
+        "median_seconds": 0.802,
+        "peak_rss_mb": 684.1,
+        "target_size_mb": 1283.8,
+        "environment": {
+          "os": "Linux 6.12.122+deb13-amd64",
+          "cpu": "Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+          "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+          "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)"
+        },
+        "date": "2026-12-21",
+        "raw_results": "catalog/evidence/rust-dev-build-override-opt/bench/bat@v0.27.0-incremental.json"
+      },
+      "env": {
+        "CARGO_PROFILE_DEV_BUILD_OVERRIDE_OPT_LEVEL": "3"
+      },
+      "raw_seconds": [
+        0.813,
+        0.777,
+        0.803,
+        0.839,
+        0.788,
+        0.844,
+        0.828,
+        0.801,
+        0.787,
+        0.776
+      ],
+      "raw_peak_rss_mb": [
+        682.1,
+        681.8,
+        682.3,
+        679.5,
+        682.5,
+        682.1,
+        680.6,
+        681.6,
+        684.1,
+        680.2
+      ]
+    }
+  },
+  "comparison": {
+    "recipe_vs_base": {
+      "delta_median_s": 0.002,
+      "delta_pct": 0.2,
+      "ci95_s": [
+        -0.019,
+        0.032
+      ],
+      "significant": false
+    }
+  },
+  "fingerprint": {
+    "command": "cargo build --offline --locked",
+    "cold": false,
+    "prepare": "python3 -I /hopla/edit.py src/bin/bat/main.rs 'Detected terminal color scheme'",
+    "warmup": 1,
+    "interleaved": true,
+    "project_commit": "a1a7917e6bdceb8ba0563254b339935df914c9db",
+    "cargo_lock_sha256": "ef4ada75e38c5da84c78e5bd27b24ef9ce72a54c28ed575d9110b57f5d4f7251",
+    "hopla_commit": "dcfb80d8e3249a48743cf16f9fab30a7b3764eda",
+    "isolated": true,
+    "nproc": 12,
+    "governor": "performance",
+    "loadavg_start": 11.79,
+    "tracked_env": {
+      "RUSTFLAGS": null,
+      "RUSTC_WRAPPER": null,
+      "CARGO_INCREMENTAL": null,
+      "CARGO_BUILD_JOBS": null,
+      "SCCACHE_DIR": null
+    }
+  }
+}

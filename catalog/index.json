@@ -52,6 +52,10 @@
     },
     "evidence": [
       {
+        "path": "evidence/rust-ci-install-action/bench/bat@v0.27.0-ci.json",
+        "sha256": "e560858dffb4993d42e701bb8548458d50a5418678e4c3222f49fdfa2c4153ac"
+      },
+      {
         "path": "evidence/rust-ci-install-action/roundtrip.json",
         "sha256": "b00828c57c6d368b2e28e36ca7fed50a88513ce74f3d71f92896a505f703e569"
       },

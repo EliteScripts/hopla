@@ -104,11 +104,31 @@ fn status_ok(status: Status, allow_unproven: bool) -> Result<()> {
     }
 }
 
+/// Removes, on drop, a file that did not exist when the guard was made: covers every exit path.
+struct RemoveIfNew(Option<PathBuf>);
+
+impl RemoveIfNew {
+    fn new(path: PathBuf) -> Self {
+        Self(fs::symlink_metadata(&path).is_err().then_some(path))
+    }
+}
+
+impl Drop for RemoveIfNew {
+    fn drop(&mut self) {
+        if let Some(p) = &self.0 {
+            let _ = fs::remove_file(p);
+        }
+    }
+}
+
 fn run_verify(root: &Path, e: &Entry) -> Result<bool> {
     if let Some(m) = e.recipe.requires.iter().find(|b| !check::in_path(b)) {
         eprintln!("verify skipped: `{m}` is not installed (HCS-031)");
         return Ok(true);
     }
+    // `root` is the workspace root (HCS-029), where Cargo writes the lock file. A Cargo.lock the
+    // check creates in a project that had none is not part of the recipe's change (HCS-032).
+    let _lock = RemoveIfNew::new(root.join("Cargo.lock"));
     for line in &e.recipe.verify.run {
         let mut parts = line.split_whitespace();
         let Some(prog) = parts.next() else { continue };

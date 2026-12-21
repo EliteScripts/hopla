@@ -4,3 +4,4 @@
 "rust-ci-debuginfo-off" = "2027-06-21"
 "rust-dev-split-debuginfo" = "2027-06-21"
 "rust-dev-build-override-opt" = "2027-06-21"
+"rust-dev-deps-no-debuginfo" = "2027-06-21"

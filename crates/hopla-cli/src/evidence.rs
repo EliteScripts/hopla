@@ -162,6 +162,12 @@ pub fn bench_problems(
     if env != spec.env {
         p.push("variant `recipe` env differs from recipe bench.env".into());
     }
+    let config = |n: &str| -> std::collections::BTreeMap<String, String> {
+        serde_json::from_value(var(n)["config"].clone()).unwrap_or_default()
+    };
+    if config("recipe") != spec.config_literals() || !config("base").is_empty() {
+        p.push("variant config differs from recipe bench.config (base must have none)".into());
+    }
     for n in ["base", "recipe"] {
         if var(n)["benchmark"]["runs"].as_u64().unwrap_or(0) < MIN_BENCH_RUNS {
             p.push(format!("`{n}`: fewer than {MIN_BENCH_RUNS} runs"));

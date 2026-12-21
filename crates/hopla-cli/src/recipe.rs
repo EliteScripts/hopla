@@ -165,8 +165,50 @@ pub struct Verify {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bench {
+    #[serde(default)]
     pub env: BTreeMap<String, String>,
+    /// Cargo settings that have no environment variable (e.g. `profile.dev.package.*.debug`),
+    /// passed as `cargo --config` (HCS-040). Only `profile.*` keys, scalar values.
+    #[serde(default)]
+    pub config: BTreeMap<String, toml::Value>,
     pub scenarios: Vec<Scenario>,
+}
+
+impl Bench {
+    /// `bench.config` as TOML literals, keyed by recipe key path: what evidence records.
+    pub fn config_literals(&self) -> BTreeMap<String, String> {
+        self.config
+            .iter()
+            .filter_map(|(k, v)| Some((k.clone(), toml_literal(v)?)))
+            .collect()
+    }
+
+    /// `["--config", "profile.dev.package.\"*\".debug=false", …]` for `cargo build`.
+    pub fn cargo_config_args(&self) -> Vec<String> {
+        self.config_literals()
+            .iter()
+            .flat_map(|(k, v)| ["--config".to_string(), format!("{}={v}", cargo_key(k))])
+            .collect()
+    }
+}
+
+/// A scalar as a TOML literal; `None` for tables, arrays and dates.
+pub fn toml_literal(v: &toml::Value) -> Option<String> {
+    match v {
+        toml::Value::String(s) => Some(toml::Value::String(s.clone()).to_string()),
+        toml::Value::Integer(_) | toml::Value::Float(_) | toml::Value::Boolean(_) => {
+            Some(v.to_string())
+        }
+        _ => None,
+    }
+}
+
+/// Recipe key path to a Cargo `--config` key: the `*` package segment is quoted.
+pub fn cargo_key(k: &str) -> String {
+    k.split('.')
+        .map(|p| if p == "*" { "\"*\"" } else { p })
+        .collect::<Vec<_>>()
+        .join(".")
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -223,15 +265,18 @@ pub fn is_kebab(s: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
-/// HCS-022 key path: dot-separated, segments `[A-Za-z0-9_-]+`.
+/// HCS-022 key path: dot-separated, segments `[A-Za-z0-9_-]+`; `*` only right after `package`
+/// (Cargo's "every non-workspace package", `[profile.dev.package."*"]`).
 pub fn key_path(s: &str) -> Option<Vec<&str>> {
     let parts: Vec<&str> = s.split('.').collect();
     parts
         .iter()
-        .all(|p| {
-            !p.is_empty()
-                && p.chars()
-                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        .enumerate()
+        .all(|(i, p)| {
+            (*p == "*" && i > 0 && parts[i - 1] == "package" && i + 1 < parts.len())
+                || (!p.is_empty()
+                    && p.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-'))
         })
         .then_some(parts)
 }
@@ -541,11 +586,23 @@ impl Recipe {
         if let Some(b) = &self.bench {
             // `ci` is measured on real CI runners: no env reproduces a workflow change (HCS-043).
             let ci_only = !b.scenarios.is_empty() && b.scenarios.iter().all(|s| *s == Scenario::Ci);
-            if b.scenarios.is_empty() || (b.env.is_empty() && !ci_only) {
+            if b.scenarios.is_empty() || (b.env.is_empty() && b.config.is_empty() && !ci_only) {
                 e.push(v(
                     "HCS-040",
-                    "bench needs scenarios, and env unless all scenarios are ci",
+                    "bench needs scenarios, and env or config unless all scenarios are ci",
                 ));
+            }
+            for (k, val) in &b.config {
+                // Only profile settings: `build.rustc-wrapper` and the like could run any program.
+                if !k.starts_with("profile.")
+                    || key_path(k).is_none()
+                    || toml_literal(val).is_none()
+                {
+                    e.push(v(
+                        "HCS-040",
+                        format!("bench.config `{k}`: only profile.* key paths with scalar values"),
+                    ));
+                }
             }
         }
         e
@@ -575,6 +632,57 @@ mod tests {
             sample().validate("rust-dev-debuginfo-reduce", &official()),
             vec![]
         );
+    }
+
+    #[test]
+    fn star_segment_only_after_package_hcs022() {
+        assert!(key_path("profile.dev.package.*.debug").is_some());
+        for bad in [
+            "profile.dev.*.debug",
+            "*.debug",
+            "profile.dev.package.*",
+            "profile.dev.package.**.debug",
+        ] {
+            assert!(key_path(bad).is_none(), "{bad}");
+        }
+        assert_eq!(
+            cargo_key("profile.dev.package.*.debug"),
+            "profile.dev.package.\"*\".debug"
+        );
+    }
+
+    #[test]
+    fn bench_config_is_profile_scalars_only_hcs040() {
+        let rules = |r: &Recipe| {
+            r.validate("rust-dev-debuginfo-reduce", &official())
+                .into_iter()
+                .map(|v| v.rule)
+                .collect::<Vec<_>>()
+        };
+        let mut r = sample();
+        let b = r.bench.as_mut().unwrap();
+        b.env.clear();
+        b.config.insert(
+            "profile.dev.package.*.debug".into(),
+            toml::Value::Boolean(false),
+        );
+        assert!(rules(&r).is_empty());
+        assert_eq!(
+            r.bench.as_ref().unwrap().cargo_config_args(),
+            ["--config", "profile.dev.package.\"*\".debug=false"]
+        );
+        // A wrapper would run any program: refused. So are non-scalar values and an empty bench.
+        for (k, val) in [
+            ("build.rustc-wrapper", toml::Value::String("sh".into())),
+            ("profile.dev.debug", toml::Value::Array(vec![])),
+        ] {
+            let mut r = sample();
+            r.bench.as_mut().unwrap().config.insert(k.into(), val);
+            assert_eq!(rules(&r), ["HCS-040"], "{k}");
+        }
+        let mut r = sample();
+        r.bench.as_mut().unwrap().env.clear();
+        assert_eq!(rules(&r), ["HCS-040"]);
     }
 
     #[test]

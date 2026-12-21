@@ -13,11 +13,25 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-/// A recipe used for one build: its id and the exact variables it sets (its `bench.env`).
+/// A recipe used for one build: its id and exactly what it measured (`bench.env`, and
+/// `bench.config` as `cargo --config` arguments).
 #[derive(Debug, PartialEq)]
 pub struct Use {
     pub id: String,
     pub env: BTreeMap<String, String>,
+    pub config: Vec<String>,
+}
+
+impl Use {
+    /// Only changes the dev profile: does nothing for `--release` or `--profile`.
+    fn dev_only(&self) -> bool {
+        self.env.keys().all(|k| k.starts_with("CARGO_PROFILE_DEV_"))
+            && self
+                .config
+                .iter()
+                .filter(|a| *a != "--config")
+                .all(|a| a.starts_with("profile.dev."))
+    }
 }
 
 /// Why a local recipe is not used. Shown so the user knows what is missing.
@@ -46,7 +60,8 @@ pub fn plan(
             .scenarios
             .iter()
             .any(|s| matches!(s, Scenario::Cold | Scenario::Warm | Scenario::Incremental));
-        if r.applies.tool != "cargo" || bench.env.is_empty() || !local {
+        if r.applies.tool != "cargo" || (bench.env.is_empty() && bench.config.is_empty()) || !local
+        {
             continue;
         }
         if !crate::ops::detect(root, &r.detect, env)? {
@@ -70,6 +85,7 @@ pub fn plan(
         uses.push(Use {
             id: r.id.clone(),
             env: bench.env.clone(),
+            config: bench.cargo_config_args(),
         });
     }
     Ok((uses, skips))
@@ -118,7 +134,7 @@ pub fn build(
         .iter()
         .any(|a| a == "--release" || a == "-r" || a.starts_with("--profile"))
     {
-        uses.retain(|u| !u.env.keys().all(|k| k.starts_with("CARGO_PROFILE_DEV_")));
+        uses.retain(|u| !u.dev_only());
     }
     for s in &skips {
         match s {
@@ -133,13 +149,18 @@ pub fn build(
         }
     }
     let mut cmd = Command::new("cargo");
-    cmd.arg("build").args(args).current_dir(&root);
+    cmd.arg("build");
     for u in &uses {
         for (k, v) in &u.env {
             eprintln!("hopla: {} -> {k}={v}", u.id);
             cmd.env(k, v);
         }
+        for c in u.config.chunks(2) {
+            eprintln!("hopla: {} -> {}", u.id, c.join(" "));
+        }
+        cmd.args(&u.config);
     }
+    cmd.args(args).current_dir(&root);
     let t0 = Instant::now();
     let st = cmd.status().context("`cargo` is needed (HCS-070)")?;
     let secs = t0.elapsed().as_secs_f64();
@@ -185,12 +206,14 @@ fn clean_build(
     root: &Path,
     args: &[String],
     env: &[(&String, &String)],
+    config: &[String],
     target: &Path,
 ) -> Result<(f64, bool)> {
     let _ = fs::remove_dir_all(target);
     let mut cmd = Command::new("cargo");
     cmd.arg("build")
         .arg("--quiet")
+        .args(config)
         .args(args)
         .current_dir(root)
         .env("CARGO_TARGET_DIR", target);
@@ -233,6 +256,7 @@ pub fn compare(
         anyhow::bail!("HCS-071: no recipe applies to this project{why}: nothing to compare");
     }
     let vars: Vec<(&String, &String)> = uses.iter().flat_map(|u| u.env.iter()).collect();
+    let config: Vec<String> = uses.iter().flat_map(|u| u.config.iter().cloned()).collect();
     let ids: Vec<&str> = uses.iter().map(|u| u.id.as_str()).collect();
     let base = std::env::var_os("XDG_CACHE_HOME")
         .filter(|v| !v.is_empty())
@@ -252,8 +276,8 @@ Target dirs: {} (deleted at the end)",
     let mut a = Vec::new();
     let mut b = Vec::new();
     for i in 0..=runs {
-        let (x, okx) = clean_build(&root, args, &[], &ta)?;
-        let (y, oky) = clean_build(&root, args, &vars, &tb)?;
+        let (x, okx) = clean_build(&root, args, &[], &[], &ta)?;
+        let (y, oky) = clean_build(&root, args, &vars, &config, &tb)?;
         if !(okx && oky) {
             let _ = fs::remove_dir_all(&base);
             anyhow::bail!("HCS-071: a build failed: fix `cargo build` first");

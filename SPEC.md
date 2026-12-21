@@ -61,7 +61,7 @@ quote = "full debug info, default for dev"
   - or `workflow_without = "<owner/repo>"` (HCS-027): no workflow step uses that action, any version. Alternative recipes (two caches for the same build) exclude each other with it;
   - or `exists_any = ["<relative path>", …]`: at least one is a regular file of the project (no `..`, no symlink followed).
 - **HCS-021** `apply` MUST be declarative: `set` with scalar values on a `file`, `workflow_step` (HCS-024), `workflow_input` (HCS-025) or `workflow_env` (HCS-026). Recipes MUST NOT run arbitrary shell to modify a project.
-- **HCS-022** `file` MUST be `Cargo.toml` or `.cargo/config.toml`, or `.github/workflows` for `workflow_step`, `workflow_input` and `workflow_env`. Key paths are dot-separated, segments `[A-Za-z0-9_-]+`.
+- **HCS-022** `file` MUST be `Cargo.toml` or `.cargo/config.toml`, or `.github/workflows` for `workflow_step`, `workflow_input` and `workflow_env`. Key paths are dot-separated, segments `[A-Za-z0-9_-]+`, or `*` right after a `package` segment and before another one (Cargo's `[profile.<p>.package."*"]`, every non-workspace package).
 - **HCS-023** Rollback is owned by the engine (a byte backup), never by the recipe. On every fixture of `catalog/fixtures/` where `detect` holds, all of the following MUST be true:
   - `apply` makes `detect` false;
   - a second `apply` changes nothing (idempotence);
@@ -78,7 +78,7 @@ quote = "full debug info, default for dev"
 ## 5. Benchmark
 
 - **HCS-040** A recipe that claims a time gain MUST have `bench`. Bench evidence comes from `scripts/benchmark/bench.py` and MUST meet all of the following:
-  - variants named `base` and `recipe`, where `recipe` env equals `bench.env` (empty when every scenario is `ci`);
+  - variants named `base` and `recipe`, where `recipe` env equals `bench.env` (empty when every scenario is `ci`) and `recipe` config equals `bench.config` as TOML literals, `base` having none. `bench.config` holds Cargo settings that have no environment variable, passed as `cargo --config`; only `profile.*` key paths with scalar values (a key such as `build.rustc-wrapper` could run any program). `bench` MUST have `env` or `config` unless every scenario is `ci`;
   - at least 5 runs per variant, interleaved;
   - a reference project listed in `catalog/benchmarks/reference-projects.json`;
   - `comparison.recipe_vs_base.significant` true, with a negative delta (95% CI excludes 0).
@@ -94,7 +94,7 @@ quote = "full debug info, default for dev"
 
 ## 7. Build wrapper
 
-- **HCS-070** `hopla build [cargo args]` runs `cargo build` with, for this process only, the `bench.env` of every cargo recipe that has a local scenario (`cold`, `warm` or `incremental`), passes the status gate (`verified`, or `tested` with `--allow-unproven`), has its `requires` tools in PATH, has `detect` true, and sets no variable the user already set. It writes nothing to the project. A recipe whose variables only concern the dev profile is not used with `--release` or `--profile`. Cargo's exit code is returned. Build times are appended to a local history file and never sent.
+- **HCS-070** `hopla build [cargo args]` runs `cargo build` with, for this process only, the `bench.env` (and `bench.config` as `--config` arguments) of every cargo recipe that has a local scenario (`cold`, `warm` or `incremental`), passes the status gate (`verified`, or `tested` with `--allow-unproven`), has its `requires` tools in PATH, has `detect` true, and sets no variable the user already set. It writes nothing to the project. A recipe whose variables only concern the dev profile is not used with `--release` or `--profile`. Cargo's exit code is returned. Build times are appended to a local history file and never sent.
 
 - **HCS-071** `hopla compare` measures the user's own project: one uncounted warm-up of each variant (it fills compiler caches), then `--runs` pairs of clean builds, as-is and with the HCS-070 settings, alternating, each in its own throwaway target dir that is deleted at the end. It reports medians and says the result comes from that machine only. It refuses to run when no recipe applies or a build fails. It is a user measurement, never catalog evidence (HCS-040).
 

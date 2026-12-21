@@ -18,7 +18,7 @@ SUPPORTED = {"cold", "incremental"}                      # scenarios run-isolate
 # Tools in the bench image: the pinned base plus scripts/benchmark/tools.lock (sha256-checked).
 IMAGE_TOOLS = {"cargo", "rustc"} | {
     l.split()[0] for l in (ROOT / "scripts/benchmark/tools.lock").read_text().splitlines() if l.strip() and not l.startswith("#")}
-CI_WORKFLOWS = {"cargo": "bench-ci.yml", "npm": "bench-ci-node.yml"}  # HCS-043 workflows per tool
+CI_WORKFLOWS = {"cargo": "bench-ci.yml"}  # HCS-043 workflow per tool
 LICENSES = {"MIT", "Apache-2.0", "Unlicense", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib"}
 STALE_DAYS = 365
 
@@ -105,8 +105,10 @@ def bench_items():
                 else:
                     c = json.loads(ev.read_text())["comparison"]["recipe_vs_base"]
                     pct = f"{c['delta_pct']:+.1f}%, CI95 [{c['ci95_s'][0]}, {c['ci95_s'][1]}] s"
+                    # A finished measurement is never queued again: re-running until a series turns
+                    # significant would manufacture false gains.
                     it.update(state="done", why="proven " + pct) if c["significant"] and c["delta_pct"] < 0 \
-                        else it.update(state="todo", why="measured, not proven: " + pct)
+                        else it.update(state="measured", why="measured, no significant gain: " + pct)
                 items.append(it)
     return items
 

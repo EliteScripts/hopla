@@ -13,7 +13,7 @@ flowchart LR
   G3 -- ok --> G4{"HCS-040/041<br/>A/B bench, isolated,<br/>95% CI excludes 0"}
   G4 -- ok --> G5{"HCS-050<br/>2 vendors pass,<br/>no block"}
   G5 -- ok --> V[("verified")]
-  N["nightly: quotes, links,<br/>new tool versions"] -.-> G2
+  N["nightly (catalog-sources.yml):<br/>quotes still on the page"] -.-> G2
 ```
 
 Status is computed from `catalog/evidence/<id>/` at read time; a recipe never declares it.
@@ -23,14 +23,19 @@ Evidence is bound to the recipe sha256: editing a recipe invalidates its evidenc
 
 | Path | Role |
 |---|---|
-| `crates/hopla-cli` | `hopla audit` (read-only) · `hopla catalog validate/status/check-sources/check-apply/index/search/get` |
+| `crates/hopla-cli` | user: `audit` (read-only) · `compare` (A/B on the user's project, writes nothing) · `apply` / `rollback` · `new` · `mcp` · `upgrade` · `premium install/status/remove`. Maintainer: `catalog validate/status/check-sources/check-apply/index/keygen/pack` |
 | `catalog/recipes/*.toml` | recipes (code, no prose) |
+| `catalog/premium.toml` | premium recipes and the date each one becomes free; left out of the free binary (HCS-080) |
+| `catalog/benchmarks/studies/` | measured ideas that are not recipes (no gain, or a loss) |
 | `catalog/evidence/<id>/` | sources, roundtrip, bench, reviews |
 | `catalog/fixtures/` | Cargo projects for HCS-023/030 (positive, formatted, negative) |
 | `catalog/official-sources.toml` | HCS-010 allowlist |
 | `catalog/benchmarks/reference-projects.json` | pinned reference projects (commit sha) |
-| `scripts/benchmark/` | `fetch-refs.sh`, `bench.py`, `run-isolated.sh` |
-| `scripts/review/` | reviews: `review_api.py` (Groq, Mistral, OpenAI; stdlib only), `review_anthropic.py`, `review_human.py` |
+| `scripts/benchmark/` | `fetch-refs.sh`, `bench.py`, `run-isolated.sh` (Docker, offline), `tools-install.sh` (pinned tools, SHA-256), CI import |
+| `scripts/review/` | reviews: `review_api.py` (Gemini, Groq, Mistral, NVIDIA, OpenAI; stdlib only), `review_anthropic.py`, `review_human.py` |
+| `scripts/lab/` | maintainer dashboard on 127.0.0.1:8091: what is done, what to measure next |
+| `scripts/site/`, `site/` | public pages, generated from evidence (`build.py`), served on 127.0.0.1:8090 |
+| `demo/`, `video/` | 3D proof program (`prove.sh`) and the explainer video, built from evidence |
 | `.claude/skills/hopla-*` | Claude Code entry points |
 
 ## Caches: four different things
@@ -41,5 +46,5 @@ Evidence is bound to the recipe sha256: editing a recipe invalidates its evidenc
 | Knowledge cache | **the product**: the catalog |
 | Binary artifacts | never shared in v1 |
 
-## Next
-MCP server (`hopla mcp`, stdio, same binary) after verifying the official Rust SDK; remote catalog with API key in header, quotas, revocation.
+## Free and premium
+The free binary embeds every recipe not listed in `catalog/premium.toml`. Premium is one file: the full catalog, signed with Ed25519 (`hopla catalog pack`). `hopla premium install` checks the signature against the public key built into the binary (`HOPLA_PREMIUM_PUBKEY`) before using it; a file that fails the check is ignored and the free catalog is used. No network call, no account.

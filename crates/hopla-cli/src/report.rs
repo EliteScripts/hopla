@@ -43,6 +43,7 @@ pub fn applicable(cat: &Catalog, root: &Path, today: &str) -> Result<Vec<Applica
 pub fn best_gain(cat: &Catalog, r: &crate::recipe::Recipe) -> Option<String> {
     {
         let mut best: Option<(f64, String)> = None;
+        let (mut measured, mut proven) = (0, 0);
         let dir = cat.root.join("evidence").join(&r.id).join("bench");
         for f in fs::read_dir(&dir).into_iter().flatten().flatten() {
             let Ok(text) = fs::read_to_string(f.path()) else {
@@ -51,9 +52,11 @@ pub fn best_gain(cat: &Catalog, r: &crate::recipe::Recipe) -> Option<String> {
             let Ok(b) = serde_json::from_str::<serde_json::Value>(&text) else {
                 continue;
             };
+            measured += 1;
             if !bench_problems(r, &b, &cat.reference_projects).is_empty() {
                 continue;
             }
+            proven += 1;
             let pct = b["comparison"]["recipe_vs_base"]["delta_pct"]
                 .as_f64()
                 .unwrap_or(0.0);
@@ -67,7 +70,14 @@ pub fn best_gain(cat: &Catalog, r: &crate::recipe::Recipe) -> Option<String> {
                 best = Some((pct, label));
             }
         }
-        best.map(|(_, l)| l)
+        // The best figure alone overclaims when most measurements show no gain: say how many did.
+        best.map(|(_, l)| {
+            if measured > 1 {
+                format!("{l}; significant in {proven} of {measured} measurements")
+            } else {
+                l
+            }
+        })
     }
 }
 

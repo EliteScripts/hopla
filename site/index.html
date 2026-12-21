@@ -55,7 +55,7 @@
 </section>
 
 <section id="video" class="wrap">
-  <h2 data-i18n="video.title">In under two minutes</h2>
+  <h2 data-i18n="video.title">In 90 seconds</h2>
   <video class="explainer" controls preload="metadata" playsinline poster="media/hopla-fr-poster.png" src="media/hopla-fr.mp4" aria-describedby="video-note"></video>
   <p id="video-note" class="fine" data-i18n="video.note">Video in French. Every figure comes from the published benchmark files.</p>
 </section>
@@ -63,12 +63,12 @@
 <section id="start" class="wrap">
   <h2 data-i18n="go.title">Three commands</h2>
   <ol class="go">
-    <li><code>hopla build</code><span data-i18n="go.s0">Instead of cargo build, same options. The measured settings are on for this build only. Nothing is written.</span></li>
-    <li><code>hopla audit</code><span data-i18n="go.s1">Finds what slows your build. Reads, writes nothing.</span></li>
-    <li><code>hopla apply &lt;recipe&gt; --yes</code><span data-i18n="go.s2">Makes a fix permanent: exact change, rebuild and tests, undo with hopla rollback.</span></li>
+    <li><code>hopla audit</code><span data-i18n="go.s1">Finds what slows your build and the recipes that fix it, with their measured gains. Writes nothing.</span></li>
+    <li><code>hopla compare</code><span data-i18n="go.s2">Measures those recipes on your own project: clean builds, as-is and with them, alternately. Writes nothing.</span></li>
+    <li><code>hopla apply &lt;recipe&gt; --yes</code><span data-i18n="go.s3">Keeps the gain: shows the exact change, writes it with --yes, undo with hopla rollback. Counts for cargo run, cargo test, your IDE, CI and your team.</span></li>
   </ol>
   <p data-i18n="go.mcp">Or let your AI assistant do it:</p>
-  <div class="code"><pre><code>claude mcp add hopla -- hopla mcp</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+  <div class="code center"><pre><code>claude mcp add hopla -- hopla mcp</code></pre><button type="button" data-i18n="copy">Copy</button></div>
   <p class="ctas"><a class="btn ghost" href="docs.html#start" data-i18n="go.docs">Install and full guide</a></p>
 </section>
 
@@ -79,18 +79,18 @@
       <div class="plan">
         <h3 data-i18n="pl.free">Free</h3>
         <ul class="checks">
-          <li data-i18n="pf1">Audit, apply, undo, new project</li>
+          <li data-i18n="pf1">Audit, compare, apply, undo, new project</li>
           <li data-i18n="pf2">MCP server for Claude Code and other assistants</li>
-          <li data-i18n="pf3">The catalog in the binary, with its evidence</li>
+          <li data-i18n="pf3">The proven base recipes, with their measurements</li>
         </ul>
       </div>
       <div class="plan next">
-        <h3 data-i18n="pl.sub">Subscription, in preparation</h3>
+        <h3 data-i18n="pl.sub">Premium, in preparation</h3>
         <p class="fine" id="pl-price" data-i18n="pl.subd">Not priced yet. Early access on request.</p>
         <ul class="checks">
-          <li data-i18n="ps1">Catalog kept current as Rust, crates and CI change</li>
-          <li data-i18n="ps2">CI build-time report for your team</li>
-          <li data-i18n="ps3">Private team recipes and support</li>
+          <li data-i18n="ps1">New recipes as soon as they are proven. They join the free catalog 6 months later.</li>
+          <li data-i18n="ps2">Recipes re-checked at every Rust release</li>
+          <li data-i18n="ps3">One signed file, installed with hopla premium install. Nothing leaves your machine.</li>
         </ul>
         <p class="ctas" id="plan-ctas"></p>
       </div>

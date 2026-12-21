@@ -8,6 +8,8 @@ HOPLA is a catalog of build optimizations for Rust where every entry is **code**
 
 You keep your own AI account. HOPLA sells verified knowledge and measured savings, not tokens.
 
+The free binary carries the proven base recipes. Premium is a signed catalog file with the newest recipes; each one joins the free catalog 6 months later (`catalog/premium.toml`, HCS-080).
+
 ## Install
 Static Linux binary from a release (check the SHA-256 first):
 ```sh
@@ -17,19 +19,23 @@ tar xzf hopla-vX.Y.Z-x86_64-unknown-linux-musl.tar.gz
 Or from source: `cargo install --locked --path crates/hopla-cli`.
 
 ## Use
+Three steps, in the project folder: find, measure, keep.
 ```sh
-hopla audit /path/to/project                      # read-only
-hopla apply rust-ci-rust-cache --path /path/to/project              # dry run: prints the diff
-hopla apply rust-ci-rust-cache --path /path/to/project --yes --verify
-hopla rollback rust-ci-rust-cache --path /path/to/project           # byte-exact undo
-hopla audit --report > audit.md                    # Markdown: applicable recipes and measured gains
-hopla new my-app                                   # cargo new + applicable verified recipes
-hopla build --release                              # cargo build + measured settings, this build only (HCS-070)
-hopla stats                                        # build times recorded by hopla build (local only)
-claude mcp add hopla -- hopla mcp                  # local MCP server for an AI assistant
-hopla upgrade                                      # free vs subscription
+hopla audit                                  # 1. what slows the build, and the recipes that fit (read-only)
+hopla compare --runs 3                       # 2. clean builds, as-is vs with those recipes (writes nothing, HCS-070)
+hopla apply rust-sccache-local               # 3. dry run: prints the diff
+hopla apply rust-sccache-local --yes --verify    #    backup, change, build and tests, undo on failure
+hopla rollback rust-sccache-local            # byte-exact undo
 ```
-The catalog is built into the binary. Only `tested` (with `--allow-unproven`) and `verified` recipes can be applied.
+Once applied, the setting counts for `cargo build`, `cargo run`, `cargo test`, the IDE and CI.
+```sh
+hopla audit --report > audit.md              # Markdown: applicable recipes and measured gains
+hopla new my-app                             # cargo new + applicable verified recipes
+claude mcp add hopla -- hopla mcp            # local MCP server for an AI assistant
+hopla upgrade                                # free vs premium
+hopla premium install <file>                 # signed premium catalog, checked before use
+```
+`--path <dir>` targets another folder. Only `verified` recipes are used, `tested` ones too with `--allow-unproven`.
 
 ## Proof on a real program
 `demo/` is a small 3D program (three-d, 174 crates). `demo/prove.sh` builds it as-is and after
@@ -56,7 +62,7 @@ A recipe becomes `verified` with 2 passing reviews from distinct vendors (HCS-05
 
 ```sh
 export GROQ_API_KEY=… HOPLA_REVIEW_GROQ_MODEL=<id from the Groq model list>
-python3 -I scripts/review/review_api.py groq rust-sccache-local      # also: mistral, openai
+python3 -I scripts/review/review_api.py groq rust-sccache-local      # also: gemini, mistral, nvidia, openai
 python3 -I scripts/review/review_human.py rust-sccache-local <github-login>
 hopla catalog status
 ```

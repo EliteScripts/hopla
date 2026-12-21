@@ -92,11 +92,11 @@ quote = "full debug info, default for dev"
 - **HCS-051** Automated AI reviewers MUST be called through API keys with a provider-side spending cap. Personal subscriptions (Claude, ChatGPT…) MUST NOT be used in automated pipelines.
 - **HCS-052** A review cannot override a gate. It can only block.
 
-## 7. Build wrapper
+## 7. Measuring on the user's project
 
-- **HCS-070** `hopla build [cargo args]` runs `cargo build` with, for this process only, the `bench.env` (and `bench.config` as `--config` arguments) of every cargo recipe that has a local scenario (`cold`, `warm` or `incremental`), passes the status gate (`verified`, or `tested` with `--allow-unproven`), has its `requires` tools in PATH, has `detect` true, and sets no variable the user already set. It writes nothing to the project. A recipe whose variables only concern the dev profile is not used with `--release` or `--profile`. Cargo's exit code is returned. Build times are appended to a local history file and never sent.
+- **HCS-070** The settings HOPLA measures on a user's project are the `bench.env` (and `bench.config` as `--config` arguments) of every cargo recipe that has a local scenario (`cold`, `warm` or `incremental`), passes the status gate (`verified`, or `tested` with `--allow-unproven`), has its `requires` tools in PATH, has `detect` true, and sets no variable the user already set. A recipe whose settings only concern the dev profile is not used with `--release` or `--profile`. They are used for the measurement only: making one permanent is `hopla apply` (HCS-021..023), so that every cargo command, the IDE, CI and the team share it.
 
-- **HCS-071** `hopla compare` measures the user's own project: one uncounted warm-up of each variant (it fills compiler caches), then `--runs` pairs of clean builds, as-is and with the HCS-070 settings, alternating, each in its own throwaway target dir that is deleted at the end. It reports medians and says the result comes from that machine only. It refuses to run when no recipe applies or a build fails. It is a user measurement, never catalog evidence (HCS-040).
+- **HCS-071** `hopla compare` measures the user's own project: one uncounted warm-up of each variant (it fills compiler caches), then `--runs` pairs of clean builds, as-is and with the HCS-070 settings, alternating, each in its own throwaway target dir that is deleted at the end, as is a `Cargo.lock` the builds create in a project that had none: the project is left as it was. It reports medians and says the result comes from that machine only. It refuses to run when no recipe applies or a build fails. It is a user measurement, never catalog evidence (HCS-040).
 
 ## 7b. Premium catalog
 

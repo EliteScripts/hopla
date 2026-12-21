@@ -107,13 +107,13 @@ SLIDES = [
 <li>Des dizaines de <code>cargo build</code> par jour.</li>
 <li>En CI, chaque machine repart de zéro : <b>{fr(scci['base'], 0)} s</b> par build sur typos, payées à chaque commit.</li>
 <li>Les réglages qui accélèrent existent, mais restent rarement activés.</li></ul></div>"""),
-(9, f"""<h2>La solution : une commande à la place d'une autre.</h2>
-<div class=swap><div class=term><span class=dim>avant</span>$ cargo build</div>
+(9, f"""<h2>La solution : activer une fois les bons réglages, déjà mesurés.</h2>
+<div class=swap><div class=term><span class=dim>une fois</span>$ hopla apply &lt;recette&gt; --yes</div>
 <svg class=arrow big viewBox="0 0 60 40"><path d="M4 20h46M38 8l14 12-14 12"/></svg>
-<div class="term ok"><span class=dim>maintenant</span>$ hopla build</div></div>
-<p class=note>Mêmes options, même résultat. Les réglages mesurés sont activés pour ce build. Rien n'est écrit dans votre projet.</p>"""),
+<div class="term ok"><span class=dim>ensuite, comme avant</span>$ cargo build</div></div>
+<p class=note>Le réglage vaut pour cargo build, cargo run, cargo test, votre IDE et votre CI. Annulable à l'octet près.</p>"""),
 (10, f"""<h2>Comment ça marche</h2>
-{flow([("search", "Audit", "lit le projet, ne modifie rien"), ("book", "Recette", "la bonne correction, déjà mesurée"), ("bolt", "Build", "plus rapide, dès maintenant"), ("undo", "Retour", "en une commande, à l'octet près")])}
+{flow([("search", "Audit", "trouve les recettes utiles, ne modifie rien"), ("chart", "Mesure", "le gain sur votre projet, ne modifie rien"), ("bolt", "Application", "diff montré, build et tests vérifiés"), ("undo", "Retour", "en une commande, à l'octet près")])}
 <p class=note>Le développeur n'a rien à lire, rien à configurer : l'outil sait quoi faire et le montre avant.</p>"""),
 (11, f"""<h2>Une recette, c'est quatre preuves.</h2>
 {flow([("quote", "Source", "citation exacte de la doc officielle"), ("flask", "Testée", "appliquée et annulée sur des projets témoins"), ("chart", "Mesurée", "A/B isolé sur de vrais projets"), ("eyes", "Relue", "par deux relecteurs indépendants")])}
@@ -129,17 +129,17 @@ SLIDES = [
 (10, """<h2>La preuve sur votre propre projet</h2>
 <div class=lanes>
 <div class=lane><b>tel quel</b><i class=g></i><i class=g></i><i class=g></i></div>
-<div class=lane><b>hopla build</b><i class=v></i><i class=v></i><i class=v></i></div></div>
+<div class=lane><b>avec les recettes</b><i class=v></i><i class=v></i><i class=v></i></div></div>
 <div class=term>$ hopla compare --runs 3</div>
-<p class=note>Builds propres alternés, sur votre machine, avec votre code. Le chiffre qui s'affiche est le vôtre.</p>"""),
+<p class=note>Builds propres alternés, sur votre machine, avec votre code. Rien n'est écrit. Le chiffre qui s'affiche est le vôtre.</p>"""),
 (10, f"""<h2>Pour qui ?</h2><div class=cols2>
-<div class=card>{ico("user")}<b>Développeur solo</b><p>Moins d'attente à chaque build. Gratuit : audit, build, compare, MCP pour votre assistant IA.</p></div>
+<div class=card>{ico("user")}<b>Développeur solo</b><p>Moins d'attente à chaque build. Gratuit : audit, mesure, application, et le MCP pour votre assistant IA.</p></div>
 <div class=card>{ico("team")}<b>Équipe</b><p>Des minutes de CI en moins à chaque commit, mesurées sur des machines GitHub réelles.</p></div></div>"""),
 (10, """<h2>Commencer prend une minute.</h2>
 <div class=term3><div>$ hopla audit<span>ce qui ralentit le build</span></div>
-<div>$ hopla build<span>à la place de cargo build</span></div>
-<div>$ hopla compare<span>le gain, chiffré chez vous</span></div></div>
-<p class=note>Gratuit : audit, build, compare et MCP. L'abonnement finance le catalogue et ses nouvelles recettes.</p>"""),
+<div>$ hopla compare<span>le gain, mesuré chez vous</span></div>
+<div>$ hopla apply &lt;recette&gt;<span>le garder, annulable</span></div></div>
+<p class=note>Gratuit : les recettes de base prouvées, l'audit, la mesure et le MCP. Premium : les nouvelles recettes dès qu'elles sont prouvées.</p>"""),
 ]
 
 CSS = """
@@ -184,7 +184,7 @@ pre.diff{background:#18212c;color:#e6eaef;border-radius:16px;padding:50px 56px;f
 .node{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;background:#fff;border:2px solid #d6dde7;border-radius:22px;padding:44px 26px}
 .node b{font-size:42px;margin:22px 0 12px}.node span{font-size:29px;color:#576378;line-height:1.35}
 .arrow{width:70px;flex:none;align-self:center;fill:none;stroke:#9aa6b6;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
-.swap{display:flex;align-items:center;gap:60px;margin:20px 0 10px}.swap .arrow{width:120px}
+.swap{display:flex;align-items:center;gap:40px;margin:20px 0 10px}.swap .arrow{width:120px;flex:none}.swap .term{font-size:46px;padding:44px 48px;white-space:nowrap}
 .term{background:#0f1724;color:#d5deea;font-family:"Noto Sans Mono",monospace;font-size:54px;border-radius:20px;padding:48px 60px;display:flex;flex-direction:column;gap:14px}
 .term.ok{box-shadow:0 0 0 6px #17795a}.term .dim{font-size:26px;color:#8796ab;font-family:"Noto Sans",sans-serif}
 .term3{background:#0f1724;color:#d5deea;font-family:"Noto Sans Mono",monospace;font-size:50px;border-radius:20px;padding:50px 64px;display:grid;gap:26px}

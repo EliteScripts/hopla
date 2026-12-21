@@ -10,8 +10,8 @@ src="${HOPLA_REFS_DIR:-$HOME/.cache/hopla/refs}/$project"
 iso="$HOME/.cache/hopla/iso"
 out="$root/catalog/evidence/$recipe/bench"
 [ -d "$src/.git" ] || { echo "missing $src: run fetch-refs.sh" >&2; exit 1; }
-# Disque : refuser sous 6 Go libres (deux target/ + cache de compilation d'un gros projet), et
-# toujours effacer les artefacts de ce projet en sortie, même en cas d'échec (seul le JSON compte).
+# Disk: refuse below 10 GB free (two target dirs + a compiler cache for a large project), and
+# always delete this project's build artifacts on exit, even on failure (only the JSON matters).
 free_gb=$(df -P --block-size=1G "$HOME" | awk 'NR==2 {print $4}')
 [ "$free_gb" -ge "${HOPLA_MIN_FREE_GB:-10}" ] || { echo "only ${free_gb} GB free, need ${HOPLA_MIN_FREE_GB:-10}: not starting" >&2; exit 1; }
 trap 'rm -rf "$iso/target/$project" "$iso/target/src/$project" "$iso/target/tool-cache/$project"' EXIT
@@ -45,8 +45,8 @@ fi
 mapfile -t build < <(python3 -I -c 'import json,sys; n,t=sys.argv[2].split("@",1); p=next(p for p in json.load(open(sys.argv[1]))["projects"] if p["name"]==n and p["tag"]==t); print("\n".join(p.get("build",[])), end="")' \
   "$root/catalog/benchmarks/reference-projects.json" "$project")
 mkdir -p "$iso/cargo" "$iso/target" "$out"
-# Toujours le Rust figé de l'image (enregistré dans la preuve via `rustc -V`) : un fichier
-# rust-toolchain du projet (egui) ferait télécharger une autre version, impossible hors réseau.
+# Always the image's pinned Rust (recorded in the evidence via `rustc -V`): a project's
+# rust-toolchain file (egui) would download another version, impossible offline.
 toolchain=$(docker run --rm --network none "$image" rustup default | cut -d' ' -f1)
 common=(--rm --init -e "RUSTUP_TOOLCHAIN=$toolchain" --label hopla-bench=1 --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges
   -e CARGO_HOME=/cargo -e HOME=/tmp -v "$iso/cargo:/cargo" -v "$src:/src:ro" -w /src)

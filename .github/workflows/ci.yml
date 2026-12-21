@@ -18,13 +18,15 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
+      - name: Pinned tools (tools.lock, sha256-checked); fixture bin-optimized builds through sccache
+        run: scripts/benchmark/tools-install.sh "$HOME/.local/bin" && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Catalog gates (HCS static, roundtrip + build, index)
         run: |
           cargo run -q --locked -- catalog validate
           cargo run -q --locked -- catalog check-apply --build
           cargo run -q --locked -- catalog index --check
           cargo run -q --locked -- catalog status
-      - run: python3 -I -m py_compile scripts/benchmark/bench.py scripts/benchmark/edit.py scripts/benchmark/ci_aggregate.py scripts/lab/server.py scripts/catalog/codex-draft.py scripts/site/build.py
+      - run: python3 -I -m py_compile scripts/benchmark/bench.py scripts/benchmark/edit.py scripts/benchmark/ci_aggregate.py scripts/lab/server.py scripts/catalog/codex-draft.py scripts/site/build.py scripts/review/review_api.py scripts/review/common.py
       - run: for f in scripts/*/*.sh; do bash -n "$f"; done
       - name: Site data builds from the catalog
         run: HOPLA_BIN=target/debug/hopla python3 -I scripts/site/build.py && node --check site/app.js

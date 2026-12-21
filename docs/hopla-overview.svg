@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="1200" height="660" font-family="Inter, 'Segoe UI', 'DejaVu Sans', Arial, sans-serif" role="img" aria-labelledby="t d">
   <title id="t">HOPLA: an optimization proven once, reused by everyone</title>
-  <desc id="d">Without HOPLA every developer repeats the same research and rebuilds. HOPLA proves each optimization once. Subscribers apply it and get a measured gain.</desc>
+  <desc id="d">Without HOPLA every developer repeats the same research and rebuilds. HOPLA proves each optimization once. Developers apply it and measure the gain on their own project.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker>
   </defs>
@@ -34,7 +34,7 @@
     <text x="454" y="292">1  official sources only</text>
     <text x="454" y="328">2  tested in isolation</text>
     <text x="454" y="364">3  measured A/B, 95% CI</text>
-    <text x="454" y="400">4  reviewed by 2+ AI vendors,</text>
+    <text x="454" y="400">4  reviewed by 2 vendors,</text>
     <text x="480" y="424">byte-exact rollback</text>
   </g>
 
@@ -49,13 +49,13 @@
     <text x="844" y="292">✓  local audit, code never sent</text>
     <text x="844" y="328">✓  the right recipe, not a wall of text</text>
     <text x="844" y="364">✓  inside Claude Code: Skills, MCP</text>
-    <text x="844" y="400">✓  savings report in numbers</text>
-    <text x="874" y="424">on your machine and your CI</text>
+    <text x="844" y="400">✓  hopla compare: your gain,</text>
+    <text x="874" y="424">measured on your machine</text>
   </g>
 
-  <!-- Bandeau abonnement -->
+  <!-- Free and premium -->
   <rect x="40" y="500" width="1120" height="120" rx="18" fill="#0f172a"/>
-  <text x="64" y="542" font-size="15" font-weight="700" fill="#86efac" letter-spacing="1.5">WHY SUBSCRIBE</text>
+  <text x="64" y="542" font-size="15" font-weight="700" fill="#86efac" letter-spacing="1.5">FREE AND PREMIUM</text>
   <text x="64" y="580" font-size="21" fill="#f8fafc">You don't pay for tokens. You pay for <tspan font-weight="700" fill="#86efac">measured speed</tspan>.</text>
-  <text x="64" y="604" font-size="15" fill="#cbd5e1">Verified, always-current catalog · gains proven on your project · your own AI account, never shared</text>
+  <text x="64" y="604" font-size="15" fill="#cbd5e1">Free: the proven base recipes · Premium: new recipes first, free for everyone 6 months later · your own AI account</text>
 </svg>

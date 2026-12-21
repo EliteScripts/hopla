@@ -31,8 +31,8 @@ fn copy(src: &Path, dst: &Path) {
     }
 }
 
-/// Copie du catalogue sans relectures : ses recettes redeviennent `tested` (HCS-050), quel que
-/// soit l'état des relectures dans le dépôt. Sert aux tests de la barrière de statut.
+/// Catalog copy without reviews: its recipes fall back to `tested` (HCS-050) whatever the
+/// repository's reviews are. Used by the status-gate tests.
 fn unreviewed_catalog(name: &str) -> PathBuf {
     let dst = std::env::temp_dir().join(format!("hopla-unreviewed-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dst);

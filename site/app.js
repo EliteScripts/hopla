@@ -166,7 +166,8 @@
       if (r.premium) tags.append(el("span", { class: "premium" }, t("tag.premium", { date: r.premium })));
       li.append(tags, el("h3", {}, short(r.id)), el("p", { class: "fine" }, title(r)));
       li.append(b ? el("p", { class: "gain" }, `${num(b.delta_pct, 0, true)} %`) : el("p", { class: "gain none" }, t(r.bench.length ? "bl.nogain" : "bl.nobench")));
-      if (b) li.append(el("p", { class: "fine" }, `${b.project.split("@")[0]}, ${t("sc." + b.scenario)}`));
+      const k = r.bench.filter(x => x.significant && x.delta_pct < 0).length;
+      if (b) li.append(el("p", { class: "fine" }, `${b.project.split("@")[0]}, ${t("sc." + b.scenario)}` + (r.bench.length > 1 ? `; ${t("cards.n", { k, n: r.bench.length })}` : "")));
       return li;
     }));
     const projects = [...new Set(benches().map(p => p.b.project.split("@")[0]))].join(", ");

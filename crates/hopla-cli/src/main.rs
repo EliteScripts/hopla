@@ -4,6 +4,7 @@ mod apply;
 mod audit;
 mod catalog;
 mod check;
+mod compare;
 mod embedded;
 mod evidence;
 mod gha;
@@ -13,7 +14,6 @@ mod ops;
 mod premium;
 mod recipe;
 mod report;
-mod wrap;
 
 use anyhow::{Result, bail};
 use catalog::Catalog;
@@ -81,20 +81,8 @@ enum Cmd {
         #[arg(long, env = "HOPLA_CATALOG")]
         catalog: Option<PathBuf>,
     },
-    /// `cargo build` with the measured settings of applicable recipes, this build only (HCS-070)
-    Build {
-        #[arg(long, default_value = ".")]
-        path: PathBuf,
-        /// Also use `tested` recipes whose gain is not proven yet
-        #[arg(long, env = "HOPLA_ALLOW_UNPROVEN", value_parser = clap::builder::BoolishValueParser::new())]
-        allow_unproven: bool,
-        #[arg(long, env = "HOPLA_CATALOG")]
-        catalog: Option<PathBuf>,
-        /// Passed to `cargo build` as is, e.g. `hopla build --release`
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
-        args: Vec<String>,
-    },
-    /// Measure your own project: clean builds as-is vs `hopla build`, alternating (HCS-071)
+    /// Measure your own project: clean builds as-is vs with the recipes that apply, alternating.
+    /// Writes nothing to the project (HCS-071)
     Compare {
         #[arg(long, default_value = ".")]
         path: PathBuf,
@@ -102,7 +90,7 @@ enum Cmd {
         #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u16).range(1..=20))]
         runs: u16,
         /// Also use `tested` recipes whose gain is not proven yet
-        #[arg(long, env = "HOPLA_ALLOW_UNPROVEN", value_parser = clap::builder::BoolishValueParser::new())]
+        #[arg(long)]
         allow_unproven: bool,
         #[arg(long, env = "HOPLA_CATALOG")]
         catalog: Option<PathBuf>,
@@ -110,8 +98,6 @@ enum Cmd {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// Build times recorded by `hopla build`, per project (local only)
-    Stats,
     /// Local MCP server on stdio, for AI assistants (e.g. `claude mcp add hopla -- hopla mcp`)
     Mcp,
     /// What the free CLI does, what premium adds, and where to subscribe
@@ -208,14 +194,16 @@ fn write_json(path: PathBuf, value: &impl serde::Serialize) -> Result<()> {
     Ok(())
 }
 
-/// Subscription page, set at release build time (`HOPLA_UPGRADE_URL`).
+/// Premium page, set at release build time (`HOPLA_UPGRADE_URL`).
 const UPGRADE_URL: Option<&str> = option_env!("HOPLA_UPGRADE_URL");
 
 fn upgrade_text() -> String {
-    let url = UPGRADE_URL.unwrap_or("not open yet: early access on request");
+    let url = UPGRADE_URL
+        .filter(|u| !u.is_empty())
+        .unwrap_or("not open yet: early access on request");
     format!(
         "Free, forever (this binary):
-  hopla build / compare / stats / audit / apply / rollback / new / mcp
+  hopla audit / compare / apply / rollback / new / mcp
   the built-in catalog: proven recipes, with their evidence
 
 Premium (in preparation, not priced yet):
@@ -290,22 +278,38 @@ fn run() -> Result<ExitCode> {
                 // Without a readable catalog, recipe ids are shown unlabeled.
                 let (dir, today) = resolve_catalog(catalog)?;
                 let cat = Catalog::load(&dir).ok();
+                let label = |e: &catalog::Entry, c: &Catalog| {
+                    format!(
+                        "{} ({}; {})\n       next  : hopla apply {}   (dry run: shows the diff, writes nothing)",
+                        e.recipe.id,
+                        format!("{:?}", c.assess(e, &today).status).to_lowercase(),
+                        report::best_gain(c, &e.recipe)
+                            .map_or("gain not measured yet".into(), |g| format!("measured {g}")),
+                        e.recipe.id
+                    )
+                };
                 audit::print_text(&report, |id| match &cat {
-                    None => id.to_string(),
-                    Some(c) => match c.get(id) {
-                        Ok(e) => format!(
-                            "{id} ({}; {})\n       next  : hopla apply {id}   (dry run: shows the diff, writes nothing)",
-                            format!("{:?}", c.assess(e, &today).status).to_lowercase(),
-                            report::best_gain(c, &e.recipe)
-                                .map_or("gain not measured yet".into(), |g| format!(
-                                    "measured {g}"
-                                ))
-                        ),
-                        Err(_) => format!("{id} (planned, not in catalog)"),
-                    },
+                    None => Some(id.to_string()),
+                    Some(c) => c.get(id).ok().map(|e| label(e, c)),
                 });
+                // Catalog recipes whose detect holds here and that no finding named above.
+                if let Some(c) = &cat {
+                    let named: Vec<&str> =
+                        report.findings.iter().filter_map(|f| f.recipe).collect();
+                    let more: Vec<_> = report::applicable(c, &path, &today)?
+                        .into_iter()
+                        .filter(|a| {
+                            !named.contains(&a.id.as_str())
+                                && matches!(a.status.as_str(), "tested" | "verified")
+                        })
+                        .collect();
+                    for a in &more {
+                        println!("[SUGG] {}", a.title);
+                        println!("       recipe: {}", label(c.get(&a.id)?, c));
+                    }
+                }
                 eprintln!(
-                    "\nEvery day: `hopla build` instead of `cargo build` (measured settings, nothing written) · `hopla audit --report` · `hopla mcp` · `hopla upgrade`"
+                    "\nNext: `hopla compare` measures these recipes on this project (writes nothing), then `hopla apply <recipe>` keeps a gain. More: `hopla audit --report`, `hopla mcp`, `hopla upgrade`."
                 );
             }
             return Ok(ExitCode::SUCCESS);
@@ -337,16 +341,6 @@ fn run() -> Result<ExitCode> {
                 ExitCode::FAILURE
             });
         }
-        Cmd::Build {
-            path,
-            allow_unproven,
-            catalog,
-            args,
-        } => {
-            let (dir, today) = resolve_catalog(catalog)?;
-            let cat = Catalog::load(&dir)?;
-            return wrap::build(&cat, &today, &path, allow_unproven, &args);
-        }
         Cmd::Compare {
             path,
             runs,
@@ -356,9 +350,8 @@ fn run() -> Result<ExitCode> {
         } => {
             let (dir, today) = resolve_catalog(catalog)?;
             let cat = Catalog::load(&dir)?;
-            return wrap::compare(&cat, &today, &path, allow_unproven, runs.into(), &args);
+            return compare::compare(&cat, &today, &path, allow_unproven, runs.into(), &args);
         }
-        Cmd::Stats => return wrap::stats(),
         Cmd::Mcp => {
             mcp::serve()?;
             return Ok(ExitCode::SUCCESS);

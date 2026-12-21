@@ -252,16 +252,17 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
             .join(", ");
         Some(format!("{rustflags} {target_linker}").trim().to_string())
     };
-    f.push(Finding {
-        id: "linker",
-        severity: Severity::Info,
-        title: "Linker configuration".into(),
-        evidence: match linker_cfg.filter(|s| !s.is_empty()) {
-            Some(s) => s,
-            None => "target default linker (no override)".into(),
-        },
-        recipe: Some("rust-fast-linker"),
-    });
+    // Only an override is worth reporting: the default (rust-lld on x86_64 Linux since Rust 1.90)
+    // is already fast, and no linker recipe has been proven better yet.
+    if let Some(s) = linker_cfg.filter(|s| !s.is_empty()) {
+        f.push(Finding {
+            id: "linker",
+            severity: Severity::Info,
+            title: "Linker override".into(),
+            evidence: s,
+            recipe: None,
+        });
+    }
 
     // Docker: cargo-chef or BuildKit cache mounts.
     for df in files_matching(&root, |n| {
@@ -381,7 +382,8 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
     })
 }
 
-pub fn print_text(r: &Report, label: impl Fn(&str) -> String) {
+/// `label` describes a finding's recipe; `None` (not in this catalog) prints no recipe line.
+pub fn print_text(r: &Report, label: impl Fn(&str) -> Option<String>) {
     println!("Project : {}", r.project);
     println!("rustc   : {}", r.rustc.as_deref().unwrap_or("not found"));
     if r.workspace_members > 0 {
@@ -395,8 +397,8 @@ pub fn print_text(r: &Report, label: impl Fn(&str) -> String) {
             Severity::Warning => "WARN",
         };
         println!("[{tag}] {} — {}", f.title, f.evidence);
-        if let Some(rc) = f.recipe {
-            println!("       recipe: {}", label(rc));
+        if let Some(l) = f.recipe.and_then(&label) {
+            println!("       recipe: {l}");
         }
     }
 }

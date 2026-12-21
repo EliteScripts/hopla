@@ -23,7 +23,8 @@ function render(s) {
   const todo = [], done = [];
   s.bench.forEach(b => {
     const t = `Benchmark ${b.recipe} on ${b.project} (${b.scenario})`;
-    (b.state === "done" ? done : todo).push(li(b.state === "done" ? "ok" : b.state === "blocked" ? "blocked" : "", t, b.why));
+    const finished = b.state === "done" || b.state === "measured";
+    (finished ? done : todo).push(li(b.state === "done" ? "ok" : b.state === "blocked" ? "blocked" : "", t, b.why));
   });
   s.recipes.forEach(r => {
     const other = r.blockers.filter(x => x.rule !== "HCS-040");

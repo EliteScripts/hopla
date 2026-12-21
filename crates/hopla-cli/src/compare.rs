@@ -1,19 +1,18 @@
-//! `hopla build` (HCS-070): `cargo build` with the measured settings of the applicable recipes,
-//! for this process only. Nothing is written to the project; build times stay on this machine.
+//! `hopla compare` (HCS-071): clean builds of the user's own project, as-is and with the settings
+//! of the recipes that apply (HCS-070), alternating, in throwaway target dirs. Writes nothing to
+//! the project: making a gain permanent is `hopla apply`'s job.
 
 use crate::catalog::Catalog;
 use crate::evidence::Status;
 use crate::recipe::Scenario;
 use anyhow::{Context, Result};
-use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::Instant;
 
-/// A recipe used for one build: its id and exactly what it measured (`bench.env`, and
+/// A recipe used in the measurement: its id and exactly what it measured (`bench.env`, and
 /// `bench.config` as `cargo --config` arguments).
 #[derive(Debug, PartialEq)]
 pub struct Use {
@@ -91,116 +90,6 @@ pub fn plan(
     Ok((uses, skips))
 }
 
-#[derive(Serialize, Deserialize)]
-struct Record {
-    unix: u64,
-    project: String,
-    args: Vec<String>,
-    seconds: f64,
-    ok: bool,
-    recipes: Vec<String>,
-}
-
-/// Local history file: $XDG_DATA_HOME/hopla/builds.jsonl, else ~/.local/share/hopla/builds.jsonl.
-fn history() -> Option<PathBuf> {
-    let base = std::env::var_os("XDG_DATA_HOME")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))?;
-    Some(base.join("hopla/builds.jsonl"))
-}
-
-pub fn build(
-    cat: &Catalog,
-    today: &str,
-    path: &Path,
-    allow_unproven: bool,
-    args: &[String],
-) -> Result<ExitCode> {
-    let root = path
-        .canonicalize()
-        .with_context(|| format!("path not found: {}", path.display()))?;
-    let env = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
-    let (mut uses, skips) = plan(
-        cat,
-        today,
-        &root,
-        allow_unproven,
-        &env,
-        &crate::check::in_path,
-    )?;
-    // A recipe that only sets dev-profile variables does nothing for --release or --profile: not claimed.
-    if args
-        .iter()
-        .any(|a| a == "--release" || a == "-r" || a.starts_with("--profile"))
-    {
-        uses.retain(|u| !u.dev_only());
-    }
-    for s in &skips {
-        match s {
-            Skip::Unproven(id) => eprintln!(
-                "hopla: {id} not used: tested, gain not proven (--allow-unproven or HOPLA_ALLOW_UNPROVEN=1)"
-            ),
-            Skip::Missing(id, t) => eprintln!(
-                "hopla: {id} not used: `{t}` is not installed{}",
-                install_hint(t)
-            ),
-            Skip::AlreadySet(id, k) => eprintln!("hopla: {id} not used: {k} is already set"),
-        }
-    }
-    let mut cmd = Command::new("cargo");
-    cmd.arg("build");
-    for u in &uses {
-        for (k, v) in &u.env {
-            eprintln!("hopla: {} -> {k}={v}", u.id);
-            cmd.env(k, v);
-        }
-        for c in u.config.chunks(2) {
-            eprintln!("hopla: {} -> {}", u.id, c.join(" "));
-        }
-        cmd.args(&u.config);
-    }
-    cmd.args(args).current_dir(&root);
-    let t0 = Instant::now();
-    let st = cmd.status().context("`cargo` is needed (HCS-070)")?;
-    let secs = t0.elapsed().as_secs_f64();
-    let ids: Vec<String> = uses.iter().map(|u| u.id.clone()).collect();
-    eprintln!(
-        "hopla: {} in {secs:.1} s with {}. Undo: just run cargo build.",
-        if st.success() { "built" } else { "failed" },
-        if ids.is_empty() {
-            "no recipe".into()
-        } else {
-            ids.join(", ")
-        }
-    );
-    // A history write failure never fails the build.
-    if let Some(h) = history() {
-        let rec = Record {
-            unix: SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map_or(0, |d| d.as_secs()),
-            project: root.display().to_string(),
-            args: args.to_vec(),
-            seconds: (secs * 1000.0).round() / 1000.0,
-            ok: st.success(),
-            recipes: ids,
-        };
-        let w = h.parent().map_or(Ok(()), fs::create_dir_all).and_then(|_| {
-            let mut f = fs::OpenOptions::new().create(true).append(true).open(&h)?;
-            writeln!(f, "{}", serde_json::to_string(&rec).unwrap_or_default())
-        });
-        if let Err(e) = w {
-            eprintln!("hopla: history not written ({}): {e}", h.display());
-        }
-    }
-    Ok(match st.code() {
-        Some(0) => ExitCode::SUCCESS,
-        Some(c) => ExitCode::from(u8::try_from(c).unwrap_or(1)),
-        None => ExitCode::FAILURE,
-    })
-}
-
 /// One clean `cargo build` in its own target dir; returns (seconds, success).
 fn clean_build(
     root: &Path,
@@ -225,7 +114,36 @@ fn clean_build(
     Ok((t0.elapsed().as_secs_f64(), st.success()))
 }
 
-/// `hopla compare` (HCS-071): clean builds as-is and with `hopla build`'s settings, alternating,
+/// Where Cargo keeps the lock file of the project at `root`: the workspace root.
+fn lock_path(root: &Path) -> Option<PathBuf> {
+    let out = Command::new("cargo")
+        .args(["locate-project", "--workspace", "--message-format", "plain"])
+        .current_dir(root)
+        .output()
+        .ok()?;
+    let manifest = String::from_utf8(out.stdout)
+        .ok()
+        .filter(|_| out.status.success())?;
+    Some(Path::new(manifest.trim()).parent()?.join("Cargo.lock"))
+}
+
+/// On drop, removes what the measurement created: the throwaway target dirs, and the
+/// Cargo.lock that `cargo build` writes into a project that had none. Covers every exit path.
+struct Cleanup {
+    dirs: PathBuf,
+    new_lock: Option<PathBuf>,
+}
+
+impl Drop for Cleanup {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.dirs);
+        if let Some(lock) = &self.new_lock {
+            let _ = fs::remove_file(lock);
+        }
+    }
+}
+
+/// `hopla compare` (HCS-071): clean builds as-is and with the HCS-070 settings, alternating,
 /// in throwaway target dirs. A measurement on the user's own project and machine.
 pub fn compare(
     cat: &Catalog,
@@ -239,7 +157,7 @@ pub fn compare(
         .canonicalize()
         .with_context(|| format!("path not found: {}", path.display()))?;
     let env = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
-    let (uses, skips) = plan(
+    let (mut uses, skips) = plan(
         cat,
         today,
         &root,
@@ -247,9 +165,28 @@ pub fn compare(
         &env,
         &crate::check::in_path,
     )?;
+    // A recipe that only changes the dev profile does nothing for --release or --profile: not claimed.
+    if args
+        .iter()
+        .any(|a| a == "--release" || a == "-r" || a.starts_with("--profile"))
+    {
+        uses.retain(|u| !u.dev_only());
+    }
+    for s in &skips {
+        match s {
+            Skip::Unproven(id) => eprintln!(
+                "hopla: {id} not used: tested, gain not proven yet (--allow-unproven to include it)"
+            ),
+            Skip::Missing(id, t) => eprintln!(
+                "hopla: {id} not used: `{t}` is not installed{}",
+                install_hint(t)
+            ),
+            Skip::AlreadySet(id, k) => eprintln!("hopla: {id} not used: {k} is already set"),
+        }
+    }
     if uses.is_empty() {
         let why = if skips.iter().any(|s| matches!(s, Skip::Unproven(_))) {
-            " (tested recipes need --allow-unproven or HOPLA_ALLOW_UNPROVEN=1)"
+            " (tested recipes need --allow-unproven)"
         } else {
             ""
         };
@@ -264,7 +201,11 @@ pub fn compare(
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
         .context("no HOME")?
         .join("hopla/compare");
-    let (ta, tb) = (base.join("as-is"), base.join("hopla"));
+    let (ta, tb) = (base.join("as-is"), base.join("with-recipes"));
+    let cleanup = Cleanup {
+        dirs: base.clone(),
+        new_lock: lock_path(&root).filter(|l| !l.exists()),
+    };
     eprintln!(
         "hopla compare: {} clean build(s) of each, alternating, plus one warm-up each (fills caches).
 With: {}
@@ -279,18 +220,17 @@ Target dirs: {} (deleted at the end)",
         let (x, okx) = clean_build(&root, args, &[], &[], &ta)?;
         let (y, oky) = clean_build(&root, args, &vars, &config, &tb)?;
         if !(okx && oky) {
-            let _ = fs::remove_dir_all(&base);
             anyhow::bail!("HCS-071: a build failed: fix `cargo build` first");
         }
         if i == 0 {
-            eprintln!("warm-up: as-is {x:.1} s, hopla {y:.1} s (not counted)");
+            eprintln!("warm-up: as-is {x:.1} s, with the recipes {y:.1} s (not counted)");
         } else {
-            eprintln!("run {i}: as-is {x:.1} s, hopla {y:.1} s");
+            eprintln!("run {i}: as-is {x:.1} s, with the recipes {y:.1} s");
             a.push(x);
             b.push(y);
         }
     }
-    let _ = fs::remove_dir_all(&base);
+    drop(cleanup);
     let med = |v: &mut Vec<f64>| {
         v.sort_by(f64::total_cmp);
         let n = v.len();
@@ -302,47 +242,20 @@ Target dirs: {} (deleted at the end)",
     };
     let (ma, mb) = (med(&mut a), med(&mut b));
     println!(
-        "\nClean build of {}: {ma:.1} s as-is, {mb:.1} s with hopla build ({:+.1} %), median of {runs} run(s), this machine.",
+        "\nClean build of {}: {ma:.1} s as-is, {mb:.1} s with the recipes ({:+.1} %), median of {runs} run(s), this machine.",
         root.file_name()
             .map_or(String::new(), |n| n.to_string_lossy().into_owned()),
         (mb / ma - 1.0) * 100.0
     );
     println!("Few runs on a busy machine are noisy: --runs 5 for a steadier figure.");
+    println!("To keep a gain, for every cargo command, the IDE and CI (shows the diff first):");
+    for id in &ids {
+        println!("  hopla apply {id}");
+    }
     Ok(ExitCode::SUCCESS)
 }
 
-/// `hopla stats`: builds per project from the local history. No saving is claimed here:
-/// a saving needs a measurement without the recipes (catalog evidence or `demo/prove.sh`).
-pub fn stats() -> Result<ExitCode> {
-    let Some(h) = history().filter(|h| h.is_file()) else {
-        println!("No build yet. Use `hopla build` instead of `cargo build`.");
-        return Ok(ExitCode::SUCCESS);
-    };
-    let mut by: BTreeMap<String, Vec<Record>> = BTreeMap::new();
-    for line in fs::read_to_string(&h)?.lines() {
-        if let Ok(r) = serde_json::from_str::<Record>(line) {
-            by.entry(r.project.clone()).or_default().push(r);
-        }
-    }
-    for (p, rs) in &by {
-        let ok: Vec<f64> = rs.iter().filter(|r| r.ok).map(|r| r.seconds).collect();
-        let total: f64 = ok.iter().sum();
-        let mut s = ok.clone();
-        s.sort_by(f64::total_cmp);
-        let med = if s.is_empty() { 0.0 } else { s[s.len() / 2] };
-        let with = rs.iter().filter(|r| !r.recipes.is_empty()).count();
-        println!(
-            "{p}\n  {} build(s), {} with recipes, median {med:.1} s, total {:.1} min",
-            rs.len(),
-            with,
-            total / 60.0
-        );
-    }
-    println!("History: {} (local only)", h.display());
-    Ok(ExitCode::SUCCESS)
-}
-
-/// Commande d'installation d'un outil requis, quand elle est sûre et connue (crate officielle).
+/// Install command for a required tool, when a safe, official one is known.
 fn install_hint(tool: &str) -> &'static str {
     match tool {
         "sccache" => " (install it: cargo install sccache --locked)",
@@ -359,12 +272,12 @@ mod tests {
     }
 
     #[test]
-    fn build_uses_measured_env_only_when_allowed_hcs070() {
+    fn plan_uses_measured_settings_only_when_allowed_hcs070() {
         let cat = Catalog::load(&repo().join("catalog")).unwrap();
         let today = "2026-12-20";
         let fx = repo().join("catalog/fixtures/bin-minimal");
         let none = |_: &str| None;
-        // Le test porte sur ces deux recettes ; les autres du catalogue sont ignorées.
+        // The test is about these two recipes; the catalog's other recipes are ignored.
         let both = ["rust-dev-debuginfo-reduce", "rust-sccache-local"];
         let ids = |u: &[Use]| {
             u.iter()
@@ -382,8 +295,8 @@ mod tests {
                 .collect::<Vec<_>>()
         };
 
-        // Sans opt-in : seules les recettes vérifiées servent, les autres sont signalées.
-        // (Indépendant du statut réel du catalogue, qui évolue avec les preuves.)
+        // Without opt-in: only verified recipes are used, the others are reported.
+        // (Independent of the catalog's actual status, which changes with evidence.)
         let verified =
             |id: &str| cat.assess(cat.get(id).unwrap(), today).status == Status::Verified;
         let (u, s) = plan(&cat, today, &fx, false, &none, &|_| true).unwrap();
@@ -417,5 +330,35 @@ mod tests {
         let opt = repo().join("catalog/fixtures/bin-optimized");
         let (u, _) = plan(&cat, today, &opt, true, &none, &|_| true).unwrap();
         assert!(!ids(&u).contains(&"rust-dev-debuginfo-reduce".to_string()));
+    }
+
+    #[test]
+    fn compare_leaves_no_new_file_in_the_project_hcs071() {
+        let dir = std::env::temp_dir().join(format!("hopla-cleanup-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("src")).unwrap();
+        let fx = repo().join("catalog/fixtures/bin-minimal");
+        fs::copy(fx.join("Cargo.toml"), dir.join("Cargo.toml")).unwrap();
+        fs::copy(fx.join("src/main.rs"), dir.join("src/main.rs")).unwrap();
+        let lock = lock_path(&dir).unwrap();
+        assert_eq!(lock, dir.canonicalize().unwrap().join("Cargo.lock"));
+        // No lock before the measurement: the one the builds write is removed, with the target dirs.
+        let targets = dir.join("targets");
+        let c = Cleanup {
+            dirs: targets.clone(),
+            new_lock: Some(lock.clone()).filter(|l| !l.exists()),
+        };
+        fs::create_dir_all(&targets).unwrap();
+        fs::write(&lock, "# written by cargo build\n").unwrap();
+        drop(c);
+        assert!(!lock.exists() && !targets.exists());
+        // A lock the project already had is kept.
+        fs::write(&lock, "# the project's own\n").unwrap();
+        drop(Cleanup {
+            dirs: targets,
+            new_lock: Some(lock.clone()).filter(|l| !l.exists()),
+        });
+        assert!(lock.exists());
+        fs::remove_dir_all(&dir).unwrap();
     }
 }

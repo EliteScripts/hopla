@@ -1,11 +1,18 @@
 [package]
 name = "hopla-cli"
-version = "0.1.2"
-description = "HOPLA engine: Rust build audit and verified recipe catalog"
+version = "0.1.3"
+description = "Measured, reversible Rust build optimizations: audit, compare, apply, rollback"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-publish.workspace = true
+publish = true
+repository = "https://github.com/EliteScripts/hopla"
+homepage = "https://elitescripts.github.io/hopla/"
+readme = "../../README.md"
+keywords = ["cargo", "build", "compile-time", "ci", "sccache"]
+categories = ["development-tools::build-utils", "command-line-utilities"]
+# The catalog is embedded at build time; `catalog` is a link to the workspace's catalog/.
+include = ["/src", "/build.rs", "/catalog/recipes", "/catalog/evidence", "/catalog/benchmarks", "/catalog/official-sources.toml"]
 
 [[bin]]
 name = "hopla"

@@ -25,8 +25,14 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) {
 }
 
 fn main() {
-    let root = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../catalog");
-    let root = root.canonicalize().expect("catalog/ next to the workspace");
+    // `catalog` in the crate: a link to the workspace's catalog/, a real directory in the published
+    // package. Without link support (some Windows checkouts), the workspace's catalog/ itself.
+    let dir = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).to_path_buf();
+    let root = [dir.join("catalog"), dir.join("../../catalog")]
+        .into_iter()
+        .find(|p| p.join("recipes").is_dir())
+        .expect("catalog/ in the crate or next to the workspace");
+    let root = root.canonicalize().expect("catalog/ readable");
     println!("cargo:rerun-if-changed={}", root.display());
     let mut files = Vec::new();
     for sub in ["recipes", "evidence", "benchmarks"] {

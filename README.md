@@ -14,7 +14,7 @@ Static Linux binary from the [releases](https://github.com/EliteScripts/hopla/re
 sha256sum -c hopla-vX.Y.Z-x86_64-unknown-linux-musl.tar.gz.sha256
 tar xzf hopla-vX.Y.Z-x86_64-unknown-linux-musl.tar.gz
 ```
-Or from source: `cargo install --locked --path crates/hopla-cli`.
+Or with Cargo: `cargo install hopla-cli --locked` (the command is `hopla`).
 
 ## Use
 Three steps, in the project folder: find, measure, keep.

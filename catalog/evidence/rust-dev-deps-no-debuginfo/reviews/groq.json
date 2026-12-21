@@ -1,0 +1,12 @@
+{
+  "recipe_sha256": "6148f4a4cc96e644677d17afe2eeb69413a497074657dd419374ccb82e4783d0",
+  "reviewer": "model:groq/qwen/qwen3.8-27b",
+  "vendor": "groq",
+  "verdict": "pass",
+  "date": "2026-12-21",
+  "findings": [
+    "The `os = [\"linux\"]` restriction in `applies` is unnecessarily restrictive; the optimization is valid on macOS and Windows as well, though it is safe to apply only on Linux.",
+    "The benchmark results show that the optimization is not always statistically significant (e.g., axum and ripgrep cold/incremental builds), which is expected but should be noted as a trade-off: the benefit depends on the dependency tree size and debug info volume.",
+    "The recipe correctly targets only non-workspace members via `package.*`, preserving debug info for the user's own code, which aligns with the title and intent."
+  ]
+}

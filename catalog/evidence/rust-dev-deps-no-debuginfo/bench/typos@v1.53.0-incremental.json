@@ -1,0 +1,126 @@
+{
+  "variants": {
+    "base": {
+      "benchmark": {
+        "scenario": "incremental",
+        "project": "typos@v1.53.0",
+        "runs": 10,
+        "median_seconds": 0.786,
+        "peak_rss_mb": 506.7,
+        "target_size_mb": 1215.5,
+        "environment": {
+          "os": "Linux 6.12.122+deb13-amd64",
+          "cpu": "Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+          "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+          "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)"
+        },
+        "date": "2026-12-21",
+        "raw_results": "catalog/evidence/rust-dev-deps-no-debuginfo/bench/typos@v1.53.0-incremental.json"
+      },
+      "env": {},
+      "config": {},
+      "raw_seconds": [
+        0.881,
+        0.737,
+        0.735,
+        2.464,
+        0.775,
+        1.259,
+        0.723,
+        0.783,
+        0.789,
+        1.809
+      ],
+      "raw_peak_rss_mb": [
+        503.4,
+        503.7,
+        502.0,
+        503.7,
+        503.9,
+        506.7,
+        501.0,
+        505.7,
+        505.3,
+        504.8
+      ]
+    },
+    "recipe": {
+      "benchmark": {
+        "scenario": "incremental",
+        "project": "typos@v1.53.0",
+        "runs": 10,
+        "median_seconds": 0.698,
+        "peak_rss_mb": 359.4,
+        "target_size_mb": 902.7,
+        "environment": {
+          "os": "Linux 6.12.122+deb13-amd64",
+          "cpu": "Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+          "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+          "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)"
+        },
+        "date": "2026-12-21",
+        "raw_results": "catalog/evidence/rust-dev-deps-no-debuginfo/bench/typos@v1.53.0-incremental.json"
+      },
+      "env": {},
+      "config": {
+        "profile.dev.package.*.debug": "false"
+      },
+      "raw_seconds": [
+        0.732,
+        0.659,
+        0.693,
+        0.933,
+        0.672,
+        0.695,
+        0.665,
+        0.702,
+        0.709,
+        1.184
+      ],
+      "raw_peak_rss_mb": [
+        358.8,
+        358.5,
+        359.2,
+        359.4,
+        359.0,
+        357.6,
+        358.4,
+        357.7,
+        357.6,
+        356.7
+      ]
+    }
+  },
+  "comparison": {
+    "recipe_vs_base": {
+      "delta_median_s": -0.088,
+      "delta_pct": -11.1,
+      "ci95_s": [
+        -0.636,
+        -0.002
+      ],
+      "significant": true
+    }
+  },
+  "fingerprint": {
+    "command": "cargo build --offline --locked",
+    "cold": false,
+    "prepare": "python3 -I /hopla/edit.py crates/typos-cli/src/bin/typos-cli/main.rs 'no current working directory'",
+    "warmup": 1,
+    "interleaved": true,
+    "project_commit": "530a344fe896d73d3051f14d9985d10463c95fba",
+    "cargo_lock_sha256": "8f90a6f7346bf3ba38376a6bf86521a7c2f0439ee6e59d243863273350b2f3ee",
+    "hopla_commit": "3066078db9d3d1b8f023b5f7bc67214f82f71738",
+    "isolated": true,
+    "nproc": 12,
+    "governor": "performance",
+    "loadavg_start": 7.69,
+    "tracked_env": {
+      "RUSTFLAGS": null,
+      "RUSTC_WRAPPER": null,
+      "CARGO_INCREMENTAL": null,
+      "CARGO_BUILD_JOBS": null,
+      "SCCACHE_DIR": null
+    }
+  }
+}

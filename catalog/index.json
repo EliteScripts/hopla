@@ -169,6 +169,42 @@
     },
     "evidence": [
       {
+        "path": "evidence/rust-dev-deps-no-debuginfo/bench/axum@axum-v0.8.9-cold.json",
+        "sha256": "3897f363f98c6d5544de828dd6f03fced2d1f7ac85945273faadcca8db53805b"
+      },
+      {
+        "path": "evidence/rust-dev-deps-no-debuginfo/bench/axum@axum-v0.8.9-incremental.json",
+        "sha256": "bd90e95597187f9723fa3d8248840010ece2c845cbef72095d3048e578e686e4"
+      },
+      {
+        "path": "evidence/rust-dev-deps-no-debuginfo/bench/bat@v0.27.0-cold.json",
+        "sha256": "943e8af47d4d5e5fd294ef0bf785c10b3cae4a18035828fd077f489b5155db72"
+      },
+      {
+        "path": "evidence/rust-dev-deps-no-debuginfo/bench/bat@v0.27.0-incremental.json",
+        "sha256": "ee9343b1725fcadb129cdb41f3f857da54083d238c035aea54aad5bcf289d193"
+      },
+      {
+        "path": "evidence/rust-dev-deps-no-debuginfo/bench/ripgrep@16.0.0-cold.json",
+        "sha256": "256cac1d376cd39130001d8e4bba8428afdcdb1be6978eb8e5276ab2b358e5c4"
+      },
+      {
+        "path": "evidence/rust-dev-deps-no-debuginfo/bench/ripgrep@16.0.0-incremental.json",
+        "sha256": "cd1704e951d1c1d7cbeb5bea4de48c605470af1b7b29856932e628a96807d065"
+      },
+      {
+        "path": "evidence/rust-dev-deps-no-debuginfo/bench/typos@v1.53.0-cold.json",
+        "sha256": "d1c69174d7a3024f0977aedfa2fe9501e1a408966f1427ce53ca2a33c1ea6a0e"
+      },
+      {
+        "path": "evidence/rust-dev-deps-no-debuginfo/bench/typos@v1.53.0-incremental.json",
+        "sha256": "d79d13ce9278a58e800cac0a07830ec3fe804001488cc2ca3ca1532ab05a5ff3"
+      },
+      {
+        "path": "evidence/rust-dev-deps-no-debuginfo/reviews/groq.json",
+        "sha256": "ce43474ff07f3cc437516f48a56b6bd4714026927713c3bdf212b42819162da2"
+      },
+      {
         "path": "evidence/rust-dev-deps-no-debuginfo/roundtrip.json",
         "sha256": "88a6c642b8dbdb92ecefcb791b017b886e54412e508dbfd2d06e77921d16a1b4"
       },

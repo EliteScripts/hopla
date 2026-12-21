@@ -161,9 +161,7 @@ pub(crate) fn is_release_workflow(name: &str, txt: &str) -> bool {
 }
 
 pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
-    let root = root
-        .canonicalize()
-        .with_context(|| format!("path not found: {}", root.display()))?;
+    let root = crate::ops::project_root(root)?;
     let manifest_path = root.join("Cargo.toml");
     if !manifest_path.is_file() {
         bail!(

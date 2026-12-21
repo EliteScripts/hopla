@@ -5,7 +5,7 @@ use crate::recipe::{Cond, Op, Recipe, key_path};
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use toml_edit::{DocumentMut, Item, Table};
 
 fn load(path: &Path) -> Result<DocumentMut> {
@@ -15,6 +15,37 @@ fn load(path: &Path) -> Result<DocumentMut> {
     let s = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
     s.parse::<DocumentMut>()
         .with_context(|| format!("parse {}", path.display()))
+}
+
+/// The directory hopla reads and writes for `path`: its Cargo workspace root (HCS-029), where Cargo
+/// reads profiles (it ignores them in a member's Cargo.toml) and where `.cargo/config.toml` covers
+/// every member. `path` itself when it has no Cargo.toml (never a guess from a parent directory),
+/// or when Cargo cannot tell. Says so when it moves.
+pub fn project_root(path: &Path) -> Result<PathBuf> {
+    let dir = path
+        .canonicalize()
+        .with_context(|| format!("path not found: {}", path.display()))?;
+    if !dir.join("Cargo.toml").is_file() {
+        return Ok(dir);
+    }
+    let found = std::process::Command::new("cargo")
+        .args(["locate-project", "--workspace", "--message-format", "plain"])
+        .current_dir(&dir)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .and_then(|o| String::from_utf8(o.stdout).ok())
+        .and_then(|m| Path::new(m.trim()).parent()?.canonicalize().ok());
+    match found {
+        Some(root) if root != dir => {
+            eprintln!(
+                "hopla: working at the workspace root {} (HCS-029): Cargo reads profiles there",
+                root.display()
+            );
+            Ok(root)
+        }
+        _ => Ok(dir),
+    }
 }
 
 /// Writes `bytes` to `path` so that a crash leaves the old or the new content, never a mix (HCS-028):

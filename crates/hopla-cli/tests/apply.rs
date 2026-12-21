@@ -214,3 +214,44 @@ fn dry_run_shows_a_tested_recipe_but_writing_needs_allow_unproven() {
     fs::remove_dir_all(&p).unwrap();
     fs::remove_dir_all(&cat).unwrap();
 }
+
+#[test]
+fn apply_from_a_workspace_member_writes_the_workspace_root_hcs029() {
+    let dir = std::env::temp_dir().join(format!("hopla-ws-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(dir.join("app/src")).unwrap();
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"app\"]\nresolver = \"3\"\n",
+    )
+    .unwrap();
+    let member = "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2024\"\n";
+    fs::write(dir.join("app/Cargo.toml"), member).unwrap();
+    fs::write(dir.join("app/src/main.rs"), "fn main() {}\n").unwrap();
+    let root_before = fs::read(dir.join("Cargo.toml")).unwrap();
+    let app = dir.join("app");
+    let id = "rust-dev-debuginfo-reduce";
+
+    let out = hopla(&app, &["apply", id, "--yes", "--no-verify"]);
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{err}");
+    assert!(err.contains("HCS-029"), "{err}");
+    // The profile lands where Cargo reads it; the member is untouched.
+    let root_toml = fs::read_to_string(dir.join("Cargo.toml")).unwrap();
+    assert!(root_toml.contains("[profile.dev]"), "{root_toml}");
+    assert_eq!(
+        fs::read_to_string(dir.join("app/Cargo.toml")).unwrap(),
+        member
+    );
+    assert!(dir.join(".hopla").is_dir() && !app.join(".hopla").exists());
+
+    // Rollback from the member finds the backup at the root and restores it byte for byte.
+    let out = hopla(&app, &["rollback", id]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(fs::read(dir.join("Cargo.toml")).unwrap(), root_before);
+    fs::remove_dir_all(&dir).unwrap();
+}

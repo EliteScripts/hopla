@@ -135,9 +135,7 @@ pub struct Opts {
 }
 
 pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Result<bool> {
-    let root = root
-        .canonicalize()
-        .with_context(|| format!("path not found: {}", root.display()))?;
+    let root = ops::project_root(root)?;
     let e = cat.get(id)?;
     let m = crate::recipe::manifests(&e.recipe.applies.tool);
     if !m.iter().any(|f| root.join(f).is_file()) {
@@ -223,9 +221,16 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
 }
 
 pub fn rollback(root: &Path, id: &str, force: bool) -> Result<()> {
-    let root = root
+    let here = root
         .canonicalize()
         .with_context(|| format!("path not found: {}", root.display()))?;
+    let ws = ops::project_root(&here)?;
+    // A backup written in a member directory by hopla 0.1.0/0.1.1 is restored where it was made.
+    let root = if !backup_path(&ws, id).exists() && backup_path(&here, id).exists() {
+        here
+    } else {
+        ws
+    };
     let bp = backup_path(&root, id);
     let saved: Saved =
         serde_json::from_str(&fs::read_to_string(&bp).with_context(|| {

@@ -157,10 +157,11 @@ pub fn compare(
         .canonicalize()
         .with_context(|| format!("path not found: {}", path.display()))?;
     let env = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
+    // Settings are read at the workspace root (HCS-029); builds run where the user asked.
     let (mut uses, skips) = plan(
         cat,
         today,
-        &root,
+        &crate::ops::project_root(&root)?,
         allow_unproven,
         &env,
         &crate::check::in_path,

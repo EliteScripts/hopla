@@ -8,5 +8,8 @@ __pycache__/
 /site/config.js
 /video/__pycache__/
 
-# Premium signing key (hopla catalog keygen): never in the repo
+# Private keys: never in the repo
 *.key
+
+# Maintainer notes (business plan, market test): never published
+/private/

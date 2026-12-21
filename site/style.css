@@ -166,12 +166,8 @@ tbody th { font-weight: 550; }
 .blockers b { font-weight: 650; color: var(--ink); }
 
 /* Pricing */
-.plans { display: grid; gap: 1.25rem; margin-top: 1.5rem; }
-@media (min-width: 48rem) { .plans { grid-template-columns: 1fr 1fr; } }
-.plan { padding: 1.4rem; border: 1px solid var(--rule); border-radius: var(--r); background: var(--sheet); }
-.plan.next { border-style: dashed; background: transparent; }
-.plan h3 { font-size: 1.2rem; margin: 0 0 .25rem; }
-.plan .ctas { margin-top: 1rem; }
+.oss-points { display: grid; gap: .9rem 2rem; margin-top: 1.25rem; }
+@media (min-width: 48rem) { .oss-points { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .keep { padding-left: 1.1rem; margin: 2rem 0 0; color: var(--muted); display: grid; gap: .3rem; }
 
 /* FAQ */
@@ -184,7 +180,7 @@ footer { padding-block: 2rem 3rem; border-top: 1px solid var(--rule); }
 .all tr.same th, .all tr.same td { border-top: 0; }
 .all tbody tr:not(.same) { border-top: 1px solid var(--rule); }
 /* Grid children may shrink below their code blocks' width (mobile overflow). */
-.hero > *, .split > *, .anatomy > *, .steps3 > li, .why > li, .plans > * { min-width: 0; }
+.hero > *, .split > *, .anatomy > *, .steps3 > li, .why > li, .oss-points > * { min-width: 0; }
 .all { min-width: 44rem; }
 
 /* Home: catalog cards, the page's main content */

@@ -6,9 +6,7 @@
 
 HOPLA is a catalog of build optimizations for Rust where every entry is **code** (detect → apply → rollback), backed by an **official source quote**, **tested on fixtures**, **benchmarked A/B in isolation**, and **reviewed by two independent vendors** (the maintainer counts as one). Status is computed from evidence, never declared. See [`SPEC.md`](SPEC.md).
 
-You keep your own AI account. HOPLA sells verified knowledge and measured savings, not tokens.
-
-The free binary carries the proven base recipes. Premium is a signed catalog file with the newest recipes; each one joins the free catalog 6 months later (`catalog/premium.toml`, HCS-080).
+Free and open source. It runs on your machine: no account, no telemetry; an AI assistant uses your own account.
 
 ## Install
 Static Linux binary from a release (check the SHA-256 first):
@@ -32,8 +30,6 @@ Once applied, the setting counts for `cargo build`, `cargo run`, `cargo test`, t
 hopla audit --report > audit.md              # Markdown: applicable recipes and measured gains
 hopla new my-app                             # cargo new + applicable verified recipes
 claude mcp add hopla -- hopla mcp            # local MCP server for an AI assistant
-hopla upgrade                                # free vs premium
-hopla premium install <file>                 # signed premium catalog, checked before use
 ```
 `--path <dir>` targets another folder. Only `verified` recipes are used, `tested` ones too with `--allow-unproven`.
 
@@ -69,3 +65,6 @@ hopla catalog status
 
 ## Layout
 [`docs/architecture.md`](docs/architecture.md) · [`SPEC.md`](SPEC.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md)
+
+## License
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

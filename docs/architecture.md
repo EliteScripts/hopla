@@ -23,9 +23,8 @@ Evidence is bound to the recipe sha256: editing a recipe invalidates its evidenc
 
 | Path | Role |
 |---|---|
-| `crates/hopla-cli` | user: `audit` (read-only) · `compare` (A/B on the user's project, writes nothing) · `apply` / `rollback` · `new` · `mcp` · `upgrade` · `premium install/status/remove`. Maintainer: `catalog validate/status/check-sources/check-apply/index/keygen/pack` |
+| `crates/hopla-cli` | user: `audit` (read-only) · `compare` (A/B on the user's project, writes nothing) · `apply` / `rollback` · `new` · `mcp`. Maintainer: `catalog validate/status/check-sources/check-apply/index` |
 | `catalog/recipes/*.toml` | recipes (code, no prose) |
-| `catalog/premium.toml` | premium recipes and the date each one becomes free; left out of the free binary (HCS-080) |
 | `catalog/benchmarks/studies/` | measured ideas that are not recipes (no gain, or a loss) |
 | `catalog/evidence/<id>/` | sources, roundtrip, bench, reviews |
 | `catalog/fixtures/` | Cargo projects for HCS-023/030 (positive, formatted, negative) |
@@ -45,6 +44,3 @@ Evidence is bound to the recipe sha256: editing a recipe invalidates its evidenc
 | Compiler cache (sccache, Docker, CI) | configured by recipes, never reimplemented |
 | Knowledge cache | **the product**: the catalog |
 | Binary artifacts | never shared in v1 |
-
-## Free and premium
-The free binary embeds every recipe not listed in `catalog/premium.toml`. Premium is one file: the full catalog, signed with Ed25519 (`hopla catalog pack`). `hopla premium install` checks the signature against the public key built into the binary (`HOPLA_PREMIUM_PUBKEY`) before using it; a file that fails the check is ignored and the free catalog is used. No network call, no account.

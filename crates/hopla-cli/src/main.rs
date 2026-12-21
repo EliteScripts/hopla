@@ -11,7 +11,6 @@ mod gha;
 mod mcp;
 mod newproj;
 mod ops;
-mod premium;
 mod recipe;
 mod report;
 
@@ -101,13 +100,6 @@ enum Cmd {
     },
     /// Local MCP server on stdio, for AI assistants (e.g. `claude mcp add hopla -- hopla mcp`)
     Mcp,
-    /// What the free CLI does, what premium adds, and where to subscribe
-    Upgrade,
-    /// Premium catalog: install the signed file you received, check it, or remove it (HCS-080)
-    Premium {
-        #[command(subcommand)]
-        cmd: PremiumCmd,
-    },
     /// Restore the files a recipe changed, byte for byte
     Rollback {
         id: String,
@@ -166,26 +158,6 @@ enum CatalogCmd {
     },
     /// List source URLs
     Urls,
-    /// Maintainer: create the premium signing key (secret file, mode 0600); prints the public key
-    Keygen { out: PathBuf },
-    /// Maintainer: sign this whole catalog into one premium bundle file (HCS-080)
-    Pack {
-        /// Secret key file from `catalog keygen`
-        #[arg(long)]
-        key: PathBuf,
-        #[arg(long)]
-        out: PathBuf,
-    },
-}
-
-#[derive(Subcommand)]
-enum PremiumCmd {
-    /// Check the bundle's signature, then use it in place of the built-in catalog
-    Install { file: PathBuf },
-    /// Which catalog is in use
-    Status,
-    /// Go back to the free built-in catalog
-    Remove,
 }
 
 fn write_json(path: PathBuf, value: &impl serde::Serialize) -> Result<()> {
@@ -193,29 +165,6 @@ fn write_json(path: PathBuf, value: &impl serde::Serialize) -> Result<()> {
     fs::write(&path, serde_json::to_string_pretty(value)? + "\n")?;
     eprintln!("wrote {}", path.display());
     Ok(())
-}
-
-/// Premium page, set at release build time (`HOPLA_UPGRADE_URL`).
-const UPGRADE_URL: Option<&str> = option_env!("HOPLA_UPGRADE_URL");
-
-fn upgrade_text() -> String {
-    let url = UPGRADE_URL
-        .filter(|u| !u.is_empty())
-        .unwrap_or("not open yet: early access on request");
-    format!(
-        "Free, forever (this binary):
-  hopla audit / compare / apply / rollback / new / mcp
-  the built-in catalog: proven recipes, with their evidence
-
-Premium (in preparation, not priced yet):
-  - new recipes as soon as they are proven (they join the free catalog later)
-  - catalog re-checked as Rust, crates and CI change
-  - you receive one signed file: `hopla premium install <file>`
-    (hopla checks the maintainer's signature; nothing is sent from your machine)
-
-Subscribe: {url}
-"
-    )
 }
 
 /// Explicit dir; else ./catalog when run inside the HOPLA repo; else the built-in catalog.
@@ -231,17 +180,7 @@ fn resolve_catalog(dir: Option<PathBuf>) -> Result<(PathBuf, String)> {
     {
         return Ok((PathBuf::from("catalog"), today));
     }
-    let premium = match premium::dir() {
-        Ok(p) => p,
-        Err(e) => {
-            eprintln!("{e:#}\nUsing the free built-in catalog (`hopla premium status`).");
-            None
-        }
-    };
-    let (d, label) = match premium {
-        Some((d, created)) => (d, format!("premium of {created}")),
-        None => (embedded::dir()?, "built-in".into()),
-    };
+    let d = embedded::dir()?;
     let snap = fs::read_dir(d.join("evidence"))
         .into_iter()
         .flatten()
@@ -251,7 +190,7 @@ fn resolve_catalog(dir: Option<PathBuf>) -> Result<(PathBuf, String)> {
         .filter_map(|v| v["checked"].as_str().map(String::from))
         .max()
         .unwrap_or(today);
-    eprintln!("catalog: {label}, evidence as of {snap}");
+    eprintln!("catalog: built-in, evidence as of {snap}");
     Ok((d, snap))
 }
 
@@ -310,7 +249,7 @@ fn run() -> Result<ExitCode> {
                     }
                 }
                 eprintln!(
-                    "\nNext: `hopla compare` measures these recipes on this project (writes nothing), then `hopla apply <recipe>` keeps a gain. More: `hopla audit --report`, `hopla mcp`, `hopla upgrade`."
+                    "\nNext: `hopla compare` measures these recipes on this project (writes nothing), then `hopla apply <recipe>` keeps a gain. More: `hopla audit --report`, `hopla mcp`."
                 );
             }
             return Ok(ExitCode::SUCCESS);
@@ -355,28 +294,6 @@ fn run() -> Result<ExitCode> {
         }
         Cmd::Mcp => {
             mcp::serve()?;
-            return Ok(ExitCode::SUCCESS);
-        }
-        Cmd::Upgrade => {
-            print!("{}", upgrade_text());
-            return Ok(ExitCode::SUCCESS);
-        }
-        Cmd::Premium { cmd } => {
-            match cmd {
-                PremiumCmd::Install { file } => {
-                    let (n, created) = premium::install(&file)?;
-                    println!("premium catalog of {created} installed ({n} files, signature ok)");
-                }
-                PremiumCmd::Status => println!("{}", premium::status()?),
-                PremiumCmd::Remove => println!(
-                    "{}",
-                    if premium::remove()? {
-                        "premium catalog removed: free built-in catalog"
-                    } else {
-                        "no premium catalog installed"
-                    }
-                ),
-            }
             return Ok(ExitCode::SUCCESS);
         }
         Cmd::New {
@@ -533,28 +450,6 @@ fn run() -> Result<ExitCode> {
                     write_json(cat.evidence_dir(&e.recipe.id).join("roundtrip.json"), &ev)?;
                 }
             }
-        }
-        CatalogCmd::Keygen { out } => {
-            let pk = premium::keygen(&out)?;
-            eprintln!(
-                "secret key written to {} (keep it private, never commit it)",
-                out.display()
-            );
-            println!("{pk}");
-            eprintln!("build releases with HOPLA_PREMIUM_PUBKEY={pk}");
-        }
-        CatalogCmd::Pack { key, out } => {
-            let bad = cat.broken.len()
-                + cat
-                    .entries
-                    .iter()
-                    .filter(|e| !e.violations.is_empty())
-                    .count();
-            if bad > 0 {
-                bail!("{bad} invalid recipe(s): run `hopla catalog validate`");
-            }
-            let n = premium::pack(&dir, &key, &today, &out)?;
-            eprintln!("signed {n} files into {}", out.display());
         }
         CatalogCmd::Urls => {
             let urls: std::collections::BTreeSet<&str> = cat

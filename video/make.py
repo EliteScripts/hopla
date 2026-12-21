@@ -139,7 +139,7 @@ SLIDES = [
 <div class=term3><div>$ hopla audit<span>ce qui ralentit le build</span></div>
 <div>$ hopla compare<span>le gain, mesuré chez vous</span></div>
 <div>$ hopla apply &lt;recette&gt;<span>le garder, annulable</span></div></div>
-<p class=note>Gratuit : les recettes de base prouvées, l'audit, la mesure et le MCP. Premium : les nouvelles recettes dès qu'elles sont prouvées.</p>"""),
+<p class=note>Gratuit et open source : l'outil, toutes les recettes et toutes les mesures, échecs compris.</p>"""),
 ]
 
 CSS = """

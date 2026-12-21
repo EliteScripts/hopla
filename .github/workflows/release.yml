@@ -22,17 +22,12 @@ jobs:
           test "v$v" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != crate v$v" >&2; exit 1; }
       - run: cargo test --locked
       - run: cargo run -q --locked -- catalog validate && cargo run -q --locked -- catalog index --check
-      - name: Build (premium public key and premium page from repository variables, both public values)
-        env:
-          HOPLA_PREMIUM_PUBKEY: ${{ vars.HOPLA_PREMIUM_PUBKEY }}
-          HOPLA_UPGRADE_URL: ${{ vars.HOPLA_UPGRADE_URL }}
-        run: |
-          [ -n "$HOPLA_PREMIUM_PUBKEY" ] || echo "::warning::HOPLA_PREMIUM_PUBKEY not set: this release cannot read premium catalogs"
-          cargo build --release --locked --target "$TARGET"
+      - name: Build
+        run: cargo build --release --locked --target "$TARGET"
       - name: Package
         run: |
           name="hopla-$GITHUB_REF_NAME-$TARGET"
-          mkdir "$name" && cp "target/$TARGET/release/hopla" README.md SPEC.md "$name/"
+          mkdir "$name" && cp "target/$TARGET/release/hopla" README.md SPEC.md LICENSE-MIT LICENSE-APACHE "$name/"
           tar --owner=0 --group=0 --sort=name -czf "$name.tar.gz" "$name"
           sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
       - name: Publish

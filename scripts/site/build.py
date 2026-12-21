@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build site/data.js from engine output and evidence files. No figure is typed by hand."""
 import json
-import tomllib, os, pathlib, re, subprocess, sys, tempfile
+import os, pathlib, re, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CAT = ROOT / "catalog"
@@ -42,20 +42,17 @@ def bench(rid, files=None):
 def main():
     status = {s["id"]: s for s in json.loads(hopla("catalog", "status", "--json"))}
     index = json.loads((CAT / "index.json").read_text())
-    # HCS-080: premium recipes show their title and measured gains, never their code.
-    premium = tomllib.loads((CAT / "premium.toml").read_text())
     recipes = [{
         "id": e["id"], "title": e["title"], "kind": e["kind"],
         "status": status[e["id"]]["status"], "blockers": status[e["id"]]["blockers"],
         "bench": bench(e["id"]),
-        "premium": premium.get(e["id"]),
-        "toml": "" if e["id"] in premium else (CAT / "recipes" / f"{e['id']}.toml").read_text(),
+        "toml": (CAT / "recipes" / f"{e['id']}.toml").read_text(),
     } for e in index]
     # Studies: measured, not recipes (yet). Shown so that rejected ideas stay visible.
     studies = [{"id": f.stem.split("_")[0], "bench": bench(None, [f])}
                for f in sorted((CAT / "benchmarks" / "studies").glob("*.json"))]
     # What a free user sees on the 3D demo project: audit, then a dry run (writes nothing).
-    # Run outside the repo with no premium file, so hopla uses its free built-in catalog.
+    # Run outside the repo, so hopla uses its built-in catalog, as an installed binary does.
     with tempfile.TemporaryDirectory() as empty:
         free, demo = {**os.environ, "XDG_DATA_HOME": empty}, ROOT / "demo"
         term = {"audit": shown(hopla("audit", ".", cwd=demo, env=free)),

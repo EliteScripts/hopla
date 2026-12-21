@@ -148,7 +148,7 @@
     $("term").hidden = false;
   }
   function anatomy() {
-    const r = data.recipes.find(x => x.id === "rust-sccache-local") || data.recipes.find(x => x.toml);
+    const r = data.recipes.find(x => x.id === "rust-sccache-local");
     if (!r || !$("anatomy")) return;
     $("anatomy").replaceChildren(...r.toml.trimEnd().split("\n").map(line =>
       el("span", /^\[/.test(line) ? { class: "sec" } : /^\s*(quote|url)/.test(line) ? { class: "dim" } : {}, line + "\n")));
@@ -163,7 +163,6 @@
       const b = best(r), li = el("li", { "data-gain": b ? "yes" : "no" }), tags = el("p", { class: "tags" });
       const tool = r.id.split("-")[0], where = /-ci-/.test(r.id) ? "ci" : "local";
       tags.append(el("span", {}, tool === "rust" ? "Rust" : tool), el("span", {}, t("tag." + where)), el("span", {}, t("st." + r.status)));
-      if (r.premium) tags.append(el("span", { class: "premium" }, t("tag.premium", { date: r.premium })));
       li.append(tags, el("h3", {}, short(r.id)), el("p", { class: "fine" }, title(r)));
       li.append(b ? el("p", { class: "gain" }, `${num(b.delta_pct, 0, true)} %`) : el("p", { class: "gain none" }, t(r.bench.length ? "bl.nogain" : "bl.nobench")));
       const k = r.bench.filter(x => x.significant && x.delta_pct < 0).length;
@@ -279,13 +278,11 @@
       if (!dl.hidden) dl.href = c.download_url;
       $("dl-soon").hidden = !dl.hidden;
     }
-    const box = $("plan-ctas"), out = [];
+    const box = $("oss-ctas"), out = [];
     if (!box) return;
-    if (https(c.checkout_url)) out.push(el("a", { class: "btn", href: c.checkout_url, rel: "noopener" }, t("cta.buy")));
-    else if (c.contact_email) out.push(el("a", { class: "btn", href: mail(t("mail.subject")) }, t("cta.join")));
+    if (https(c.repo_url)) out.push(el("a", { class: "btn", href: c.repo_url, rel: "noopener" }, t("cta.repo")));
     if (c.contact_email) out.push(el("a", { class: "btn ghost", href: mail(t("mail.audit")) }, t("cta.audit")));
     box.replaceChildren(...out);
-    if (c.price) $("pl-price").textContent = c.price;
   }
 
   function render(l) {

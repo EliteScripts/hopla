@@ -46,7 +46,7 @@
     <li>
       <h3 data-i18n="get.s1t">Download</h3>
       <p data-i18n="get.s1d">One file for Linux x86_64. Check its SHA-256, then put it in your PATH.</p>
-      <p><a class="btn" id="dl-link" hidden rel="noopener" data-i18n="get.dl">Download HOPLA</a><span class="fine" id="dl-soon" data-i18n="get.soon">The public download opens soon. Early access on request.</span></p>
+      <p><a class="btn" id="dl-link" hidden rel="noopener" data-i18n="get.dl">Download HOPLA</a><span class="fine" id="dl-soon" data-i18n="get.soon">Release downloads come with the first public version. Until then, build from source with cargo install.</span></p>
       <div class="code"><pre><code>sha256sum -c hopla-*.tar.gz.sha256
 tar xzf hopla-*.tar.gz
 install -m 755 hopla-*/hopla ~/.local/bin/</code></pre><button type="button" data-i18n="copy">Copy</button></div>
@@ -92,8 +92,6 @@ hopla rollback rust-sccache-local</code></pre><button type="button" data-i18n="c
       <div><dt>hopla rollback &lt;recipe&gt;</dt><dd data-i18n="c.rollback">Undoes an applied recipe, byte for byte.</dd></div>
       <div><dt>hopla new &lt;name&gt;</dt><dd data-i18n="c.new">Creates a Cargo project with the local recipes already applied.</dd></div>
       <div><dt>hopla mcp</dt><dd data-i18n="c.mcp">Local MCP server for Claude Code or another assistant (stdio, no network).</dd></div>
-      <div><dt>hopla upgrade</dt><dd data-i18n="c.upgrade">What is free and what premium adds.</dd></div>
-      <div><dt>hopla premium install &lt;file&gt;</dt><dd data-i18n="c.premium">Installs the premium catalog file you received, after checking its signature.</dd></div>
       <div><dt>hopla catalog status</dt><dd data-i18n="c.status">The status of every recipe, and what it still lacks.</dd></div>
     </dl>
   </div>
@@ -113,7 +111,7 @@ hopla rollback rust-sccache-local</code></pre><button type="button" data-i18n="c
   <p data-i18n="ci.p">Make the change permanent once: hopla apply edits Cargo.toml, .cargo/config.toml or your GitHub Actions workflow, you read the diff and commit it like any other change. The whole team and CI get the gain, with or without hopla installed.</p>
   <h3 data-i18n="priv.title">Privacy and safety</h3>
   <ul class="checks">
-    <li data-i18n="p1">No account, no telemetry: audit, compare, apply, rollback, premium and mcp make no network call of their own. Cargo still downloads your crates as usual.</li>
+    <li data-i18n="p1">No account, no telemetry: audit, compare, apply, rollback and mcp make no network call of their own. Cargo still downloads your crates as usual.</li>
     <li data-i18n="p2">Only build settings change, never your source code, and only with your consent.</li>
     <li data-i18n="p3">Every applied change can be undone exactly with hopla rollback.</li>
     <li data-i18n="p4">Release binaries are static and published with their SHA-256.</li>
@@ -133,7 +131,7 @@ hopla rollback rust-sccache-local</code></pre><button type="button" data-i18n="c
       </ul>
       <div class="code"><pre><code>cd hopla
 demo/prove.sh</code></pre><button type="button" data-i18n="copy">Copy</button></div>
-      <p class="fine" data-i18n="demo.need">Needs Docker and the HOPLA repository (early access for now).</p>
+      <p class="fine" data-i18n="demo.need">Needs Docker and a clone of the HOPLA repository.</p>
     </div>
     <figure class="window">
       <svg viewBox="0 0 420 300" role="img" aria-labelledby="win-cap">
@@ -212,7 +210,7 @@ demo/prove.sh</code></pre><button type="button" data-i18n="copy">Copy</button></
   <details><summary data-i18n="q7">Who reviewed the recipes?</summary><p data-i18n="a7">Two AI models from two different companies: Gemini (Google) and Qwen (Alibaba, run by Groq). Each read the recipe and its evidence and could block it. Their remarks are kept with the recipe. A recipe changed by a single byte must be reviewed again.</p></details>
   <details><summary data-i18n="q4">Do I need an AI subscription?</summary><p data-i18n="a4">No. The CLI works on its own. If you use an AI assistant, it runs on your own account.</p></details>
   <details><summary data-i18n="q6">What is the MCP server?</summary><p data-i18n="a6">MCP (Model Context Protocol) lets AI assistants such as Claude Code use tools. Through it, your assistant can audit your project, show a recipe’s diff, apply it with your consent and undo it. It is in the free binary.</p></details>
-  <details><summary data-i18n="q5">How much does it cost?</summary><p data-i18n="a5">The CLI, the audit, the measurement on your project and the MCP server are free, with the proven base recipes. Premium is in preparation and not priced yet.</p></details>
+  <details><summary data-i18n="q5">How much does it cost?</summary><p data-i18n="a5">Nothing. HOPLA is free and open source (MIT or Apache-2.0), with every recipe and every measurement.</p></details>
 </section>
 </main>
 

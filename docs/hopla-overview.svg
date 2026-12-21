@@ -53,9 +53,9 @@
     <text x="874" y="424">measured on your machine</text>
   </g>
 
-  <!-- Free and premium -->
+  <!-- Free and open source -->
   <rect x="40" y="500" width="1120" height="120" rx="18" fill="#0f172a"/>
-  <text x="64" y="542" font-size="15" font-weight="700" fill="#86efac" letter-spacing="1.5">FREE AND PREMIUM</text>
-  <text x="64" y="580" font-size="21" fill="#f8fafc">You don't pay for tokens. You pay for <tspan font-weight="700" fill="#86efac">measured speed</tspan>.</text>
-  <text x="64" y="604" font-size="15" fill="#cbd5e1">Free: the proven base recipes · Premium: new recipes first, free for everyone 6 months later · your own AI account</text>
+  <text x="64" y="542" font-size="15" font-weight="700" fill="#86efac" letter-spacing="1.5">FREE AND OPEN SOURCE</text>
+  <text x="64" y="580" font-size="21" fill="#f8fafc">No account, no tokens to buy: <tspan font-weight="700" fill="#86efac">measured speed</tspan>, for free.</text>
+  <text x="64" y="604" font-size="15" fill="#cbd5e1">MIT or Apache-2.0 · every recipe and every measurement public, failures included · your own AI account</text>
 </svg>

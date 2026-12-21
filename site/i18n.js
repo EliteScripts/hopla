@@ -109,6 +109,7 @@ en: {
   "rs.rust-ci-sccache": "sccache in CI", "rs.rust-ci-rust-cache": "rust-cache in CI", "rs.rust-sccache-local": "sccache, local",
   "rs.rust-dev-debuginfo-reduce": "lighter debug info",   "rs.rust-ci-incremental-off": "CARGO_INCREMENTAL=0 in CI", "rs.rust-docker-cargo-chef": "cargo-chef in Docker",
   "rs.rust-dev-split-debuginfo": "split debug info", "rs.rust-ci-debuginfo-off": "CI without debug info",
+  "rs.rust-dev-deps-no-debuginfo": "deps without debug info",
 },
 fr: {
   "get.build": "Ensuite, au quotidien : hopla build à la place de cargo build. Mêmes options, les réglages mesurés pour ce build seulement, rien d’écrit. hopla stats affiche vos temps de build.",
@@ -221,6 +222,7 @@ fr: {
   "rs.rust-ci-sccache": "sccache en CI", "rs.rust-ci-rust-cache": "rust-cache en CI", "rs.rust-sccache-local": "sccache, en local",
   "rs.rust-dev-debuginfo-reduce": "débogage allégé",   "rs.rust-ci-incremental-off": "CARGO_INCREMENTAL=0 en CI", "rs.rust-docker-cargo-chef": "cargo-chef dans Docker",
   "rs.rust-dev-split-debuginfo": "débogage séparé", "rs.rust-ci-debuginfo-off": "CI sans débogage",
+  "rs.rust-dev-deps-no-debuginfo": "dépendances sans débogage", "rt.rust-dev-deps-no-debuginfo": "Compiler les dépendances sans infos de débogage en dev, garder celles de votre code",
   "rt.rust-dev-split-debuginfo": "Séparer les infos de débogage du binaire en dev (split-debuginfo = unpacked)", "rt.rust-ci-debuginfo-off": "Ne pas générer d’infos de débogage pour les builds et tests dans GitHub Actions",
 },
 de: {
@@ -334,6 +336,7 @@ de: {
   "rs.rust-ci-sccache": "sccache in der CI", "rs.rust-ci-rust-cache": "rust-cache in der CI", "rs.rust-sccache-local": "sccache, lokal",
   "rs.rust-dev-debuginfo-reduce": "leichtere Debug-Infos",   "rs.rust-ci-incremental-off": "CARGO_INCREMENTAL=0 in der CI", "rs.rust-docker-cargo-chef": "cargo-chef in Docker",
   "rs.rust-dev-split-debuginfo": "getrennte Debug-Infos", "rs.rust-ci-debuginfo-off": "CI ohne Debug-Infos",
+  "rs.rust-dev-deps-no-debuginfo": "Abhängigkeiten ohne Debug-Infos", "rt.rust-dev-deps-no-debuginfo": "Abhängigkeiten im dev-Profil ohne Debug-Infos bauen, den eigenen Code mit",
   "rt.rust-dev-split-debuginfo": "Debug-Infos im dev-Profil vom Binary trennen (split-debuginfo = unpacked)", "rt.rust-ci-debuginfo-off": "Keine Debug-Infos für Builds und Tests in GitHub Actions",
 },
 es: {
@@ -447,6 +450,7 @@ es: {
   "rs.rust-ci-sccache": "sccache en CI", "rs.rust-ci-rust-cache": "rust-cache en CI", "rs.rust-sccache-local": "sccache, local",
   "rs.rust-dev-debuginfo-reduce": "depuración ligera",   "rs.rust-ci-incremental-off": "CARGO_INCREMENTAL=0 en CI", "rs.rust-docker-cargo-chef": "cargo-chef en Docker",
   "rs.rust-dev-split-debuginfo": "depuración separada", "rs.rust-ci-debuginfo-off": "CI sin depuración",
+  "rs.rust-dev-deps-no-debuginfo": "dependencias sin depuración", "rt.rust-dev-deps-no-debuginfo": "Compilar las dependencias sin información de depuración en dev, conservarla para su código",
   "rt.rust-dev-split-debuginfo": "Separar la información de depuración del binario en dev (split-debuginfo = unpacked)", "rt.rust-ci-debuginfo-off": "Sin información de depuración en builds y tests de GitHub Actions",
 },
 };

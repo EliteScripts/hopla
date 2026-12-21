@@ -44,6 +44,14 @@
       poly(g, "t", [x, y, h], [x + 1, y, h], [x + 1, y + 1, h], [x, y + 1, h]);
       svg.append(g);
     };
+    // A pair is about 160 units wide: a long name goes on two lines, split at the space nearest its middle.
+    const wrap = s => {
+      if (s.length <= 18 || !s.includes(" ")) return [s];
+      let k = -1;
+      for (let i = 0; i < s.length; i++) if (s[i] === " " && (k < 0 || Math.abs(i - s.length / 2) < Math.abs(k - s.length / 2))) k = i;
+      return [s.slice(0, k), s.slice(k + 1)];
+    };
+    const names = pairs.map(p => wrap(short(p.r.id))), two = names.some(n => n.length > 1);
     const said = [];
     pairs.forEach((p, i) => {
       const a = i * 3.4, hb = median(p.b.base_s), ha = median(p.b.recipe_s), h2 = H * ha / hb;
@@ -54,8 +62,9 @@
       prism(a + 1.3, -a, h2, "after");
       labels.push([...P(a + 0.5, -a + 0.5, H), `${num(hb, hb < 10 ? 1 : 0)} s`, "val", -12], [...P(a + 1.8, -a + 0.5, h2), `${num(ha, ha < 10 ? 1 : 0)} s`, "val", -12]);
       const [cx] = P(a + 1.15, -a + 0.5, 0);
-      labels.push([cx, null, `${num(p.b.delta_pct, 0, true)} %`, "pct", 0], [cx, null, short(p.r.id), "lbl", 21],
-        [cx, null, `${p.b.project.split("@")[0]}, ${t("ss." + p.b.scenario)}`, "sub", 39]);
+      labels.push([cx, null, `${num(p.b.delta_pct, 0, true)} %`, "pct", 0],
+        ...names[i].map((line, j) => [cx, null, line, "lbl", 21 + 17 * j]),
+        [cx, null, `${p.b.project.split("@")[0]}, ${t("ss." + p.b.scenario)}`, "sub", two ? 56 : 39]);
       said.push(`${short(p.r.id)} (${p.b.project}): ${num(hb)} s → ${num(ha)} s`);
     });
     const base = Math.max(...pts.map(q => q[1])) + 26;

@@ -25,6 +25,10 @@
         "sha256": "06b08719a219e9c6035d05f3df630e05c52b0aa10ec4b85364df60ad30cc9856"
       },
       {
+        "path": "evidence/rust-ci-debuginfo-off/reviews/gemini.json",
+        "sha256": "361ac404a211003fdf323d1f9f26a7b077ac8fd9a08e78d8c6fda1091d40507e"
+      },
+      {
         "path": "evidence/rust-ci-debuginfo-off/reviews/groq.json",
         "sha256": "518c5c72318ebeac6c4ae98ada334ce3664f34322974516d5bac4e9e8df6e2fa"
       },
@@ -199,6 +203,10 @@
       {
         "path": "evidence/rust-dev-deps-no-debuginfo/bench/typos@v1.53.0-incremental.json",
         "sha256": "d79d13ce9278a58e800cac0a07830ec3fe804001488cc2ca3ca1532ab05a5ff3"
+      },
+      {
+        "path": "evidence/rust-dev-deps-no-debuginfo/reviews/gemini.json",
+        "sha256": "9e2fc04fbf421a677d6c8dc20ddaf57cc585f75e0c52e5f59bf2333f5efda6eb"
       },
       {
         "path": "evidence/rust-dev-deps-no-debuginfo/reviews/groq.json",

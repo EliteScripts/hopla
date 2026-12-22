@@ -118,6 +118,7 @@ quote = "full debug info, default for dev"
 - **HCS-050** `verified` requires at least 2 `pass` reviews from distinct vendors, and no `block`. The maintainer counts as vendor `human`. Other people review with the GitHub issue form; the maintainer imports a review after reading it, only if the recipe has not changed since the issue was opened. All such reviews count together as vendor `community`, and any of them can block. Reviews bound to another recipe hash are ignored.
 - **HCS-051** Automated AI reviewers MUST be called through API keys with a provider-side spending cap. Personal subscriptions (Claude, ChatGPT…) MUST NOT be used in automated pipelines.
 - **HCS-052** A review cannot override a gate. It can only block.
+- **HCS-053** A `block` from a model reviewer (`model:`) is set aside when an appeal refutes every one of its findings with a checked fact. The maintainer writes it in `catalog/appeals/<id>/<review file stem>.toml`: `review_sha256`, the sha256 of the review file, and for each finding at least one `[[refute]]` with `finding` (1-based), `quote` and either `url`, an HCS-010 source where the quote is matched as in HCS-011 on the live page, or `spec`, an HCS rule id whose text in this file (its line and the indented lines under it, without `` ` `` and `*`) must contain the quote. `hopla catalog check-sources --write` checks it into `appeals/<review file stem>.json`. The block is set aside only if that evidence is bound to the recipe hash and to the review hash, is at most 35 days old, covers every finding and found every quote. A set-aside block is not a pass. A block from a person cannot be appealed: it is answered, or the recipe changes.
 
 ## 7. Measuring on the user's project
 
@@ -136,5 +137,5 @@ quote = "full debug info, default for dev"
 | `verified` | tested + HCS-040/041 + HCS-050 |
 | `deprecated` | `deprecated = "<reason>"` in the recipe; overrides everything |
 
-- **HCS-060** Evidence lives in `catalog/evidence/<id>/` (`sources.json`, `roundtrip.json`, `bench/*.json`, `reviews/*.json`). Each file except bench MUST contain `recipe_sha256`.
+- **HCS-060** Evidence lives in `catalog/evidence/<id>/` (`sources.json`, `roundtrip.json`, `bench/*.json`, `reviews/*.json`, `appeals/*.json`). Each file except bench MUST contain `recipe_sha256`.
 - **HCS-061** `catalog/index.json` MUST list the sha256 of every recipe and evidence file. CI MUST reject a stale index.

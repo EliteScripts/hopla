@@ -87,6 +87,62 @@ pub struct Review {
     pub source: Option<String>,
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppealCheck {
+    pub finding: usize,
+    /// The page URL or the HCS rule id the quote was checked in.
+    pub source: String,
+    pub found: bool,
+}
+
+/// HCS-053: `appeals/<review stem>.json`, written by `hopla catalog check-sources --write`.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppealEvidence {
+    pub recipe_sha256: String,
+    pub review_sha256: String,
+    pub checked: String,
+    pub results: Vec<AppealCheck>,
+}
+
+/// HCS-053: why a block is not set aside, or `None` if its appeal holds.
+fn appeal_fails(
+    review: &Review,
+    review_sha: &str,
+    appeal: Option<AppealEvidence>,
+    recipe_sha: &str,
+    today: &str,
+) -> Option<String> {
+    if !review.reviewer.starts_with("model:") {
+        return Some("only a model review can be appealed".into());
+    }
+    let Some(a) = appeal else {
+        return Some("no appeal".into());
+    };
+    if a.recipe_sha256 != recipe_sha || a.review_sha256 != review_sha {
+        return Some("appeal is for another recipe or review version".into());
+    }
+    match (days(&a.checked), days(today)) {
+        (Some(c), Some(t)) if t - c <= SOURCE_MAX_AGE_DAYS => {}
+        _ => {
+            return Some(format!(
+                "appeal checked {} (max age {SOURCE_MAX_AGE_DAYS} days)",
+                a.checked
+            ));
+        }
+    }
+    if let Some(x) = a.results.iter().find(|x| !x.found) {
+        return Some(format!(
+            "appeal quote not found in {} (finding {})",
+            x.source, x.finding
+        ));
+    }
+    (1..=review.findings.len())
+        .find(|f| !a.results.iter().any(|x| x.finding == *f))
+        .map(|f| format!("appeal does not refute finding {f}"))
+}
+
 /// Days since 1970-01-01 for a `YYYY-MM-DD` date (H. Hinnant's algorithm).
 pub fn days(date: &str) -> Option<i64> {
     let b = date.as_bytes();
@@ -335,13 +391,32 @@ pub fn assess(
             .unwrap_or_else(|| "no bench evidence".into());
         b.push(v("HCS-040", detail));
     }
-    let reviews: Vec<Review> = json_files(&evidence_dir.join("reviews"))
-        .iter()
-        .filter_map(|p| read_json(p).ok().flatten())
-        .filter(|x: &Review| x.recipe_sha256 == recipe_sha)
-        .collect();
-    if let Some(blk) = reviews.iter().find(|x| x.verdict == Verdict::Block) {
-        b.push(v("HCS-052", format!("blocked by {}", blk.reviewer)));
+    let mut reviews: Vec<Review> = Vec::new();
+    for p in json_files(&evidence_dir.join("reviews")) {
+        let Some(x): Option<Review> = read_json(&p).ok().flatten() else {
+            continue;
+        };
+        if x.recipe_sha256 != recipe_sha {
+            continue;
+        }
+        if x.verdict == Verdict::Block {
+            let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
+            let appeal_path = evidence_dir.join("appeals").join(format!("{stem}.json"));
+            let review_sha = fs::read(&p)
+                .map(|b| crate::catalog::sha256(&b))
+                .unwrap_or_default();
+            let appeal = read_json(&appeal_path).ok().flatten();
+            let had_appeal = appeal.is_some();
+            match appeal_fails(&x, &review_sha, appeal, recipe_sha, today) {
+                None => continue, // HCS-053: set aside, and not a pass either
+                Some(why) if had_appeal => b.push(v(
+                    "HCS-052",
+                    format!("blocked by {} (HCS-053: {why})", x.reviewer),
+                )),
+                Some(_) => b.push(v("HCS-052", format!("blocked by {}", x.reviewer))),
+            }
+        }
+        reviews.push(x);
     }
     let vendors: BTreeSet<&str> = reviews
         .iter()
@@ -378,5 +453,64 @@ mod tests {
         assert_eq!(days("2026-13-01"), None);
         let t = today();
         assert!(days(&t).is_some(), "{t}");
+    }
+
+    #[test]
+    fn a_model_block_is_set_aside_only_by_a_complete_checked_appeal_hcs053() {
+        let review = |reviewer: &str| Review {
+            recipe_sha256: "r".into(),
+            reviewer: reviewer.into(),
+            vendor: "v".into(),
+            verdict: Verdict::Block,
+            date: "2026-12-01".into(),
+            findings: vec!["a".into(), "b".into()],
+            source: None,
+        };
+        let check = |finding, found| AppealCheck {
+            finding,
+            source: "HCS-003".into(),
+            found,
+        };
+        let appeal = |results, checked: &str| {
+            Some(AppealEvidence {
+                recipe_sha256: "r".into(),
+                review_sha256: "w".into(),
+                checked: checked.into(),
+                results,
+            })
+        };
+        let m = review("model:nvidia/x");
+        let full = || vec![check(1, true), check(2, true)];
+        let fails = |r: &Review, a, rev: &str, today: &str| appeal_fails(r, rev, a, "r", today);
+        assert_eq!(
+            fails(&m, appeal(full(), "2026-12-01"), "w", "2026-12-20"),
+            None
+        );
+        assert!(fails(&m, None, "w", "2026-12-20").is_some());
+        // a new review, a new recipe version or an old check: the block holds
+        assert!(fails(&m, appeal(full(), "2026-12-01"), "other", "2026-12-20").is_some());
+        assert!(appeal_fails(&m, "w", appeal(full(), "2026-12-01"), "new", "2026-12-20").is_some());
+        assert!(fails(&m, appeal(full(), "2026-10-01"), "w", "2026-12-20").is_some());
+        // every finding refuted, every quote found
+        let one = vec![check(1, true)];
+        assert!(
+            fails(&m, appeal(one, "2026-12-01"), "w", "2026-12-20")
+                .unwrap()
+                .contains("finding 2")
+        );
+        let miss = vec![check(1, true), check(2, false)];
+        assert!(fails(&m, appeal(miss, "2026-12-01"), "w", "2026-12-20").is_some());
+        // people are answered, not appealed
+        for who in ["human:maintainer", "human:contributor"] {
+            assert!(
+                fails(
+                    &review(who),
+                    appeal(full(), "2026-12-01"),
+                    "w",
+                    "2026-12-20"
+                )
+                .is_some()
+            );
+        }
     }
 }

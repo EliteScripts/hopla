@@ -52,6 +52,14 @@
     },
     "evidence": [
       {
+        "path": "evidence/rust-ci-install-action/appeals/groq.json",
+        "sha256": "6f2ac170fc99cb6c92ceb7f186171f41e813c096ee22208ce7c852f54a0df40b"
+      },
+      {
+        "path": "evidence/rust-ci-install-action/appeals/nvidia.json",
+        "sha256": "3ec89a0562b0921972417d361a15084a6f22f5e45f41af7df5f2ab0c59c224c8"
+      },
+      {
         "path": "evidence/rust-ci-install-action/bench/bat@v0.27.0-ci.json",
         "sha256": "e560858dffb4993d42e701bb8548458d50a5418678e4c3222f49fdfa2c4153ac"
       },
@@ -62,6 +70,10 @@
       {
         "path": "evidence/rust-ci-install-action/reviews/groq.json",
         "sha256": "412bb98681a9349f4596371c83c7093880eed5614b360f1824f3e7dfea894437"
+      },
+      {
+        "path": "evidence/rust-ci-install-action/reviews/nvidia.json",
+        "sha256": "90ac25ddb34309592e5b3b74f274de3bfe8b2595e5091fabec44f342129a4a63"
       },
       {
         "path": "evidence/rust-ci-install-action/roundtrip.json",
@@ -360,6 +372,10 @@
       "sha256": "7ec3fbe3676bc1cfbd5eeff714f1d65b3f39f207e8620ba9f621ad52a76d6647"
     },
     "evidence": [
+      {
+        "path": "evidence/rust-sccache-local/appeals/nvidia.json",
+        "sha256": "3e08946be21e46c4e560b5036738b1b34c484fae0ed3d424a5f9f7ecb50c850c"
+      },
       {
         "path": "evidence/rust-sccache-local/bench/axum@axum-v0.8.9-cold.json",
         "sha256": "d143c86464d12a732bf1ec33bedd46f6d42bde9eedb332f4f56c5ad0a099745d"

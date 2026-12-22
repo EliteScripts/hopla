@@ -54,7 +54,7 @@ pub fn quote_found(page: &str, quote: &str) -> bool {
 }
 
 /// Fetch through the system curl: no TLS stack in our binary, https only, bounded time.
-fn fetch(url: &str) -> Result<String> {
+pub(crate) fn fetch(url: &str) -> Result<String> {
     let out = Command::new("curl")
         .args([
             "-sSfL",

@@ -1,0 +1,26 @@
+# HCS-053: answers catalog/evidence/rust-ci-install-action/reviews/nvidia.json
+# Findings 2 (Linux only) and 3 (rustc range) have no refutation: the block holds.
+review_sha256 = "90ac25ddb34309592e5b3b74f274de3bfe8b2595e5091fabec44f342129a4a63"
+
+# 1. Each edited step installs its own tool only.
+[[refute]]
+finding = 1
+spec = "HCS-033"
+quote = "The new lines are uses:, then with: holding tool: <tool> and fallback: none"
+
+# 4. The edited install step itself is run and timed on GitHub-hosted runners.
+[[refute]]
+finding = 4
+spec = "HCS-043"
+quote = "For a recipe that replaces a tool install (HCS-033), the timed span is that install step alone"
+
+# 5. A pinned version or any other form is never edited.
+[[refute]]
+finding = 5
+spec = "HCS-033"
+quote = "Any other form (--git, --path, --version, several tools or commands, a block scalar, env:, shell:, working-directory:) is never edited"
+
+[[refute]]
+finding = 5
+spec = "HCS-033"
+quote = "Crate names match [a-z][a-z0-9_-]*."

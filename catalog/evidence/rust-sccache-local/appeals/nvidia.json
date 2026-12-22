@@ -1,0 +1,37 @@
+{
+  "recipe_sha256": "7ec3fbe3676bc1cfbd5eeff714f1d65b3f39f207e8620ba9f621ad52a76d6647",
+  "review_sha256": "8a7961620cbac58bcddda478d9feb3b755944d5ef2f83f7273475d8d49f8d573",
+  "checked": "2026-12-22",
+  "results": [
+    {
+      "finding": 2,
+      "source": "HCS-020",
+      "found": true
+    },
+    {
+      "finding": 3,
+      "source": "HCS-010",
+      "found": true
+    },
+    {
+      "finding": 3,
+      "source": "HCS-012",
+      "found": true
+    },
+    {
+      "finding": 4,
+      "source": "HCS-003",
+      "found": true
+    },
+    {
+      "finding": 6,
+      "source": "HCS-003",
+      "found": true
+    },
+    {
+      "finding": 5,
+      "source": "HCS-023",
+      "found": true
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+# HCS-053: answers catalog/evidence/rust-sccache-local/reviews/nvidia.json
+# Findings 1 (Linux only) and 7 (one bench scenario) have no refutation: the block holds.
+review_sha256 = "8a7961620cbac58bcddda478d9feb3b755944d5ef2f83f7273475d8d49f8d573"
+
+# 2. cargo_unset reads RUSTC_WRAPPER.
+[[refute]]
+finding = 2
+spec = "HCS-020"
+quote = "plus RUSTC_WRAPPER and RUSTC_WORKSPACE_WRAPPER for the two wrappers"
+
+# 3. The tool's own repository is an official source, and every quote is checked live.
+[[refute]]
+finding = 3
+spec = "HCS-010"
+quote = "official project documentation or the tool's own repository"
+
+[[refute]]
+finding = 3
+spec = "HCS-012"
+quote = "Source evidence older than 35 days, or bound to another recipe hash, MUST be ignored."
+
+# 4 and 6. Recipes carry no prose.
+[[refute]]
+finding = 4
+spec = "HCS-003"
+quote = "A recipe MUST NOT contain descriptions, prose or savings figures."
+
+[[refute]]
+finding = 6
+spec = "HCS-003"
+quote = "A recipe MUST NOT contain descriptions, prose or savings figures."
+
+# 5. Roundtrip checks apply only where detect holds.
+[[refute]]
+finding = 5
+spec = "HCS-023"
+quote = "On every fixture of catalog/fixtures/ where detect holds, all of the following MUST be true"

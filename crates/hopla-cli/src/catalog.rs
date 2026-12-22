@@ -23,6 +23,8 @@ pub struct Catalog {
     pub broken: Vec<(PathBuf, Violation)>,
     /// `name@tag` -> tool (`cargo` when absent).
     pub reference_projects: BTreeMap<String, String>,
+    /// HCS-010 source prefixes.
+    pub official: Vec<String>,
 }
 
 pub fn sha256(bytes: &[u8]) -> String {
@@ -114,6 +116,7 @@ impl Catalog {
             entries,
             broken,
             reference_projects,
+            official,
         })
     }
 

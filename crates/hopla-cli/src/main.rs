@@ -1,5 +1,6 @@
 //! HOPLA engine: local build audit and the HCS catalog (see SPEC.md).
 
+mod appeal;
 mod apply;
 mod audit;
 mod catalog;
@@ -175,6 +176,99 @@ fn write_json(path: PathBuf, value: &impl serde::Serialize) -> Result<()> {
     fs::write(&path, serde_json::to_string_pretty(value)? + "\n")?;
     eprintln!("wrote {}", path.display());
     Ok(())
+}
+
+/// HCS-053: check every appeal of `catalog/appeals/<id>/` against its review, SPEC.md and the live pages.
+fn check_appeals(
+    cat: &catalog::Catalog,
+    e: &catalog::Entry,
+    write: bool,
+    cache: &mut BTreeMap<String, Result<String, String>>,
+) -> Result<bool> {
+    let dir = cat.root.join("appeals").join(&e.recipe.id);
+    let Ok(rd) = fs::read_dir(&dir) else {
+        return Ok(true);
+    };
+    let mut paths: Vec<PathBuf> = rd
+        .filter_map(|x| x.ok().map(|x| x.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "toml"))
+        .collect();
+    paths.sort();
+    let spec = cat
+        .root
+        .parent()
+        .and_then(|p| fs::read_to_string(p.join("SPEC.md")).ok());
+    let mut ok = true;
+    for p in paths {
+        let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
+        let id = &e.recipe.id;
+        let review_path = cat
+            .evidence_dir(id)
+            .join("reviews")
+            .join(format!("{stem}.json"));
+        let fail = |why: String| println!("{id:<30} INVALID appeal {stem}: HCS-053: {why}");
+        let Ok(review_bytes) = fs::read(&review_path) else {
+            fail(format!("no review {}", review_path.display()));
+            ok = false;
+            continue;
+        };
+        let review: evidence::Review = match serde_json::from_slice(&review_bytes) {
+            Ok(r) => r,
+            Err(x) => {
+                fail(format!("{}: {x}", review_path.display()));
+                ok = false;
+                continue;
+            }
+        };
+        let appeal: appeal::Appeal = match toml::from_str(&fs::read_to_string(&p)?) {
+            Ok(a) => a,
+            Err(x) => {
+                fail(x.to_string());
+                ok = false;
+                continue;
+            }
+        };
+        let review_sha = catalog::sha256(&review_bytes);
+        let mut errors = appeal::validate(&appeal, review.findings.len(), &cat.official);
+        if appeal.review_sha256 != review_sha {
+            errors.push("review_sha256 does not match the review file".into());
+        }
+        if review.recipe_sha256 != e.sha256 {
+            errors.push("the review is for another recipe version".into());
+        }
+        if !review.reviewer.starts_with("model:") {
+            errors.push("only a model review can be appealed".into());
+        }
+        if !errors.is_empty() {
+            fail(errors.join("; "));
+            ok = false;
+            continue;
+        }
+        let mut fetch = |u: &str| check::fetch(u).map_err(|x| x.to_string());
+        let ev = appeal::check(&appeal, &e.sha256, spec.as_deref(), &mut fetch, cache);
+        for r in &ev.results {
+            println!(
+                "{id:<30} {} appeal {stem} #{} {}",
+                if r.found { "found  " } else { "MISSING" },
+                r.finding,
+                r.source
+            );
+            ok &= r.found;
+        }
+        for f in appeal::unrefuted(&appeal, review.findings.len()) {
+            println!("{id:<30} MISSING appeal {stem} #{f} (no refutation)");
+            ok = false;
+        }
+        if write {
+            write_json(
+                cat.evidence_dir(id)
+                    .join("appeals")
+                    .join(format!("{stem}.json")),
+                &ev,
+            )?;
+        }
+    }
+    Ok(ok)
 }
 
 /// Explicit dir; else ./catalog when run inside the HOPLA repo; else the built-in catalog.
@@ -399,6 +493,7 @@ fn run() -> Result<ExitCode> {
                 if write {
                     write_json(cat.evidence_dir(&e.recipe.id).join("sources.json"), &ev)?;
                 }
+                ok &= check_appeals(&cat, e, write, &mut cache)?;
             }
         }
         CatalogCmd::CheckApply { id, build, write } => {

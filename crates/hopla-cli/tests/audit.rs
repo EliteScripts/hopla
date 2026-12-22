@@ -32,10 +32,11 @@ fn audit_sample_project() {
         "docker-no-dep-cache",
         "ci-no-cache",
         "ci-incremental",
-        "ci-tests-runner",
     ] {
         assert!(ids.contains(&expected), "{expected} missing from {ids:?}");
     }
+    // cargo-nextest: measured slower and broke tests (studies/rust-ci-nextest_*): never suggested.
+    assert!(!ids.contains(&"ci-tests-runner"), "{ids:?}");
     // A tag-triggered workflow is a release: never a cache suggestion.
     let release: Vec<_> = findings
         .iter()

@@ -333,15 +333,8 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
                 recipe: None,
             });
         }
-        if txt.contains("cargo test") && !txt.contains("nextest") {
-            f.push(Finding {
-                id: "ci-tests-runner",
-                severity: Severity::Info,
-                title: format!("{name}: tests run with cargo test"),
-                evidence: "cargo-nextest not used; gain must be measured on this project".into(),
-                recipe: Some("rust-nextest"),
-            });
-        }
+        // No cargo-nextest suggestion: measured slower and not a drop-in for cargo test
+        // (catalog/benchmarks/studies/rust-ci-nextest_*).
     }
 
     // target dir: measured disk usage.

@@ -1,0 +1,99 @@
+{
+ "comparison": {
+  "recipe_vs_base": {
+   "ci95_s": [
+    1.749,
+    3.011
+   ],
+   "delta_median_s": 2.327,
+   "delta_pct": 39.3,
+   "significant": true
+  }
+ },
+ "fingerprint": {
+  "cold": false,
+  "command": "cargo test --workspace --locked | cargo nextest run --workspace --locked && cargo test --doc --workspace --locked (after cargo test --workspace --locked --no-run)",
+  "governor": null,
+  "hopla_commit": "e3c614df6eb44047e9e66e083727c029c9766e61",
+  "interleaved": true,
+  "isolated": true,
+  "isolation": "github-hosted",
+  "loadavg_start": null,
+  "lock_sha256": "4216c9689e2f80812a51abde30731dbbf5f36d404fda3945bb50f10973336361",
+  "lockfile": "Cargo.lock",
+  "nproc": 4,
+  "prepare": null,
+  "project_commit": "669cb4c755db20b26c3af3d923c042ae224c7496",
+  "recipe": "rust-ci-nextest",
+  "runner_images": [
+   "ubuntu26 20261214.36.1"
+  ],
+  "tracked_env": {},
+  "warmup": 0,
+  "workflow_run": "https://github.com/EliteScripts/hopla/actions/runs/51026848777"
+ },
+ "variants": {
+  "base": {
+   "benchmark": {
+    "date": "2026-12-22",
+    "environment": {
+     "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+     "cargo-nextest": "cargo-nextest 0.9.154 (9849ad241 2026-12-14)",
+     "cpu": "GitHub-hosted runner, 4 vCPU",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+     "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+    },
+    "median_seconds": 5.928,
+    "peak_rss_mb": null,
+    "project": "ripgrep@16.0.0",
+    "raw_results": null,
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": 887.6
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    5.971,
+    5.928,
+    5.271,
+    5.779,
+    6.122
+   ]
+  },
+  "recipe": {
+   "benchmark": {
+    "date": "2026-12-22",
+    "environment": {
+     "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+     "cargo-nextest": "cargo-nextest 0.9.154 (9849ad241 2026-12-14)",
+     "cpu": "GitHub-hosted runner, 4 vCPU",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+     "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+    },
+    "median_seconds": 8.255,
+    "peak_rss_mb": null,
+    "project": "ripgrep@16.0.0",
+    "raw_results": null,
+    "runs": 2,
+    "scenario": "ci",
+    "target_size_mb": 887.6
+   },
+   "cache_hit": [
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    7.72,
+    8.79
+   ]
+  }
+ }
+}

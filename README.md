@@ -37,11 +37,13 @@ hopla audit --report > audit.md     # Markdown report with the measured gains
 hopla new my-app                    # like cargo new, with the verified recipes already applied
 ```
 
-With Claude Code, once for all your projects (`-s user`): Claude then audits each Rust project it works on, read-only, and applies a recipe only when you say yes.
+With Claude Code, install the plugin once, for all your projects: it adds the HOPLA MCP server and the `/hopla:optimize` skill. Claude then audits each Rust project it works on, read-only, and applies a recipe only when you say yes.
 
 ```sh
-claude mcp add -s user hopla -- hopla mcp
+claude plugin install hopla --marketplace EliteScripts/hopla
 ```
+
+Without the plugin, or with another assistant: run `hopla mcp` as a local (stdio) MCP server, e.g. `claude mcp add -s user hopla -- hopla mcp`.
 
 ## Proof
 

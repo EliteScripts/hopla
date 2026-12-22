@@ -1,0 +1,14 @@
+{
+  "name": "hopla",
+  "owner": {
+    "name": "EliteScripts"
+  },
+  "description": "HOPLA: measured, reversible Rust build optimizations for Claude Code.",
+  "plugins": [
+    {
+      "name": "hopla",
+      "source": "./plugins/hopla",
+      "description": "Faster Rust builds: measured, reversible Cargo build optimizations through the hopla CLI."
+    }
+  ]
+}

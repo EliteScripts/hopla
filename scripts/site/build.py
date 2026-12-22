@@ -98,7 +98,7 @@ HOPLA is not related to the Python package `hopla-cli` on PyPI (a Habitica clien
 - `hopla rollback <recipe>`: restores the changed files byte for byte.
 - `hopla new <name>`: like cargo new, with the verified recipes already applied.
 - `hopla projects <dir>`: the Cargo projects of a folder, with what each has to do.
-- `hopla mcp`: local MCP server (stdio) for AI assistants. Claude Code, once for all projects: `claude mcp add -s user hopla -- hopla mcp`.
+- `hopla mcp`: local MCP server (stdio) for AI assistants. Claude Code plugin (MCP server + `/hopla:optimize` skill), once for all projects: `claude plugin install hopla --marketplace EliteScripts/hopla`; without the plugin: `claude mcp add -s user hopla -- hopla mcp`.
 
 ## How a recipe is proven
 

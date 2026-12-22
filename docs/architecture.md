@@ -34,7 +34,8 @@ Evidence is bound to the recipe sha256: editing a recipe invalidates its evidenc
 | `scripts/review/` | reviews: `review_api.py` (Gemini, Groq, Mistral, NVIDIA, OpenAI; stdlib only), `review_anthropic.py`, `review_human.py` |
 | `scripts/site/`, `site/` | public pages, generated from evidence (`build.py`), served on 127.0.0.1:8090 |
 | `demo/`, `video/` | 3D proof program (`prove.sh`) and the explainer video, built from evidence |
-| `.claude/skills/hopla-*` | Claude Code entry points |
+| `plugins/hopla/`, `.claude-plugin/marketplace.json` | Claude Code plugin (MCP server + `optimize` skill) and its marketplace |
+| `.claude/skills/hopla-*` | maintainer skills: benchmark, contribute |
 
 ## Caches: four different things
 | Cache | HOPLA |

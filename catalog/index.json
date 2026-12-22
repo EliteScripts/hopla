@@ -314,16 +314,16 @@
     "kind": "compilation",
     "recipe": {
       "path": "recipes/rust-docker-cargo-chef.toml",
-      "sha256": "81ba12674fb5144f499d8783e5bc5c33df8654425ab8fc169a01c08b412ddfcc"
+      "sha256": "410ee5ea1fef15fd9aafc95554d9fc565ec1245a41b2c8f76b8594c81606731c"
     },
     "evidence": [
       {
         "path": "evidence/rust-docker-cargo-chef/roundtrip.json",
-        "sha256": "2c1ad737db3ded1818a14a15ce3b505b0bb178dad0d3e4f419755c1ca75da27e"
+        "sha256": "a1dda463b7e63a9795a00d3ace38d1456dcf4fb22cc018318f0b6eb91a2fa918"
       },
       {
         "path": "evidence/rust-docker-cargo-chef/sources.json",
-        "sha256": "ede4dea8fd7404cbae669a1a232ab44648b49e4f4712d6bd3ca0d1d91a7f30ae"
+        "sha256": "d65487d43d4b673962bdc95843008a945a5b1124746def2022ed38662031a2bf"
       }
     ]
   },

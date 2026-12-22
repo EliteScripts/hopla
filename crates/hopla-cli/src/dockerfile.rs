@@ -122,17 +122,19 @@ fn stage_name(s: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
 }
 
-/// `cargo build` followed only by `--release`, `--locked` or `--bin <name>`. Returns `--release`.
-fn plain_build(args: &str) -> Option<bool> {
+/// `cargo build` followed only by `--release`, `--locked` or `--bin <name>`. Returns the flags the
+/// dependency build must share: `--release` (same profile) and `--locked` (same lock check).
+fn plain_build(args: &str) -> Option<(bool, bool)> {
     let mut t = args.split_whitespace();
     if t.next() != Some("cargo") || t.next() != Some("build") {
         return None;
     }
     let mut release = false;
+    let mut locked = false;
     while let Some(a) = t.next() {
         match a {
             "--release" => release = true,
-            "--locked" => {}
+            "--locked" => locked = true,
             "--bin" => {
                 if !t.next().is_some_and(stage_name) {
                     return None;
@@ -141,7 +143,7 @@ fn plain_build(args: &str) -> Option<bool> {
             _ => return None,
         }
     }
-    Some(release)
+    Some((release, locked))
 }
 
 /// What the rewrite needs, once the file is known to be eligible.
@@ -155,6 +157,7 @@ struct Plan {
     name: Option<String>,
     workdir: String,
     release: bool,
+    locked: bool,
 }
 
 /// HCS-034 eligibility: the plan, or the condition that fails, in words for `audit`.
@@ -218,7 +221,7 @@ fn plan(text: &str) -> Result<Plan, &'static str> {
         return Err("its build stage runs cargo build more than once");
     };
     let b = *b;
-    let release = match plain_build(&ins[b].args) {
+    let (release, locked) = match plain_build(&ins[b].args) {
         Some(r) if ins[b].first == ins[b].last => r,
         _ => {
             return Err(
@@ -265,6 +268,7 @@ fn plan(text: &str) -> Result<Plan, &'static str> {
         name: name.map(str::to_string),
         workdir: w.to_string(),
         release,
+        locked,
     })
 }
 
@@ -305,9 +309,14 @@ pub fn chef(text: &str, version: &str) -> Option<String> {
         "FROM chef AS planner{nl}COPY . .{nl}RUN cargo chef prepare --recipe-path recipe.json{nl}{nl}"
     ));
     let name = p.name.map(|n| format!(" AS {n}")).unwrap_or_default();
-    let release = if p.release { " --release" } else { "" };
+    let flags = match (p.release, p.locked) {
+        (true, true) => " --release --locked",
+        (true, false) => " --release",
+        (false, true) => " --locked",
+        (false, false) => "",
+    };
     out.push_str(&format!(
-        "FROM chef{name}{nl}COPY --from=planner {}/recipe.json recipe.json{nl}RUN cargo chef cook{release} --recipe-path recipe.json{nl}",
+        "FROM chef{name}{nl}COPY --from=planner {}/recipe.json recipe.json{nl}RUN cargo chef cook{flags} --recipe-path recipe.json{nl}",
         p.workdir.trim_end_matches('/')
     ));
     lines[p.copy..].iter().for_each(|l| out.push_str(l));
@@ -347,7 +356,7 @@ RUN cargo chef prepare --recipe-path recipe.json
 
 FROM chef AS builder
 COPY --from=planner /app/recipe.json recipe.json
-RUN cargo chef cook --release --recipe-path recipe.json
+RUN cargo chef cook --release --locked --recipe-path recipe.json
 COPY . .
 RUN cargo build --release --locked --bin app
 
@@ -359,6 +368,29 @@ CMD [\"app\"]
         // Applied: no longer eligible, so a second apply changes nothing.
         assert_eq!(refusal(&out), Some("it already uses cargo-chef"));
         assert_eq!(chef(&out, "0.1.78"), None);
+    }
+
+    #[test]
+    fn docker_ci_benchmark_measures_exactly_what_apply_writes_hcs034() {
+        let dir = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../scripts/benchmark/docker/"
+        );
+        let naive = fs::read_to_string(format!("{dir}naive.Dockerfile")).unwrap();
+        let chef_file = fs::read_to_string(format!("{dir}chef.Dockerfile")).unwrap();
+        let recipe: crate::recipe::Recipe = toml::from_str(include_str!(
+            "../../../catalog/recipes/rust-docker-cargo-chef.toml"
+        ))
+        .unwrap();
+        let version = &recipe.apply[0].dockerfile_chef.as_ref().unwrap().version;
+        // Each file keeps its own header comment; everything after it must match byte for byte.
+        let body = |t: &str| {
+            t.lines()
+                .skip_while(|l| l.starts_with('#'))
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        assert_eq!(body(&chef(&naive, version).unwrap()), body(&chef_file));
     }
 
     #[test]

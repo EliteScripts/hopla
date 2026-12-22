@@ -44,21 +44,21 @@ def first_line(cmd: list[str], cwd: str | None = None) -> str:
     try:
         return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=True).stdout.strip().splitlines()[0]
     except (OSError, subprocess.CalledProcessError, IndexError):
-        return "inconnu"
+        return "unknown"
 
 
 def read(path: str) -> str:
     try:
         return Path(path).read_text(encoding="utf-8").strip()
     except OSError:
-        return "inconnu"
+        return "unknown"
 
 
 def cpu_model() -> str:
     for line in read("/proc/cpuinfo").splitlines():
         if line.startswith("model name"):
             return line.split(":", 1)[1].strip()
-    return platform.processor() or "inconnu"
+    return platform.processor() or "unknown"
 
 
 def sha256_file(path: Path) -> str | None:
@@ -103,6 +103,18 @@ def dir_mb(path: Path) -> float | None:
         return None
     total = sum(f.stat().st_size for f in path.rglob("*") if f.is_file() and not f.is_symlink())
     return round(total / (1024 * 1024), 1)
+
+
+def warn_noisy_machine() -> None:
+    """Warn (never refuse) when the machine adds noise: the fingerprint records both anyway."""
+    gov = read("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor")
+    if gov not in ("unknown", "performance"):
+        print(f"bench.py: warning: CPU governor is {gov}, not performance: timings are slower and noisier "
+              "(sudo cpupower frequency-set -g performance)", file=sys.stderr)
+    load, cpus = os.getloadavg()[0], os.cpu_count() or 1
+    if load > cpus / 2:
+        print(f"bench.py: warning: load average {load:.1f} on {cpus} CPUs: close other programs "
+              "(browser, IDE indexing) for reliable timings", file=sys.stderr)
 
 
 def main() -> int:
@@ -164,6 +176,7 @@ def main() -> int:
             raise SystemExit(f"variant {name} failed (exit {code}): series invalid")
         return dt, rss
 
+    warn_noisy_machine()
     for name, _ in variants:
         for _ in range(a.warmup):
             one(name)

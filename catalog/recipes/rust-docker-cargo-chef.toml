@@ -15,6 +15,10 @@ dockerfile_chef = { version = "0.1.78" }
 [verify]
 run = ["docker build ."]
 
+[bench]
+env = {}
+scenarios = ["ci"]
+
 [[source]]
 url = "https://github.com/LukeMathWalker/cargo-chef"
 quote = "Cache the dependencies of your Rust project and speed up your Docker builds."

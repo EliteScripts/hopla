@@ -91,7 +91,7 @@ quote = "full debug info, default for dev"
   - `FROM chef AS planner`, `COPY . .`, `RUN cargo chef prepare --recipe-path recipe.json`;
   - `FROM chef`, followed by the stage's original `AS <name>` if it had one;
   - `COPY --from=planner <workdir>/recipe.json recipe.json`;
-  - `RUN cargo chef cook --recipe-path recipe.json`, with `--release` added when the build line has it.
+  - `RUN cargo chef cook --recipe-path recipe.json`, with `--release` and `--locked` added when the build line has them.
 
   Every other byte of the file is kept. After apply, the file contains `cargo chef`, so it is no longer eligible. A stage name the file used before keeps naming the stage that builds the project. `version` MUST be an exact cargo-chef release. Detect (`dockerfile_chef = true`) and apply go together. The recipe `requires` `docker`, and its `verify` MUST build the image.
 

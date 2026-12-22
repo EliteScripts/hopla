@@ -26,7 +26,7 @@ jobs:
           cargo run -q --locked -- catalog check-apply --build
           cargo run -q --locked -- catalog index --check
           cargo run -q --locked -- catalog status
-      - run: python3 -I -m py_compile scripts/benchmark/bench.py scripts/benchmark/edit.py scripts/benchmark/ci_aggregate.py scripts/lab/server.py scripts/catalog/codex-draft.py scripts/site/build.py scripts/review/review_api.py scripts/review/common.py
+      - run: python3 -I -m py_compile scripts/benchmark/bench.py scripts/benchmark/edit.py scripts/benchmark/ci_aggregate.py scripts/site/build.py scripts/review/review_api.py scripts/review/common.py
       - run: for f in scripts/*/*.sh; do bash -n "$f"; done
       - name: Site data builds from the catalog
         run: HOPLA_BIN=target/debug/hopla python3 -I scripts/site/build.py && node --check site/app.js

@@ -44,8 +44,9 @@
   <h2 data-i18n="get.title">Try it in three steps</h2>
   <ol class="steps3">
     <li>
-      <h3 data-i18n="get.s1t">Download</h3>
-      <p data-i18n="get.s1d">One file for Linux x86_64. Check its SHA-256, then put it in your PATH.</p>
+      <h3 data-i18n="get.s1t">Install</h3>
+      <p data-i18n="get.s1d">With Cargo. Or, on Linux x86_64, download the static binary and check its SHA-256.</p>
+      <div class="code"><pre><code>cargo install hopla-cli --locked</code></pre><button type="button" data-i18n="copy">Copy</button></div>
       <p><a class="btn" id="dl-link" href="https://github.com/EliteScripts/hopla/releases/latest" rel="noopener" data-i18n="get.dl">Download HOPLA</a><span class="fine" id="dl-soon" hidden data-i18n="get.soon">This copy of the site has no download link set up. Build from source with cargo install.</span></p>
       <div class="code"><pre><code>sha256sum -c hopla-*.tar.gz.sha256
 tar xzf hopla-*.tar.gz

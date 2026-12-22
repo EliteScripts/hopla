@@ -224,7 +224,7 @@ fn run() -> Result<ExitCode> {
                         e.recipe.id,
                         format!("{:?}", c.assess(e, &today).status).to_lowercase(),
                         report::best_gain(c, &e.recipe)
-                            .map_or("gain not measured yet".into(), |g| format!("measured {g}")),
+                            .map_or("gain not measured yet".into(), |g| format!("best {g}")),
                         e.recipe.id
                     )
                 };

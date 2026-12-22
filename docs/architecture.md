@@ -32,7 +32,6 @@ Evidence is bound to the recipe sha256: editing a recipe invalidates its evidenc
 | `catalog/benchmarks/reference-projects.json` | pinned reference projects (commit sha) |
 | `scripts/benchmark/` | `fetch-refs.sh`, `bench.py`, `run-isolated.sh` (Docker, offline), `tools-install.sh` (pinned tools, SHA-256), CI import |
 | `scripts/review/` | reviews: `review_api.py` (Gemini, Groq, Mistral, NVIDIA, OpenAI; stdlib only), `review_anthropic.py`, `review_human.py` |
-| `scripts/lab/` | maintainer dashboard on 127.0.0.1:8091: what is done, what to measure next |
 | `scripts/site/`, `site/` | public pages, generated from evidence (`build.py`), served on 127.0.0.1:8090 |
 | `demo/`, `video/` | 3D proof program (`prove.sh`) and the explainer video, built from evidence |
 | `.claude/skills/hopla-*` | Claude Code entry points |

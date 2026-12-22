@@ -1,7 +1,7 @@
 {
-  "recipe_sha256": "cfd5e379a935d51010ae8bdd0768592db1d06a552d9050710015fec265816aed",
-  "checked": "2026-12-20",
-  "hopla_version": "0.1.0",
+  "recipe_sha256": "7ec3fbe3676bc1cfbd5eeff714f1d65b3f39f207e8620ba9f621ad52a76d6647",
+  "checked": "2026-12-22",
+  "hopla_version": "0.1.11",
   "fixtures": [
     {
       "fixture": "bin-commented",
@@ -28,7 +28,23 @@
       "verify": "not_run"
     },
     {
+      "fixture": "ci-install",
+      "detected": true,
+      "apply_clears_detect": true,
+      "idempotent": true,
+      "rollback_identical": true,
+      "verify": "pass"
+    },
+    {
       "fixture": "ci-workflow",
+      "detected": true,
+      "apply_clears_detect": true,
+      "idempotent": true,
+      "rollback_identical": true,
+      "verify": "pass"
+    },
+    {
+      "fixture": "docker-chef",
       "detected": true,
       "apply_clears_detect": true,
       "idempotent": true,

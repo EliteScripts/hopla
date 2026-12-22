@@ -16,6 +16,14 @@ workflow_env_missing = "RUSTC_WRAPPER"
 [[detect]]
 workflow_env_missing = "SCCACHE_GHA_ENABLED"
 
+[[detect]]
+file = ".cargo/config.toml"
+missing = "build.rustc-wrapper"
+
+[[detect]]
+file = ".cargo/config.toml"
+missing = "build.rustc-workspace-wrapper"
+
 [[apply]]
 file = ".github/workflows"
 workflow_step = { uses = "mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba", comment = "v0.0.11" }
@@ -41,7 +49,7 @@ quote = "sccache can easily use GitHub actions cache with almost no configuratio
 
 [[source]]
 url = "https://github.com/mozilla-actions/sccache-action"
-quote = "For Rust code, the following environment variables should be set:"
+quote = "For Rust code, the following environment variables should be set: env: SCCACHE_GHA_ENABLED: \"true\" RUSTC_WRAPPER: \"sccache\""
 
 [[source]]
 url = "https://github.com/mozilla/sccache"

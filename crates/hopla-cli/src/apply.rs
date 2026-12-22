@@ -162,7 +162,7 @@ fn diagnose(root: &Path, id: &str, line: &str) -> Result<()> {
         );
     } else {
         println!(
-            "rolled back: `{line}` also fails without the recipe, so `{id}` is not the cause: a failing test or build, or dependencies not downloaded yet (`cargo fetch`). Fix it, or keep the recipe without this check: hopla apply {id} --yes --no-verify"
+            "rolled back: `{line}` also fails without the recipe, so `{id}` is not the cause. If dependencies are not downloaded yet, run `cargo fetch`, then apply again. Otherwise fix the failing build or test first: --no-verify would apply the recipe unchecked."
         );
     }
     Ok(())
@@ -250,6 +250,7 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
         before,
         after: BTreeMap::new(),
     };
+    ops::refuse_links_below(&root, &bp)?;
     fs::create_dir_all(bp.parent().unwrap())?;
     let gi = root.join(".hopla/.gitignore");
     if !gi.exists() {

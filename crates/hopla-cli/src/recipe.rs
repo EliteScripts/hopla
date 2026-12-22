@@ -40,6 +40,9 @@ pub struct Cond {
     pub missing: Option<String>,
     pub present: Option<String>,
     pub env_unset: Option<String>,
+    /// HCS-020: Cargo would take this key from no config file it reads and no variable (`.cargo/config.toml`
+    /// overrides Cargo.toml, the environment overrides both).
+    pub cargo_unset: Option<String>,
     /// HCS-024: a non-release workflow runs cargo and lacks this action.
     pub workflow_missing: Option<String>,
     /// HCS-025: a non-release workflow has a step using `uses` without the `key` input.
@@ -424,6 +427,7 @@ impl Recipe {
                 c.missing.is_some(),
                 c.present.is_some(),
                 c.env_unset.is_some(),
+                c.cargo_unset.is_some(),
                 c.workflow_missing.is_some(),
                 c.workflow_input_missing.is_some(),
                 c.exists_any.is_some(),
@@ -498,7 +502,10 @@ impl Recipe {
                     format!("detect[{i}] dockerfile_chef can only be true"),
                 ));
             }
-            for k in [&c.missing, &c.present].into_iter().flatten() {
+            for k in [&c.missing, &c.present, &c.cargo_unset]
+                .into_iter()
+                .flatten()
+            {
                 if key_path(k).is_none() {
                     e.push(v("HCS-022", format!("detect[{i}] invalid key path `{k}`")));
                 }

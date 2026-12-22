@@ -1,0 +1,16 @@
+{
+  "recipe_sha256": "7ec3fbe3676bc1cfbd5eeff714f1d65b3f39f207e8620ba9f621ad52a76d6647",
+  "reviewer": "model:nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+  "vendor": "nvidia",
+  "verdict": "block",
+  "date": "2026-12-22",
+  "findings": [
+    "OS restricted to Linux only (`os = [\"linux\"]`) but sccache supports macOS and Windows; this incorrectly limits applicability",
+    "Detect logic checks only Cargo config (`build.rustc-wrapper`, `build.rustc-workspace-wrapper`) but ignores `RUSTC_WRAPPER` environment variable which takes precedence over config; recipe change will be ineffective if env var is set",
+    "Source quotes point to GitHub repo root (https://github.com/mozilla/sccache) not specific documentation pages; quotes cannot be verified as current official guidance",
+    "Critical limitation from source quote \"Incrementally compiled crates are not cached by default\" is not surfaced in recipe \u2014 users may expect incremental compilation caching that sccache does not provide by default",
+    "Fixture `bin-optimized` shows `detected: false` but `apply_clears_detect: false`, `idempotent: false`, `rollback_identical: false` \u2014 suggests detect/apply contract not cleanly handled for already-configured projects",
+    "No guidance on sccache configuration (cache directory, size limits, storage backend) which is required for production use",
+    "Bench only measures \"cold cargo build with warm sccache cache\" scenario; no truly cold (empty cache) or warm cargo build measurements"
+  ]
+}

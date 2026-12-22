@@ -351,7 +351,8 @@ fn a_recipe_whose_tool_is_missing_is_refused_before_writing_hcs031() {
             .output()
             .unwrap()
     };
-    let out = run(&["apply", "rust-sccache-local", "--yes"]);
+    // --allow-unproven: this test is about HCS-031, not the status gate.
+    let out = run(&["apply", "rust-sccache-local", "--yes", "--allow-unproven"]);
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(!out.status.success(), "{err}");
     assert!(
@@ -364,4 +365,32 @@ fn a_recipe_whose_tool_is_missing_is_refused_before_writing_hcs031() {
     assert!(out.status.success());
     assert!(String::from_utf8_lossy(&out.stdout).contains("--yes refuses until it is"));
     fs::remove_dir_all(&dir).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_linked_workflows_directory_is_refused_and_nothing_outside_changes_hcs028() {
+    let p = project("linked-dir");
+    let outside = p.with_file_name(format!(
+        "{}-outside",
+        p.file_name().unwrap().to_string_lossy()
+    ));
+    let _ = fs::remove_dir_all(&outside);
+    fs::rename(p.join(".github"), &outside).unwrap();
+    std::os::unix::fs::symlink(&outside, p.join(".github")).unwrap();
+    let before = read_all(&outside);
+    let o = hopla(&p, &["apply", ID, "--yes", "--no-verify"]);
+    assert!(!o.status.success());
+    assert!(
+        String::from_utf8_lossy(&o.stderr).contains("HCS-028"),
+        "{}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+    assert_eq!(
+        read_all(&outside),
+        before,
+        "the linked directory is untouched"
+    );
+    fs::remove_dir_all(&p).unwrap();
+    fs::remove_dir_all(&outside).unwrap();
 }

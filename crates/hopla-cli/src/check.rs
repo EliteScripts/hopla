@@ -159,6 +159,9 @@ fn run_verify(r: &Recipe, dir: &Path, target: &Path) -> VerifyResult {
             if let Some(var) = &c.env_unset {
                 cmd.env_remove(var);
             }
+            for var in c.cargo_unset.iter().flat_map(|k| ops::cargo_env_names(k)) {
+                cmd.env_remove(var);
+            }
         }
         match cmd.output() {
             Ok(o) if o.status.success() => {}

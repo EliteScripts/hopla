@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build site/data.js from engine output and evidence files. No figure is typed by hand."""
-import json
+import statistics, json
 import os, pathlib, re, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -80,8 +80,9 @@ def llms(recipes):
         gain = "No significant gain measured yet"
         if faster:
             b = min(faster, key=lambda b: b["delta_pct"])
-            gain = (f"Best measured gain {b['delta_pct']:+.1f} % ({b['project']}, {b['scenario']}), "
-                    f"significant and faster in {len(faster)} of {len(r['bench'])} measurements")
+            med = statistics.median(x["delta_pct"] for x in r["bench"])
+            gain = (f"Median of {len(r['bench'])} measurements {med:+.1f} %, significant and faster in "
+                    f"{len(faster)}; best {b['delta_pct']:+.1f} % ({b['project']}, {b['scenario']})")
         lines.append(f"- {r['id']} ({r['status']}): {r['title']}. {gain}. "
                      f"Code: {REPO}/blob/main/catalog/recipes/{r['id']}.toml Evidence: {REPO}/tree/main/catalog/evidence/{r['id']}")
     text = f"""# HOPLA

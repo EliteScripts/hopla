@@ -1,6 +1,6 @@
 {
-  "recipe_sha256": "1a84452d1e96dffad969f316284b4dc9829f33f8f073a190d4ecd5aba92432cb",
-  "checked": "2026-12-20",
+  "recipe_sha256": "62abf1caf3a59659e50ab50c0c8e5c0ae580f73d6575683c61f226ca1585332d",
+  "checked": "2026-12-22",
   "results": [
     {
       "url": "https://github.com/mozilla-actions/sccache-action",

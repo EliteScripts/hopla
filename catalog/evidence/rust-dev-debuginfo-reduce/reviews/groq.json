@@ -1,12 +1,13 @@
 {
-  "recipe_sha256": "81a5a74b468488283dc753a771ee79aa514924528677e691d051cea269f1470d",
+  "recipe_sha256": "204b3236466224c30fe7cdb4152ddf378e94aaf48e0f2d8391ade928970b3aa6",
   "reviewer": "model:groq/qwen/qwen3.8-27b",
   "vendor": "groq",
   "verdict": "pass",
-  "date": "2026-12-20",
+  "date": "2026-12-22",
   "findings": [
-    "The `detect` logic only checks for the absence of `profile.dev.debug` in `Cargo.toml`. It does not check if the value is already set to `line-tables-only` or `0`. While the `apply` step is idempotent (setting it to the same value), the `detect` step will report `true` for projects that have already optimized their debug info, potentially leading to unnecessary 'application' reports or confusion, though the engine's idempotence check handles the actual file write safely.",
-    "The recipe restricts `os` to `linux`. While `line-tables-only` is supported on other platforms (macOS, Windows), the restriction is a safe conservative choice but limits applicability. This is a minor limitation, not a defect.",
-    "The benchmark evidence shows that for `axum` and `ripgrep` cold builds, the improvement is not statistically significant (CI includes 0). Only `typos` and `ripgrep` incremental builds show significant improvements. This suggests the benefit is highly project-dependent and may be negligible for some workloads, but the recipe is still valid as an optimization for those where it helps."
+    "The `os = [\"linux\"]` restriction in `applies` is unnecessarily restrictive; `line-tables-only` is supported on all platforms (macOS, Windows) and the change is safe there. This limits applicability without technical justification.",
+    "The `rustc = \">=1.71\"` requirement is likely incorrect or overly conservative. The `line-tables-only` debuginfo level was stabilized in Rust 1.71, but the feature is available in earlier versions via nightly or may have been backported. More importantly, the benchmark evidence uses rustc 1.100.0, which is far newer, so the lower bound is not validated by the provided evidence. However, since 1.71 is the documented stabilization version, this is a minor caveat rather than a defect.",
+    "The benchmark for `axum` cold build shows a non-significant improvement (-2.3%, CI95 includes 0), which is expected for smaller projects where debuginfo generation is not the bottleneck. This is not a defect but a limitation of the evidence for small projects.",
+    "The `detect` logic checks for `missing = \"profile.dev.debug\"` in `Cargo.toml` and `cargo_unset = \"profile.dev.debug\"`. This correctly identifies projects that do not explicitly set the debug level, allowing the recipe to apply the default-optimizing change. The logic is sound."
   ]
 }

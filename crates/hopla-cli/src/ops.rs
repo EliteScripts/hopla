@@ -65,6 +65,7 @@ pub fn write_atomic(path: &Path, bytes: impl AsRef<[u8]>) -> Result<()> {
         .parent()
         .filter(|d| !d.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
+    refuse_linked_dir(dir)?;
     let tmp = dir.join(format!(".{}.hopla-tmp", name.to_string_lossy()));
     // A temporary file left by a crash goes first; `create_new` then never follows a planted link.
     let _ = fs::remove_file(&tmp);
@@ -76,6 +77,36 @@ pub fn write_atomic(path: &Path, bytes: impl AsRef<[u8]>) -> Result<()> {
     #[cfg(unix)]
     if let Ok(d) = fs::File::open(dir) {
         let _ = d.sync_all();
+    }
+    Ok(())
+}
+
+/// HCS-028: a directory on the way to a written file must not be a link either (`.cargo`, `.github`,
+/// `.hopla` pointing elsewhere would move the write out of the project). Paths come from a canonical
+/// project root, so a canonical form that differs means a link below it.
+fn refuse_linked_dir(dir: &Path) -> Result<()> {
+    let abs = std::path::absolute(dir)?;
+    if fs::canonicalize(&abs).is_ok_and(|c| c != abs) {
+        bail!(
+            "HCS-028: {} goes through a symbolic link; hopla does not write through links",
+            dir.display()
+        );
+    }
+    Ok(())
+}
+
+/// HCS-028: refuses before creating any directory when one between `root` and `path` is a link.
+pub fn refuse_links_below(root: &Path, path: &Path) -> Result<()> {
+    for a in path.ancestors().skip(1) {
+        if a == root || !a.starts_with(root) {
+            break;
+        }
+        if fs::symlink_metadata(a).is_ok_and(|m| m.file_type().is_symlink()) {
+            bail!(
+                "HCS-028: {} is a symbolic link; hopla does not write through links",
+                a.display()
+            );
+        }
     }
     Ok(())
 }
@@ -109,10 +140,55 @@ fn has_key(doc: &DocumentMut, key: &str) -> bool {
 }
 
 /// Env conditions are evaluated against `env` (the caller decides: real env, or a clean one for fixtures).
+/// The variables that set a Cargo config key (HCS-020 `cargo_unset`): `CARGO_<KEY>`, plus Cargo's
+/// short names for the two wrappers. A key under `package.*` has none.
+pub fn cargo_env_names(key: &str) -> Vec<String> {
+    let mut v = Vec::new();
+    if !key.contains('*') {
+        v.push(format!(
+            "CARGO_{}",
+            key.to_uppercase().replace(['.', '-'], "_")
+        ));
+    }
+    match key {
+        "build.rustc-wrapper" => v.push("RUSTC_WRAPPER".into()),
+        "build.rustc-workspace-wrapper" => v.push("RUSTC_WORKSPACE_WRAPPER".into()),
+        _ => {}
+    }
+    v
+}
+
+/// HCS-020 `cargo_unset`: the key is set by none of the config files Cargo reads for this project
+/// (`.cargo/config.toml` or `.cargo/config` in the project dir and every parent, then `$CARGO_HOME`)
+/// and by none of its variables. Otherwise a recipe writing it to Cargo.toml would change nothing.
+fn cargo_unset(root: &Path, key: &str, env: &dyn Fn(&str) -> Option<String>) -> Result<bool> {
+    if cargo_env_names(key)
+        .iter()
+        .any(|n| env(n).is_some_and(|v| !v.is_empty()))
+    {
+        return Ok(false);
+    }
+    let home = env("CARGO_HOME")
+        .map(PathBuf::from)
+        .or_else(|| env("HOME").map(|h| PathBuf::from(h).join(".cargo")));
+    let dirs = root.ancestors().map(|d| d.join(".cargo")).chain(home);
+    for d in dirs {
+        for name in ["config.toml", "config"] {
+            let p = d.join(name);
+            if p.is_file() && has_key(&load(&p)?, key) {
+                return Ok(false);
+            }
+        }
+    }
+    Ok(true)
+}
+
 pub fn detect(root: &Path, conds: &[Cond], env: &dyn Fn(&str) -> Option<String>) -> Result<bool> {
     for c in conds {
         let ok = if let Some(var) = &c.env_unset {
             env(var).is_none_or(|v| v.is_empty())
+        } else if let Some(k) = &c.cargo_unset {
+            cargo_unset(root, k, env)?
         } else if let Some(action) = &c.workflow_missing {
             workflows(root)?
                 .iter()
@@ -283,6 +359,7 @@ pub fn apply(root: &Path, ops: &[Op], backup: &mut Backup) -> Result<()> {
         for (k, v) in &op.set {
             set_key(&mut doc, k, to_edit(v)?)?;
         }
+        refuse_links_below(root, &path)?;
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;
         }
@@ -384,6 +461,84 @@ mod tests {
         assert_eq!(fs::read_to_string(&p).unwrap(), "new");
         assert_eq!(fs::read_to_string(&outside).unwrap(), "keep");
         assert!(fs::symlink_metadata(&tmp).is_err());
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_directory_on_the_way_is_refused_before_any_write_hcs028() {
+        use std::os::unix::fs::symlink;
+        let d = scratch("dir-link");
+        let outside = d.join("outside");
+        fs::create_dir(&outside).unwrap();
+        fs::write(outside.join("config.toml"), "keep").unwrap();
+        let proj = d.join("p");
+        fs::create_dir(&proj).unwrap();
+        symlink(&outside, proj.join(".cargo")).unwrap();
+        let p = proj.join(".cargo").join("config.toml");
+        let err = write_atomic(&p, "x").unwrap_err();
+        assert!(format!("{err:#}").contains("HCS-028"), "{err:#}");
+        assert!(refuse_links_below(&proj, &p).is_err());
+        assert!(refuse_links_below(&proj, &proj.join(".cargo/sub/f")).is_err());
+        assert_eq!(
+            fs::read_to_string(outside.join("config.toml")).unwrap(),
+            "keep"
+        );
+        assert_eq!(
+            fs::read_dir(&outside).unwrap().count(),
+            1,
+            "no temporary file left outside"
+        );
+        // A real directory is fine.
+        fs::create_dir(proj.join("real")).unwrap();
+        assert!(refuse_links_below(&proj, &proj.join("real/f")).is_ok());
+        write_atomic(&proj.join("real/f"), "ok").unwrap();
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn cargo_unset_sees_every_config_cargo_reads_and_its_variables_hcs020() {
+        let d = scratch("cargo-unset");
+        let proj = d.join("ws").join("p");
+        fs::create_dir_all(&proj).unwrap();
+        let none = |_: &str| None;
+        let key = "profile.dev.debug";
+        assert!(cargo_unset(&proj, key, &none).unwrap());
+        // The variable Cargo maps to the key, and the wrapper's short name.
+        let var = |n: &str| (n == "CARGO_PROFILE_DEV_DEBUG").then(|| "0".to_string());
+        assert!(!cargo_unset(&proj, key, &var).unwrap());
+        let wrap = |n: &str| (n == "RUSTC_WRAPPER").then(|| "sccache".to_string());
+        assert!(!cargo_unset(&proj, "build.rustc-wrapper", &wrap).unwrap());
+        let empty = |n: &str| (n == "CARGO_PROFILE_DEV_DEBUG").then(String::new);
+        assert!(
+            cargo_unset(&proj, key, &empty).unwrap(),
+            "an empty value sets nothing"
+        );
+        // A config in a parent directory, legacy name included.
+        fs::create_dir_all(d.join("ws/.cargo")).unwrap();
+        fs::write(d.join("ws/.cargo/config"), "[profile.dev]\ndebug = true\n").unwrap();
+        assert!(!cargo_unset(&proj, key, &none).unwrap());
+        fs::remove_dir_all(d.join("ws/.cargo")).unwrap();
+        // $CARGO_HOME.
+        let home = d.join("home");
+        fs::create_dir_all(&home).unwrap();
+        fs::write(
+            home.join("config.toml"),
+            "[profile.dev.package.\"*\"]\ndebug = 1\n",
+        )
+        .unwrap();
+        let h = home.to_string_lossy().into_owned();
+        let ch = move |n: &str| (n == "CARGO_HOME").then(|| h.clone());
+        assert!(!cargo_unset(&proj, "profile.dev.package.*.debug", &ch).unwrap());
+        assert!(cargo_unset(&proj, key, &ch).unwrap());
+        assert_eq!(
+            cargo_env_names("profile.dev.package.*.debug"),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            cargo_env_names("build.rustc-wrapper"),
+            ["CARGO_BUILD_RUSTC_WRAPPER", "RUSTC_WRAPPER"]
+        );
         fs::remove_dir_all(&d).unwrap();
     }
 

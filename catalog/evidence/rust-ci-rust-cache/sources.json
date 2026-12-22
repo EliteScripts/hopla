@@ -1,6 +1,6 @@
 {
   "recipe_sha256": "40ca39431c28ddd416b21898327b7ce4f161bf6aa94a815411b7a7062da60555",
-  "checked": "2026-12-20",
+  "checked": "2026-12-22",
   "results": [
     {
       "url": "https://github.com/Swatinem/rust-cache",

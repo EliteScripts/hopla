@@ -1,13 +1,13 @@
 {
-  "recipe_sha256": "04045054eb8533b30c747a82d6c23d9bd90c82ac4fa3614a6c392480efec6f33",
+  "recipe_sha256": "cdc4d3c6d79f1fef4a59b9ff01ab64bfb0650231e36e3bb101592ff738da89f7",
   "reviewer": "model:groq/qwen/qwen3.8-27b",
   "vendor": "groq",
   "verdict": "pass",
-  "date": "2026-12-21",
+  "date": "2026-12-22",
   "findings": [
-    "The benchmark evidence shows mixed results: while `bat` incremental build improved significantly (-50.1%), other projects like `axum` and `ripgrep` showed no significant improvement or slight regressions in cold builds. The recipe's benefit is not universal.",
-    "The recipe only applies to Linux (`os = [\"linux\"]`), which is correct for `split-debuginfo = unpacked` as it relies on ELF `.dwo` files. However, the source quote mentions 'windows-gnu' as a default for 'off', implying the setting might be relevant there too, but the recipe correctly restricts to Linux where the optimization is most impactful and well-supported.",
-    "The `detect` logic checks for the absence of `profile.dev.split-debuginfo`. If a user has explicitly set it to `off` or `packed`, the recipe will still apply and change it to `unpacked`, potentially overriding an intentional choice. A more robust detect might check if it is not already `unpacked`.",
-    "The `verify` step runs `cargo build --offline` and `cargo test --offline`. This is appropriate for the engine's fixtures but does not validate the actual performance benefit or debug info usability in a real project context, which is expected given the constraints."
+    "The benchmark evidence shows mixed results: while `bat` incremental build improved significantly (-50.1%), other projects like `axum` and `ripgrep` showed no significant improvement or slight regressions in cold builds. This suggests the optimization is highly dependent on project size and debug info volume.",
+    "The recipe only applies to Linux (`os = [\"linux\"]`), which is correct for `split-debuginfo = unpacked` as it relies on ELF `.dwo` files. However, the source quote mentions 'windows-gnu' as a default for 'off', implying this optimization might be relevant for Windows too, but the recipe explicitly excludes it. This is a safe limitation but worth noting.",
+    "The `detect` logic checks for the absence of `profile.dev.split-debuginfo` in `Cargo.toml` and via `cargo_unset`. This is robust but assumes the user hasn't set it via environment variables or other means that might override the Cargo.toml setting. The `apply` step sets it in `Cargo.toml`, which is the standard way to persist this setting.",
+    "The `verify` step runs `cargo build --offline` and `cargo test --offline`. This is appropriate for a compilation optimization that doesn't change runtime behavior, but it doesn't verify that the debug info is actually split (e.g., by checking for `.dwo` files). However, this is a minor caveat as the primary goal is build performance, not debug info structure."
   ]
 }

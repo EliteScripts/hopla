@@ -6,11 +6,10 @@ applies = { tool = "cargo", rustc = "*", os = ["linux"] }
 requires = ["sccache"]
 
 [[detect]]
-env_unset = "RUSTC_WRAPPER"
+cargo_unset = "build.rustc-wrapper"
 
 [[detect]]
-file = ".cargo/config.toml"
-missing = "build.rustc-wrapper"
+cargo_unset = "build.rustc-workspace-wrapper"
 
 [[apply]]
 file = ".cargo/config.toml"

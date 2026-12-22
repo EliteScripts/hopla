@@ -8,6 +8,9 @@ applies = { tool = "cargo", rustc = ">=1.41", os = ["linux"] }
 file = "Cargo.toml"
 missing = "profile.dev.package.*.debug"
 
+[[detect]]
+cargo_unset = "profile.dev.package.*.debug"
+
 [[apply]]
 file = "Cargo.toml"
 set = { "profile.dev.package.*.debug" = false }

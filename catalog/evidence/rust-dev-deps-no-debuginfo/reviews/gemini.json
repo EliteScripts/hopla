@@ -1,12 +1,10 @@
 {
-  "recipe_sha256": "6148f4a4cc96e644677d17afe2eeb69413a497074657dd419374ccb82e4783d0",
+  "recipe_sha256": "946dc24f2e22324d2e359a1938bfc5311a603a35278b12af685c50fae9340ecd",
   "reviewer": "model:gemini/gemini-3.8-flash",
   "vendor": "gemini",
   "verdict": "pass",
-  "date": "2026-12-21",
+  "date": "2026-12-22",
   "findings": [
-    "Disabling debuginfo for dependencies (`debug = false`) prevents debuggers from inspecting stack frames or stepping into dependency source code, and strips line numbers and file paths from panic backtraces (`RUST_BACKTRACE=1`) when panics originate inside dependencies.",
-    "The recipe is artificially restricted to `os = [\"linux\"]`, though Cargo package profile overrides are cross-platform and work equally well on macOS and Windows.",
-    "If applied to a non-root member `Cargo.toml` in a Cargo workspace, Cargo will ignore the profile setting and emit a warning; profile settings are only effective in the workspace root."
+    "Disabling debuginfo for dependencies (`profile.dev.package.\"*\".debug = false`) reduces disk usage and link times, but prevents stepping into external crate code in debuggers and removes line numbers/file locations from dependency frames in panic backtraces."
   ]
 }

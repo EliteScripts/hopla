@@ -167,17 +167,18 @@
   function cards() {
     if (!$("cards")) return;
     const best = r => r.bench.filter(b => b.significant && b.delta_pct < 0).sort((x, y) => x.delta_pct - y.delta_pct)[0];
-    const list = [...data.recipes].sort((x, y) => ((best(x) || {}).delta_pct ?? 0) - ((best(y) || {}).delta_pct ?? 0));
+    // The headline is the median of every measurement, not the best case (which is named as such).
+    const median = r => { const ds = r.bench.map(x => x.delta_pct).sort((x, y) => x - y), h = ds.length >> 1; return ds.length ? (ds.length % 2 ? ds[h] : (ds[h - 1] + ds[h]) / 2) : 0; };
+    const list = [...data.recipes].sort((x, y) => (best(x) ? median(x) : 0) - (best(y) ? median(y) : 0));
     $("cards").replaceChildren(...list.map(r => {
       const b = best(r), li = el("li", { "data-gain": b ? "yes" : "no" }), tags = el("p", { class: "tags" });
       const tool = r.id.split("-")[0], where = /-ci-/.test(r.id) ? "ci" : "local";
       tags.append(el("span", {}, tool === "rust" ? "Rust" : tool), el("span", {}, t("tag." + where)), el("span", {}, t("st." + r.status)));
       li.append(tags, el("h3", {}, short(r.id)), el("p", { class: "fine" }, title(r)));
-      li.append(b ? el("p", { class: "gain" }, `${num(b.delta_pct, 0, true)} %`) : el("p", { class: "gain none" }, t(r.bench.length ? "bl.nogain" : "bl.nobench")));
-      const k = r.bench.filter(x => x.significant && x.delta_pct < 0).length;
-      const ds = r.bench.map(x => x.delta_pct).sort((x, y) => x - y), h = ds.length >> 1;
-      const m = num(ds.length % 2 ? ds[h] : (ds[h - 1] + ds[h]) / 2, 0, true);
-      if (b) li.append(el("p", { class: "fine" }, `${b.project.split("@")[0]}, ${t("sc." + b.scenario)}` + (r.bench.length > 1 ? `; ${t("cards.n", { k, m, n: r.bench.length })}` : "")));
+      const many = r.bench.length > 1, k = r.bench.filter(x => x.significant && x.delta_pct < 0).length;
+      li.append(b ? el("p", { class: "gain" }, `${num(many ? median(r) : b.delta_pct, 0, true)} %`) : el("p", { class: "gain none" }, t(r.bench.length ? "bl.nogain" : "bl.nobench")));
+      const at = b && `${b.project.split("@")[0]}, ${t("sc." + b.scenario)}`;
+      if (b) li.append(el("p", { class: "fine" }, many ? t("cards.n", { n: r.bench.length, k, g: num(b.delta_pct, 0, true), where: at }) : at));
       // The proof behind the card, one click away: the recipe's code and its measurement files.
       const repo = (window.HOPLA_CONFIG || {}).repo_url;
       if (typeof repo === "string" && /^https:\/\//.test(repo)) {

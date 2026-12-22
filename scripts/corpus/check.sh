@@ -17,7 +17,9 @@ snap() { { git -C "$P" diff HEAD; git -C "$P" ls-files --others --exclude-standa
 parses() {
   case "$1" in
     *.toml) python3 -I -c 'import sys, tomllib; tomllib.load(open(sys.argv[1], "rb"))' "$1" ;;
-    *.yml|*.yaml) ruby -ryaml -e 'YAML.load_file(ARGV[0])' "$1" ;;
+    *.yml|*.yaml)
+      if python3 -I -c 'import yaml' 2>/dev/null; then python3 -I -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' "$1"
+      else ruby -ryaml -e 'YAML.load_file(ARGV[0])' "$1"; fi ;;
     *) true ;;
   esac
 }
@@ -26,6 +28,10 @@ changed() { git -C "$P" diff --name-only HEAD; git -C "$P" ls-files --others --e
 # Dependencies first, so the build checks can run offline like the recipes' own checks.
 (cd "$P" && { cargo fetch --locked || cargo fetch; }) > "$O/log/fetch.txt" 2>&1 || note "cargo fetch fails: $(last "$O/log/fetch.txt")"
 base=$(snap)
+# A copy of every non-ignored file, to compare only what HOPLA touched after builds (a build script
+# may rewrite tracked files itself, as zoxide's shell completions).
+copy=$(mktemp -d)
+git -C "$P" ls-files -co --exclude-standard | grep -v -E '^(target|\.hopla)/' | tar -C "$P" -cf - -T - | tar -C "$copy" -xf -
 
 # 1. Audit.
 "$H" audit "$P" --json > "$O/audit.json" 2> "$O/log/audit.err"; rc=$?
@@ -58,10 +64,14 @@ done
 
 # 4. All applicable recipes together, then the project's own build and tests (and image, if a
 #    recipe edits the Dockerfile). On failure: the same check without HOPLA, then one recipe at a time.
+# Alternatives (rust-ci-rust-cache, rust-ci-sccache) exclude each other: the second one then has
+# nothing to do and is not counted as applied.
 applied=()
 for id in "${applicable[@]}"; do
-  "$H" apply "$id" --path "$P" --yes --no-verify --allow-unproven > /dev/null 2>&1 && applied+=("$id")
+  "$H" apply "$id" --path "$P" --yes --no-verify --allow-unproven > "$O/log/all-$id.txt" 2>&1 \
+    && grep -q '^applied `' "$O/log/all-$id.txt" && applied+=("$id")
 done
+touched=$(changed | sort -u)
 # Only the checks a change can affect: cargo for Cargo.toml or .cargo/config.toml, docker for the Dockerfile.
 checks=()
 [ -n "$(git -C "$P" diff --name-only HEAD -- Cargo.toml .cargo/config.toml)" ] && checks+=("cargo build --offline" "cargo test --offline")
@@ -72,7 +82,10 @@ for c in "${checks[@]}"; do run "$c" || failed+=("$c"); done
 for ((i=${#applied[@]}-1; i>=0; i--)); do
   "$H" rollback "${applied[i]}" --path "$P" > /dev/null 2>&1 || anomaly "${applied[i]}: rollback after the checks failed"
 done
-[ "$(snap)" = "$base" ] || anomaly "rollback of every applied recipe did not restore every byte"
+for f in $touched; do
+  if [ -e "$copy/$f" ]; then cmp -s "$copy/$f" "$P/$f" || anomaly "$f: not restored byte for byte after rolling back every recipe"
+  else [ ! -e "$P/$f" ] || anomaly "$f: created by a recipe, still there after rolling back every recipe"; fi
+done
 [ -e "$P/.hopla" ] && anomaly ".hopla/ left after the last rollback"
 for c in "${failed[@]}"; do
   if ! run "$c"; then note "\`$c\` fails without HOPLA too: $(last "$O/log/check.txt")"; continue; fi
@@ -85,5 +98,6 @@ for c in "${failed[@]}"; do
   done
   anomaly "\`$c\` passes without HOPLA and fails with its recipes (${culprit:+alone:}${culprit:-only all together}): $(last "$O/log/check.txt")"
 done
+rm -rf "$copy"
 echo "${#applicable[@]} applicable, ${#checks[@]} check(s), ${#failed[@]} failing with the recipes"
 [ ! -s "$O/anomalies.txt" ]

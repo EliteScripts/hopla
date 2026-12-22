@@ -1,13 +1,12 @@
 {
-  "recipe_sha256": "1a84452d1e96dffad969f316284b4dc9829f33f8f073a190d4ecd5aba92432cb",
+  "recipe_sha256": "62abf1caf3a59659e50ab50c0c8e5c0ae580f73d6575683c61f226ca1585332d",
   "reviewer": "model:groq/qwen/qwen3.8-27b",
   "vendor": "groq",
   "verdict": "pass",
-  "date": "2026-12-20",
+  "date": "2026-12-22",
   "findings": [
-    "Recipe restricts `os` to `linux`, but sccache-action and RUSTC_WRAPPER are also supported on macOS and Windows; this is a conservative limitation, not a defect.",
-    "Detect logic requires the absence of `Swatinem/rust-cache`. If a project uses both rust-cache and sccache, the recipe will not apply, which is safe but may miss an optimization opportunity.",
-    "Verify step runs `cargo build --offline` on a dependency-free fixture, which does not exercise sccache caching behavior; however, this is consistent with HOPLA's fixture-based verification model and does not indicate a defect in the recipe itself.",
-    "Benchmark shows significant speedup (65.9% median reduction) with 100% cache hit rate on the recipe variant, supporting the effectiveness of the change."
+    "The recipe applies `RUSTC_WRAPPER=sccache` globally to the workflow, which may interfere with other tools that rely on `RUSTC_WRAPPER` (e.g., `cargo-llvm-lines`, `cargo-udeps`, or custom wrappers) if they are used in the same job.",
+    "The `detect` logic checks for the absence of `Swatinem/rust-cache`, but does not check for other potential cache mechanisms or conflicting `RUSTC_WRAPPER` settings that might already be present in the workflow environment, potentially leading to unexpected behavior if a user has a custom wrapper setup.",
+    "The `applies` field restricts `os` to `linux`, but `sccache` also supports macOS and Windows. This is a conservative limitation, not a defect, but it means the recipe will not be applied to non-Linux CI environments even if they could benefit from it."
   ]
 }

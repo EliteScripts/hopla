@@ -8,6 +8,9 @@ applies = { tool = "cargo", rustc = ">=1.65", os = ["linux"] }
 file = "Cargo.toml"
 missing = "profile.dev.split-debuginfo"
 
+[[detect]]
+cargo_unset = "profile.dev.split-debuginfo"
+
 [[apply]]
 file = "Cargo.toml"
 set = { "profile.dev.split-debuginfo" = "unpacked" }

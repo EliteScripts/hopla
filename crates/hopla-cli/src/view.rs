@@ -375,7 +375,11 @@ mod tests {
         mk("1/2/3/g");
         let got: Vec<String> = find_projects(&d)
             .iter()
-            .map(|p| p.strip_prefix(&d).unwrap().display().to_string())
+            .map(|p| {
+                let rel = p.strip_prefix(&d).unwrap();
+                let parts: Vec<_> = rel.iter().map(|c| c.to_string_lossy()).collect();
+                parts.join("/")
+            })
             .collect();
         assert_eq!(got, ["1/2/3/g", "a", "group/b"]);
         fs::remove_dir_all(&d).unwrap();

@@ -1,0 +1,2 @@
+# Recipes and evidence are hashed byte for byte (HCS-060): no line-ending conversion, ever.
+* text=auto eol=lf

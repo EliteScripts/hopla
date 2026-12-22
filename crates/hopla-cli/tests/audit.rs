@@ -2,6 +2,9 @@
 
 use std::process::Command;
 
+mod common;
+use common::{catalog, copy, offer_everywhere};
+
 fn hopla(args: &[&str]) -> (bool, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_hopla"))
         .args(args)
@@ -72,23 +75,12 @@ fn repo_catalog_is_valid_indexed_and_never_overclaims() {
     }
 }
 
-fn copy_dir(src: &std::path::Path, dst: &std::path::Path) {
-    std::fs::create_dir_all(dst).unwrap();
-    for e in std::fs::read_dir(src).unwrap().flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            copy_dir(&p, &dst.join(e.file_name()));
-        } else {
-            std::fs::copy(&p, dst.join(e.file_name())).unwrap();
-        }
-    }
-}
-
 #[test]
 fn community_reviews_count_as_one_vendor_and_any_can_block_hcs050() {
     let dst = std::env::temp_dir().join(format!("hopla-community-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dst);
-    copy_dir(std::path::Path::new(CATALOG), &dst);
+    copy(std::path::Path::new(CATALOG), &dst);
+    offer_everywhere(&dst);
     let id = "rust-ci-sccache";
     let reviews = dst.join("evidence").join(id).join("reviews");
     let old: serde_json::Value =
@@ -130,15 +122,17 @@ fn community_reviews_count_as_one_vendor_and_any_can_block_hcs050() {
 
 #[test]
 fn projects_lists_each_cargo_project_and_audit_puts_verified_recipes_first() {
+    let cat = catalog();
+    let cat = cat.to_str().unwrap();
     let fx = std::path::Path::new(CATALOG).join("fixtures");
     let dst = std::env::temp_dir().join(format!("hopla-projects-cli-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dst);
-    copy_dir(&fx.join("bin-minimal"), &dst.join("one"));
-    copy_dir(&fx.join("bin-optimized"), &dst.join("group/two"));
-    copy_dir(&fx.join("bin-minimal"), &dst.join("target/skipped"));
+    copy(&fx.join("bin-minimal"), &dst.join("one"));
+    copy(&fx.join("bin-optimized"), &dst.join("group/two"));
+    copy(&fx.join("bin-minimal"), &dst.join("target/skipped"));
     let d = dst.to_str().unwrap();
 
-    let (ok, out) = hopla(&["projects", d, "--catalog", CATALOG]);
+    let (ok, out) = hopla(&["projects", d, "--catalog", cat]);
     assert!(ok, "{out}");
     assert!(
         out.contains("Cargo projects in") && out.contains("(2)"),
@@ -163,7 +157,7 @@ fn projects_lists_each_cargo_project_and_audit_puts_verified_recipes_first() {
         one.to_str().unwrap(),
         "--no-target-size",
         "--catalog",
-        CATALOG,
+        cat,
     ]);
     assert!(ok, "{out}");
     let todo: Vec<&str> = out
@@ -187,28 +181,25 @@ fn projects_lists_each_cargo_project_and_audit_puts_verified_recipes_first() {
 #[test]
 fn a_recipe_a_review_blocks_is_shown_blocked_never_as_a_todo_hcs052() {
     use sha2::{Digest, Sha256};
-    fn copy(src: &std::path::Path, dst: &std::path::Path) {
-        std::fs::create_dir_all(dst).unwrap();
-        for e in std::fs::read_dir(src).unwrap().flatten() {
-            let to = dst.join(e.file_name());
-            if e.path().is_dir() {
-                copy(&e.path(), &to);
-            } else {
-                std::fs::copy(e.path(), &to).unwrap();
-            }
-        }
-    }
     let id = "rust-dev-debuginfo-reduce";
     let fixture = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../catalog/fixtures/bin-minimal"
     );
-    let (ok, out) = hopla(&["audit", fixture, "--no-target-size", "--catalog", CATALOG]);
+    let live = catalog();
+    let (ok, out) = hopla(&[
+        "audit",
+        fixture,
+        "--no-target-size",
+        "--catalog",
+        live.to_str().unwrap(),
+    ]);
     assert!(ok && out.contains(&format!(". {id} ")), "{out}");
 
     let cat = std::env::temp_dir().join(format!("hopla-blocked-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&cat);
     copy(std::path::Path::new(CATALOG), &cat);
+    offer_everywhere(&cat);
     // One named by an audit finding, one found by its detect alone.
     let ids = [id, "rust-dev-split-debuginfo"];
     for id in ids {

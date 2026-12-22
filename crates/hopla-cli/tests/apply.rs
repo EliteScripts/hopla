@@ -3,12 +3,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .unwrap()
-}
+mod common;
+use common::{catalog, copy, offer_everywhere, repo};
 
 /// The engine reads Cargo's own variables (HCS-020 `cargo_unset`): run it without the caller's,
 /// so a CI that sets `CARGO_PROFILE_DEV_DEBUG` gets the same result as a bare shell.
@@ -31,21 +27,9 @@ fn hopla(cwd: &Path, args: &[&str]) -> Output {
     bin()
         .args(args)
         .current_dir(cwd)
-        .env("HOPLA_CATALOG", repo().join("catalog"))
+        .env("HOPLA_CATALOG", catalog())
         .output()
         .unwrap()
-}
-
-fn copy(src: &Path, dst: &Path) {
-    fs::create_dir_all(dst).unwrap();
-    for e in fs::read_dir(src).unwrap().flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            copy(&p, &dst.join(e.file_name()));
-        } else {
-            fs::copy(&p, dst.join(e.file_name())).unwrap();
-        }
-    }
 }
 
 /// Catalog copy without reviews: its recipes fall back to `tested` (HCS-050) whatever the
@@ -57,6 +41,7 @@ fn unreviewed_catalog(name: &str) -> PathBuf {
     for e in fs::read_dir(dst.join("evidence")).unwrap().flatten() {
         let _ = fs::remove_dir_all(e.path().join("reviews"));
     }
+    offer_everywhere(&dst);
     dst
 }
 
@@ -177,7 +162,7 @@ fn yes_checks_the_build_and_undoes_a_change_that_breaks_it_hcs032() {
     let o = bin()
         .args(["apply", ID, "--yes"])
         .current_dir(&p)
-        .env("HOPLA_CATALOG", repo().join("catalog"))
+        .env("HOPLA_CATALOG", catalog())
         .env("CARGO_TARGET_DIR", &target)
         .output()
         .unwrap();
@@ -205,7 +190,7 @@ fn yes_keeps_no_cargo_lock_its_check_created_and_keeps_an_existing_one_hcs032() 
         bin()
             .args(["apply", ID, "--yes"])
             .current_dir(p)
-            .env("HOPLA_CATALOG", repo().join("catalog"))
+            .env("HOPLA_CATALOG", catalog())
             .env("CARGO_TARGET_DIR", &target)
             .output()
             .unwrap()
@@ -238,6 +223,7 @@ fn refuses_recipes_below_tested() {
     let cat = std::env::temp_dir().join(format!("hopla-apply-test-cat-{}", std::process::id()));
     let _ = fs::remove_dir_all(&cat);
     copy(&repo().join("catalog"), &cat);
+    offer_everywhere(&cat);
     fs::remove_file(cat.join("evidence/rust-sccache-local/roundtrip.json")).unwrap();
     let o = bin()
         .args(["apply", "rust-sccache-local", "--yes", "--allow-unproven"])
@@ -333,7 +319,7 @@ fn a_check_the_recipe_breaks_is_told_apart_from_one_already_failing_hcs032() {
     let o = bin()
         .args(["apply", "rust-dev-debuginfo-reduce", "--yes"])
         .current_dir(&p)
-        .env("HOPLA_CATALOG", repo().join("catalog"))
+        .env("HOPLA_CATALOG", catalog())
         .env("CARGO_TARGET_DIR", &target)
         .output()
         .unwrap();
@@ -451,13 +437,11 @@ fn a_recipe_is_refused_off_its_systems_and_below_its_rustc_hcs006_hcs007() {
         .find(|s| *s != std::env::consts::OS)
         .unwrap();
     let f = cat.join(format!("recipes/{ID}.toml"));
-    let t = fs::read_to_string(&f).unwrap();
-    assert!(t.contains("os = [\"linux\"]"));
-    fs::write(
-        &f,
-        t.replace("os = [\"linux\"]", &format!("os = [\"{other}\"]")),
-    )
-    .unwrap();
+    let mut t = fs::read_to_string(&f).unwrap();
+    let start = t.find("os = [").unwrap();
+    let end = start + t[start..].find(']').unwrap() + 1;
+    t.replace_range(start..end, &format!("os = [\"{other}\"]"));
+    fs::write(&f, t).unwrap();
     let before = read_all(&p);
     let o = hopla(&["apply", ID]);
     let err = String::from_utf8_lossy(&o.stderr);

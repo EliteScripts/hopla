@@ -367,6 +367,26 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("hopla-plan-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         copy(&repo().join("catalog"), &dir);
+        // Offered on this system too (HCS-006), evidence hashes moved along: the test is about
+        // HCS-070, the same on every system.
+        for e in std::fs::read_dir(dir.join("recipes")).unwrap().flatten() {
+            let old = std::fs::read_to_string(e.path()).unwrap();
+            let start = old.find("os = [").unwrap();
+            let end = start + old[start..].find(']').unwrap() + 1;
+            let mut new = old.clone();
+            new.replace_range(start..end, r#"os = ["linux", "macos", "windows"]"#);
+            std::fs::write(e.path(), &new).unwrap();
+            let (o, n) = (
+                crate::catalog::sha256(old.as_bytes()),
+                crate::catalog::sha256(new.as_bytes()),
+            );
+            let ev = dir.join("evidence").join(e.path().file_stem().unwrap());
+            for f in ["sources.json", "roundtrip.json"] {
+                if let Ok(t) = std::fs::read_to_string(ev.join(f)) {
+                    std::fs::write(ev.join(f), t.replace(&o, &n)).unwrap();
+                }
+            }
+        }
         let cat = Catalog::load(&dir).unwrap();
         let today = "2026-12-20";
         let fx = repo().join("catalog/fixtures/bin-minimal");
@@ -461,7 +481,12 @@ mod tests {
         fs::copy(fx.join("Cargo.toml"), dir.join("Cargo.toml")).unwrap();
         fs::copy(fx.join("src/main.rs"), dir.join("src/main.rs")).unwrap();
         let lock = lock_path(&dir).unwrap();
-        assert_eq!(lock, dir.canonicalize().unwrap().join("Cargo.lock"));
+        // Same place, whatever form the system gives the path (Windows: short names, `\\?\`).
+        assert_eq!(lock.file_name().unwrap(), "Cargo.lock");
+        assert_eq!(
+            lock.parent().unwrap().canonicalize().unwrap(),
+            dir.canonicalize().unwrap()
+        );
         // No lock before the measurement: the one the builds write is removed, with the target dirs.
         let targets = dir.join("targets");
         let c = Cleanup {

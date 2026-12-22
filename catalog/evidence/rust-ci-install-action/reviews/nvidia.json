@@ -1,14 +1,14 @@
 {
-  "recipe_sha256": "6b7015c41331daed21e468b2230f0f5e71bc26abf53e5f36d1b7f581791d9d22",
+  "recipe_sha256": "a2ad32bfe937144b249fdb8d2b4f679d1e1124077f6606d3673d9d8cbd745251",
   "reviewer": "model:nvidia/nvidia/nemotron-3-ultra-550b-a55b",
   "vendor": "nvidia",
   "verdict": "block",
   "date": "2026-12-22",
   "findings": [
-    "Apply installs all 9 tools unconditionally (cargo-audit, cargo-deny, cargo-hack, cargo-llvm-cov, cargo-machete, cargo-nextest, cargo-semver-checks, cargo-tarpaulin, cross) regardless of which subset detect actually found in the workflow. A project using only cargo-audit will get 8 extra unwanted installations, wasting CI time/bandwidth and potentially introducing version conflicts. The detect/apply contract is violated: detect is tool-specific but apply is a fixed full list.",
-    "OS restricted to Linux only (os = [\"linux\"]) while the quoted sources confirm the action supports Linux, macOS, and Windows for all listed tools. This artificially limits applicability without justification.",
-    "rustc version requirement (>=1.70) is irrelevant for a CI workflow change that doesn't compile Rust code; it may cause the recipe to be skipped on valid projects using older rustc.",
-    "Verify step runs `cargo build --offline` which only checks the project builds, not that the modified workflow correctly installs and runs the tools. The workflow change itself is untested.",
-    "No handling of version pins (e.g., `cargo install cargo-audit@0.23.0 --locked`) or feature flags in the original cargo install commands; the action may install different versions."
+    "The apply step installs tools without version pinning, silently changing behavior from potentially version-pinned `cargo install cargo-audit@0.23.0 --locked` commands to latest versions via install-action. This is a breaking change risk not disclosed in the recipe.",
+    "Detect logic only matches exact tool names in `cargo install` commands. It misses: version-specified installs (`cargo install cargo-audit@0.23.0`), aliases (`cargo install nextest` for cargo-nextest), multiple tools per command (`cargo install cargo-audit cargo-deny`), and varied formatting/spacing.",
+    "Verify command `cargo build --offline` does not validate the workflow change at all \u2014 it only builds the Rust project offline. It cannot catch YAML syntax errors, invalid action references, or missing tool configurations.",
+    "Recipe limits `applies.os = [\"linux\"]` but all quoted sources confirm the action supports Linux, macOS, and Windows for every listed tool. The limitation appears arbitrary and unsupported by evidence.",
+    "The apply pins the action to a commit hash (`8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112`) with comment `v2.91.5`, but uses a commit SHA instead of a version tag (`v2.91.5` or `v2`). This prevents receiving patch updates and the comment may drift from the actual commit."
   ]
 }

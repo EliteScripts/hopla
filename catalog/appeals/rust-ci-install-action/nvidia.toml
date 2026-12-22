@@ -1,32 +1,36 @@
 # HCS-053: answers catalog/evidence/rust-ci-install-action/reviews/nvidia.json
-# Finding 3 (rustc >= 1.70 for a change that compiles nothing) has no refutation: the block holds.
-review_sha256 = "90ac25ddb34309592e5b3b74f274de3bfe8b2595e5091fabec44f342129a4a63"
+review_sha256 = "67ec20bac7ebe2ac11b3d66d7b1e3a6c2db29be610d05a56f3c06a39972c4cd9"
 
-# 1. Each edited step installs its own tool only.
+# 1 and 2. A pinned version, an alias, several tools or any other form is never edited.
 [[refute]]
 finding = 1
-spec = "HCS-033"
-quote = "The new lines are uses:, then with: holding tool: <tool> and fallback: none"
-
-# 2. Linux is where the evidence was produced.
-[[refute]]
-finding = 2
-spec = "HCS-006"
-quote = "the systems where the recipe's evidence was produced (its fixtures checks and its benches run on Linux)"
-
-# 4. The edited install step itself is run and timed on GitHub-hosted runners.
-[[refute]]
-finding = 4
-spec = "HCS-043"
-quote = "For a recipe that replaces a tool install (HCS-033), the timed span is that install step alone"
-
-# 5. A pinned version or any other form is never edited.
-[[refute]]
-finding = 5
 spec = "HCS-033"
 quote = "Any other form (--git, --path, --version, several tools or commands, a block scalar, env:, shell:, working-directory:) is never edited"
 
 [[refute]]
-finding = 5
+finding = 1
 spec = "HCS-033"
 quote = "Crate names match [a-z][a-z0-9_-]*."
+
+[[refute]]
+finding = 2
+spec = "HCS-033"
+quote = "Any other form (--git, --path, --version, several tools or commands, a block scalar, env:, shell:, working-directory:) is never edited"
+
+# 3. The edited install step itself is run and timed on GitHub-hosted runners.
+[[refute]]
+finding = 3
+spec = "HCS-043"
+quote = "For a recipe that replaces a tool install (HCS-033), the timed span is that install step alone"
+
+# 4. Linux is where the evidence was produced.
+[[refute]]
+finding = 4
+spec = "HCS-006"
+quote = "the systems where the recipe's evidence was produced (its fixtures checks and its benches run on Linux)"
+
+# 5. Pinning by commit SHA is the rule, not an oversight.
+[[refute]]
+finding = 5
+spec = "HCS-024"
+quote = "Actions MUST be pinned by full commit SHA."

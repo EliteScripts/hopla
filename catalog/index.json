@@ -48,16 +48,12 @@
     "kind": "compilation",
     "recipe": {
       "path": "recipes/rust-ci-install-action.toml",
-      "sha256": "6b7015c41331daed21e468b2230f0f5e71bc26abf53e5f36d1b7f581791d9d22"
+      "sha256": "a2ad32bfe937144b249fdb8d2b4f679d1e1124077f6606d3673d9d8cbd745251"
     },
     "evidence": [
       {
-        "path": "evidence/rust-ci-install-action/appeals/groq.json",
-        "sha256": "6f2ac170fc99cb6c92ceb7f186171f41e813c096ee22208ce7c852f54a0df40b"
-      },
-      {
         "path": "evidence/rust-ci-install-action/appeals/nvidia.json",
-        "sha256": "442ee2b59243d83299d9002dfda0858e15c167961241649e894a88410e03aa21"
+        "sha256": "149f84bee6bf5a06b2b1250e499208f0941134d61e32ce0d6accecb5d7bfc73a"
       },
       {
         "path": "evidence/rust-ci-install-action/bench/bat@v0.27.0-ci.json",
@@ -69,19 +65,19 @@
       },
       {
         "path": "evidence/rust-ci-install-action/reviews/groq.json",
-        "sha256": "412bb98681a9349f4596371c83c7093880eed5614b360f1824f3e7dfea894437"
+        "sha256": "c5f9215148bb1c771ec2b3fb98ae6aa8ab5134fe40e4a1d378b733f98b98a09a"
       },
       {
         "path": "evidence/rust-ci-install-action/reviews/nvidia.json",
-        "sha256": "90ac25ddb34309592e5b3b74f274de3bfe8b2595e5091fabec44f342129a4a63"
+        "sha256": "67ec20bac7ebe2ac11b3d66d7b1e3a6c2db29be610d05a56f3c06a39972c4cd9"
       },
       {
         "path": "evidence/rust-ci-install-action/roundtrip.json",
-        "sha256": "62c23478d43e0ab63e400f195a1c418f42602ded0db05faa831179df8c086323"
+        "sha256": "5feb6c9a5f85f3c4dda9a4ea7f416db46e3e600117d9a68e3e0c433de0f9eb58"
       },
       {
         "path": "evidence/rust-ci-install-action/sources.json",
-        "sha256": "64381e371df44995606be1779fe4f2652019332f0a4e8eed3736a3a98f5532ae"
+        "sha256": "7cc50e2938ea47b3edda361b25a238c25505d34065693f6cfd92e8147fd14022"
       }
     ]
   },

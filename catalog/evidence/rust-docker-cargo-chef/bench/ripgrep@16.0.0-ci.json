@@ -1,0 +1,103 @@
+{
+ "comparison": {
+  "recipe_vs_base": {
+   "ci95_s": [
+    -17.686,
+    -1.755
+   ],
+   "delta_median_s": -10.691,
+   "delta_pct": -20.1,
+   "significant": true
+  }
+ },
+ "fingerprint": {
+  "cold": false,
+  "command": "docker buildx build (cargo build --release --locked) after a one-literal edit",
+  "governor": null,
+  "hopla_commit": "86186db4647da2d54baa4fc298e4093b32b636bf",
+  "interleaved": true,
+  "isolated": true,
+  "isolation": "github-hosted",
+  "loadavg_start": null,
+  "lock_sha256": "4216c9689e2f80812a51abde30731dbbf5f36d404fda3945bb50f10973336361",
+  "lockfile": "Cargo.lock",
+  "nproc": 4,
+  "prepare": null,
+  "project_commit": "669cb4c755db20b26c3af3d923c042ae224c7496",
+  "recipe": "rust-docker-cargo-chef",
+  "runner_images": [
+   "ubuntu26 20261214.36.1"
+  ],
+  "tracked_env": {},
+  "warmup": 1,
+  "workflow_run": "https://github.com/EliteScripts/hopla/actions/runs/51018966466"
+ },
+ "variants": {
+  "base": {
+   "benchmark": {
+    "date": "2026-12-22",
+    "environment": {
+     "cargo-chef": "0.1.78",
+     "cpu": "GitHub-hosted runner, 4 vCPU",
+     "image": "rust:1.100.0-trixie@sha256:e84068000361bf3d4a5ba2b7647f62893528b1eb9f847d7a23b493f5ce8ea254",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43"
+    },
+    "median_seconds": 53.141,
+    "peak_rss_mb": null,
+    "project": "ripgrep@16.0.0",
+    "raw_results": "catalog/evidence/rust-docker-cargo-chef/bench/ripgrep@16.0.0-ci.json",
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": null
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    51.478,
+    53.141,
+    60.136,
+    50.659,
+    53.504
+   ]
+  },
+  "recipe": {
+   "benchmark": {
+    "date": "2026-12-22",
+    "environment": {
+     "cargo-chef": "0.1.78",
+     "cpu": "GitHub-hosted runner, 4 vCPU",
+     "image": "rust:1.100.0-trixie@sha256:e84068000361bf3d4a5ba2b7647f62893528b1eb9f847d7a23b493f5ce8ea254",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43"
+    },
+    "median_seconds": 42.45,
+    "peak_rss_mb": null,
+    "project": "ripgrep@16.0.0",
+    "raw_results": "catalog/evidence/rust-docker-cargo-chef/bench/ripgrep@16.0.0-ci.json",
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": null
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    42.421,
+    44.663,
+    42.45,
+    51.386,
+    39.902
+   ]
+  }
+ }
+}

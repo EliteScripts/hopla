@@ -2,7 +2,7 @@ Measurements that are not recipe evidence (yet). Same format and method as `cata
 
 | File | Result | Why it is not a recipe |
 |---|---|---|
-| `rust-docker-cargo-chef_ripgrep@16.0.0-ci.json` | −27.5 %, 95 % CI excludes 0 | rewriting a Dockerfile is not a safe declarative edit (HCS-021) yet |
+| `rust-docker-cargo-chef_ripgrep@16.0.0-ci.json` | −27.5 %, 95 % CI excludes 0 | superseded: since HCS-034 it is recipe `rust-docker-cargo-chef`, measured on the Dockerfile `hopla apply` writes (`catalog/evidence/rust-docker-cargo-chef/bench/`) |
 | `rust-ci-incremental-off_typos@v1.53.0-ci.json` | +21.6 % median, not significant | no proven gain; rust-cache already sets `CARGO_INCREMENTAL=0` |
 | `rust-dev-build-override-opt_*.json` (8) | cold builds slower: axum +80.2 %, bat +123.2 %, typos +151.0 % (significant), ripgrep +10.2 % (not significant); incremental: no significant change | optimizing build scripts and proc-macros costs more than it saves |
 | `rust-dev-linker-mold_*.json` (6) | mold 3.0.0 against Rust's default lld (Rust 1.100), no significant change: incremental axum −1.1 %, bat −1.4 %, ripgrep +8.5 %, typos +1.5 %; cold bat +0.5 %, ripgrep −0.8 % | lld has been the default linker on Linux since Rust 1.90: on these projects mold saves no measurable time, and a project-level `rustflags` can replace the user's own |

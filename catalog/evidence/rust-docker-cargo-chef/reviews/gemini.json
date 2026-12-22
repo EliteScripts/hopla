@@ -1,0 +1,12 @@
+{
+  "recipe_sha256": "410ee5ea1fef15fd9aafc95554d9fc565ec1245a41b2c8f76b8594c81606731c",
+  "reviewer": "model:gemini/gemini-3.8-flash",
+  "vendor": "gemini",
+  "verdict": "pass",
+  "date": "2026-12-22",
+  "findings": [
+    "Native system dependencies: crates requiring C libraries or build tools (such as openssl-dev, pkg-config, or cmake) must have those system packages installed prior to the `cargo chef cook` stage, or dependency compilation in Docker will fail.",
+    "Cold build overhead: introducing cargo-chef multi-stage caching adds overhead on cold builds and cache misses (when Cargo.lock or dependencies change) due to the extra `cargo chef prepare` and layer extraction steps.",
+    "Build script assumptions: crates or workspace members with custom `build.rs` scripts that inspect source files or repository metadata may fail or cache stale metadata during `cargo chef cook` because only the dummy skeleton is present."
+  ]
+}

@@ -1,0 +1,103 @@
+{
+ "comparison": {
+  "recipe_vs_base": {
+   "ci95_s": [
+    -24.732,
+    -2.781
+   ],
+   "delta_median_s": -8.184,
+   "delta_pct": -6.9,
+   "significant": true
+  }
+ },
+ "fingerprint": {
+  "cold": false,
+  "command": "docker buildx build (cargo build --release --locked) after a one-literal edit",
+  "governor": null,
+  "hopla_commit": "86186db4647da2d54baa4fc298e4093b32b636bf",
+  "interleaved": true,
+  "isolated": true,
+  "isolation": "github-hosted",
+  "loadavg_start": null,
+  "lock_sha256": "8f90a6f7346bf3ba38376a6bf86521a7c2f0439ee6e59d243863273350b2f3ee",
+  "lockfile": "Cargo.lock",
+  "nproc": 4,
+  "prepare": null,
+  "project_commit": "530a344fe896d73d3051f14d9985d10463c95fba",
+  "recipe": "rust-docker-cargo-chef",
+  "runner_images": [
+   "ubuntu26 20261214.36.1"
+  ],
+  "tracked_env": {},
+  "warmup": 1,
+  "workflow_run": "https://github.com/EliteScripts/hopla/actions/runs/51018982665"
+ },
+ "variants": {
+  "base": {
+   "benchmark": {
+    "date": "2026-12-22",
+    "environment": {
+     "cargo-chef": "0.1.78",
+     "cpu": "GitHub-hosted runner, 4 vCPU",
+     "image": "rust:1.100.0-trixie@sha256:e84068000361bf3d4a5ba2b7647f62893528b1eb9f847d7a23b493f5ce8ea254",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43"
+    },
+    "median_seconds": 118.496,
+    "peak_rss_mb": null,
+    "project": "typos@v1.53.0",
+    "raw_results": "catalog/evidence/rust-docker-cargo-chef/bench/typos@v1.53.0-ci.json",
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": null
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    125.393,
+    118.496,
+    130.125,
+    117.095,
+    118.312
+   ]
+  },
+  "recipe": {
+   "benchmark": {
+    "date": "2026-12-22",
+    "environment": {
+     "cargo-chef": "0.1.78",
+     "cpu": "GitHub-hosted runner, 4 vCPU",
+     "image": "rust:1.100.0-trixie@sha256:e84068000361bf3d4a5ba2b7647f62893528b1eb9f847d7a23b493f5ce8ea254",
+     "os": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.43"
+    },
+    "median_seconds": 110.312,
+    "peak_rss_mb": null,
+    "project": "typos@v1.53.0",
+    "raw_results": "catalog/evidence/rust-docker-cargo-chef/bench/typos@v1.53.0-ci.json",
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": null
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    105.393,
+    110.312,
+    115.715,
+    113.748,
+    95.847
+   ]
+  }
+ }
+}

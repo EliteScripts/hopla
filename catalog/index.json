@@ -318,6 +318,26 @@
     },
     "evidence": [
       {
+        "path": "evidence/rust-docker-cargo-chef/bench/axum@axum-v0.8.9-ci.json",
+        "sha256": "71d6ec74089cab2807e44aa1ae20b94e957d939b61276431318be6ad16003f2a"
+      },
+      {
+        "path": "evidence/rust-docker-cargo-chef/bench/ripgrep@16.0.0-ci.json",
+        "sha256": "a803d50b40be41c43c895c7e695d18d660e42c2328e5a34e51ef91e77702ced4"
+      },
+      {
+        "path": "evidence/rust-docker-cargo-chef/bench/typos@v1.53.0-ci.json",
+        "sha256": "68c63711c5665a005860faf531e4719b53d8b73f3fc5228da51368f17f2625e8"
+      },
+      {
+        "path": "evidence/rust-docker-cargo-chef/reviews/gemini.json",
+        "sha256": "53f62e33fe1313c71091ce923845ff62227d94f0b5e1535ef34929b9dcb27467"
+      },
+      {
+        "path": "evidence/rust-docker-cargo-chef/reviews/groq.json",
+        "sha256": "158d035a6d139605c1a8b583cdf741e27b9d3f6d36298ffe6f86773d9323e8db"
+      },
+      {
         "path": "evidence/rust-docker-cargo-chef/roundtrip.json",
         "sha256": "a1dda463b7e63a9795a00d3ace38d1456dcf4fb22cc018318f0b6eb91a2fa918"
       },

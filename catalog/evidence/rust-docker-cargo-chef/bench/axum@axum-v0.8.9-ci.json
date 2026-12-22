@@ -1,0 +1,103 @@
+{
+ "comparison": {
+  "recipe_vs_base": {
+   "ci95_s": [
+    -32.997,
+    2.548
+   ],
+   "delta_median_s": -7.426,
+   "delta_pct": -13.8,
+   "significant": false
+  }
+ },
+ "fingerprint": {
+  "cold": false,
+  "command": "docker buildx build (cargo build --release --locked) after a one-literal edit",
+  "governor": null,
+  "hopla_commit": "86186db4647da2d54baa4fc298e4093b32b636bf",
+  "interleaved": true,
+  "isolated": true,
+  "isolation": "github-hosted",
+  "loadavg_start": null,
+  "lock_sha256": "cab05f2d0df035f995e450ebbae0357244f516d3f59dfdde14f3a073bf383381",
+  "lockfile": "Cargo.lock",
+  "nproc": 4,
+  "prepare": null,
+  "project_commit": "c59208c86fded335cd85e388030ad59347b0e5ae",
+  "recipe": "rust-docker-cargo-chef",
+  "runner_images": [
+   "ubuntu26 20261214.36.1"
+  ],
+  "tracked_env": {},
+  "warmup": 1,
+  "workflow_run": "https://github.com/EliteScripts/hopla/actions/runs/51019000810"
+ },
+ "variants": {
+  "base": {
+   "benchmark": {
+    "date": "2026-12-22",
+    "environment": {
+     "cargo-chef": "0.1.78",
+     "cpu": "GitHub-hosted runner, 4 vCPU",
+     "image": "rust:1.100.0-trixie@sha256:e84068000361bf3d4a5ba2b7647f62893528b1eb9f847d7a23b493f5ce8ea254",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43"
+    },
+    "median_seconds": 53.937,
+    "peak_rss_mb": null,
+    "project": "axum@axum-v0.8.9",
+    "raw_results": "catalog/evidence/rust-docker-cargo-chef/bench/axum@axum-v0.8.9-ci.json",
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": null
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    79.508,
+    56.595,
+    48.515,
+    53.937,
+    45.053
+   ]
+  },
+  "recipe": {
+   "benchmark": {
+    "date": "2026-12-22",
+    "environment": {
+     "cargo-chef": "0.1.78",
+     "cpu": "GitHub-hosted runner, 4 vCPU",
+     "image": "rust:1.100.0-trixie@sha256:e84068000361bf3d4a5ba2b7647f62893528b1eb9f847d7a23b493f5ce8ea254",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43"
+    },
+    "median_seconds": 46.511,
+    "peak_rss_mb": null,
+    "project": "axum@axum-v0.8.9",
+    "raw_results": "catalog/evidence/rust-docker-cargo-chef/bench/axum@axum-v0.8.9-ci.json",
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": null
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    37.849,
+    43.247,
+    53.941,
+    46.511,
+    47.601
+   ]
+  }
+ }
+}

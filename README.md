@@ -32,8 +32,13 @@ Only `verified` recipes are used; `tested` ones too with `--allow-unproven`. `--
 hopla projects ~/dev                # your Cargo projects, what each has to do; pick one to audit
 hopla help                          # every command
 hopla audit --report > audit.md     # Markdown report with the measured gains
-hopla new my-app                    # new Cargo project with the recipes applied
-claude mcp add hopla -- hopla mcp   # local MCP server for an AI assistant
+hopla new my-app                    # like cargo new, with the verified recipes already applied
+```
+
+With Claude Code, once for all your projects (`-s user`): Claude then audits each Rust project it works on, read-only, and applies a recipe only when you say yes.
+
+```sh
+claude mcp add -s user hopla -- hopla mcp
 ```
 
 ## Proof

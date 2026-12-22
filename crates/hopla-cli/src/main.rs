@@ -70,7 +70,7 @@ enum Cmd {
         #[arg(long, env = "HOPLA_CATALOG")]
         catalog: Option<PathBuf>,
     },
-    /// Create a Cargo project with the catalog's local recipes already applied
+    /// Like cargo new, with the verified recipes already applied (each undone with hopla rollback)
     New {
         name: PathBuf,
         /// Library instead of binary
@@ -107,7 +107,7 @@ enum Cmd {
         #[arg(long, env = "HOPLA_CATALOG")]
         catalog: Option<PathBuf>,
     },
-    /// Local MCP server on stdio, for AI assistants (e.g. `claude mcp add hopla -- hopla mcp`)
+    /// Local MCP server on stdio, for AI assistants (once for all projects: `claude mcp add -s user hopla -- hopla mcp`)
     Mcp,
     /// Restore the files a recipe changed, byte for byte
     Rollback {

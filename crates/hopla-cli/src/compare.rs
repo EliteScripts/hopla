@@ -258,8 +258,9 @@ Target dirs: {} (deleted at the end)",
     );
     let v = verdict(&a, &b);
     println!("{}", v.text());
-    if v != Verdict::Slower {
-        println!("To keep a gain, for every cargo command, the IDE and CI (shows the diff first):");
+    // Applying is suggested only once this machine shows the gain.
+    if v == Verdict::Faster {
+        println!("To keep it, for every cargo command, the IDE and CI (shows the diff first):");
         for id in &ids {
             println!("  hopla apply {id}");
         }

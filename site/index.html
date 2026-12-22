@@ -87,8 +87,18 @@
     <li><code>hopla compare</code><span data-i18n="go.s2">Measures those recipes on your own project: clean builds, as-is and with them, alternately. Writes nothing.</span></li>
     <li><code>hopla apply &lt;recipe&gt; --yes</code><span data-i18n="go.s3">Keeps the gain: shows the exact change, writes it with --yes, undo with hopla rollback. Counts for cargo run, cargo test, your IDE, CI and your team.</span></li>
   </ol>
-  <p data-i18n="go.mcp">Or let your AI assistant do it:</p>
-  <div class="code center"><pre><code>claude mcp add hopla -- hopla mcp</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+  <div class="also">
+    <div>
+      <h3 data-i18n="go.newt">New project</h3>
+      <p data-i18n="go.newd">Instead of cargo new: the same project, with the verified recipes already applied. Each one can be undone with hopla rollback.</p>
+      <div class="code"><pre><code>hopla new my-app</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+    </div>
+    <div>
+      <h3 data-i18n="go.mcpt">With Claude Code</h3>
+      <p data-i18n="go.mcpd">Run it once: -s user makes HOPLA available in all your projects. Claude then audits each Rust project it works on, read-only, and applies a recipe only when you say yes.</p>
+      <div class="code"><pre><code>claude mcp add -s user hopla -- hopla mcp</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+    </div>
+  </div>
   <p class="ctas"><a class="btn ghost" href="docs.html#start" data-i18n="go.docs">Install and full guide</a></p>
 </section>
 

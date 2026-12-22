@@ -55,7 +55,6 @@ install -m 755 hopla-*/hopla ~/.local/bin/</code></pre><button type="button" dat
     <li>
       <h3 data-i18n="get.s2t">Audit and measure, nothing written</h3>
       <p data-i18n="get.s2d">In your project folder. hopla audit lists the recipes that fit, with their measured gains. hopla compare measures them on your project: clean builds, as-is and with the recipes, alternately.</p>
-      <p class="fine" data-i18n="get.new">No project yet? hopla new my-app creates one with the recipes in place.</p>
       <div class="code"><pre><code>cd my-project
 hopla audit
 hopla compare</code></pre><button type="button" data-i18n="copy">Copy</button></div>
@@ -76,9 +75,14 @@ hopla rollback rust-sccache-local</code></pre><button type="button" data-i18n="c
   </figure>
 
   <div class="mcp">
+    <h3 data-i18n="go.newt">New project</h3>
+    <p data-i18n="go.newd">Instead of cargo new: the same project, with the verified recipes already applied. Each one can be undone with hopla rollback.</p>
+    <div class="code"><pre><code>hopla new my-app</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+  </div>
+  <div class="mcp">
     <h3 data-i18n="get.mcpt">With Claude Code or another AI assistant</h3>
-    <p data-i18n="get.mcpd">HOPLA is also a local MCP server, free. Your assistant audits, shows the diff and applies only with your consent. Your account, your machine: nothing goes through us.</p>
-    <div class="code"><pre><code>claude mcp add hopla -- hopla mcp</code></pre><button type="button" data-i18n="copy">Copy</button></div>
+    <p data-i18n="get.mcpd">Run it once: -s user makes HOPLA available in all your projects, not only the current folder. Claude then audits each Rust project it works on, read-only, shows the diff and applies a recipe only when you say yes. Another assistant: add hopla mcp as a local (stdio) MCP server. Free and local: your account, your machine, nothing goes through us.</p>
+    <div class="code"><pre><code>claude mcp add -s user hopla -- hopla mcp</code></pre><button type="button" data-i18n="copy">Copy</button></div>
   </div>
 </section>
 
@@ -92,7 +96,7 @@ hopla rollback rust-sccache-local</code></pre><button type="button" data-i18n="c
       <div><dt>hopla apply &lt;recipe&gt;</dt><dd data-i18n="c.apply">Makes a recipe permanent in your files. Without --yes it only shows the diff.</dd></div>
       <div><dt>hopla rollback &lt;recipe&gt;</dt><dd data-i18n="c.rollback">Undoes an applied recipe, byte for byte.</dd></div>
       <div><dt>hopla projects &lt;dir&gt;</dt><dd data-i18n="c.projects">Lists the Cargo projects in a folder, with how many recipes each has to do, then audits the one you pick. HOPLA_PROJECTS sets the default folder.</dd></div>
-      <div><dt>hopla new &lt;name&gt;</dt><dd data-i18n="c.new">Creates a Cargo project with the local recipes already applied.</dd></div>
+      <div><dt>hopla new &lt;name&gt;</dt><dd data-i18n="c.new">Like cargo new, with the verified recipes already applied. Each one can be undone with hopla rollback.</dd></div>
       <div><dt>hopla mcp</dt><dd data-i18n="c.mcp">Local MCP server for Claude Code or another assistant (stdio, no network).</dd></div>
       <div><dt>hopla catalog status</dt><dd data-i18n="c.status">The status of every recipe, and what it still lacks.</dd></div>
     </dl>

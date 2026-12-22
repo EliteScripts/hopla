@@ -92,6 +92,10 @@ section p { max-width: 64ch; }
 .screen .sec { color: var(--term-key); font-weight: 700; }
 .mcp { margin-top: 2rem; padding: 1.25rem 1.4rem; border: 1px solid var(--rule); border-left: 4px solid var(--accent); border-radius: var(--r); background: var(--sheet); display: grid; gap: .5rem; }
 .mcp h3, .mcp p { margin: 0; }
+.also { display: grid; gap: 1.5rem; margin: 1.5rem 0; }
+@media (min-width: 50rem) { .also { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.also > div { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.also h3, .also p { margin: 0; }
 
 /* Demo */
 .split { display: grid; gap: 2rem; align-items: center; }

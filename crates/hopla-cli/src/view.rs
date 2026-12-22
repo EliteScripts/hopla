@@ -42,6 +42,14 @@ fn missing_tools(r: &crate::recipe::Recipe) -> Vec<String> {
         .collect()
 }
 
+/// A review found a defect (HCS-052): the recipe is shown as blocked, never as something to do.
+pub fn blocked(cat: &Catalog, e: &crate::catalog::Entry, today: &str) -> bool {
+    cat.assess(e, today)
+        .blockers
+        .iter()
+        .any(|b| b.rule == "HCS-052")
+}
+
 pub fn todos(r: &Report, cat: &Catalog, root: &Path, today: &str) -> Result<Vec<Todo>> {
     let usable = |s: Status| matches!(s, Status::Tested | Status::Verified);
     let rustc = crate::recipe::project_rustc(root);
@@ -54,7 +62,7 @@ pub fn todos(r: &Report, cat: &Catalog, root: &Path, today: &str) -> Result<Vec<
             continue; // HCS-006/007
         }
         let s = cat.assess(e, today).status;
-        if usable(s) && !out.iter().any(|t: &Todo| t.id == e.recipe.id) {
+        if usable(s) && !blocked(cat, e, today) && !out.iter().any(|t: &Todo| t.id == e.recipe.id) {
             out.push(Todo {
                 id: e.recipe.id.clone(),
                 verified: s == Status::Verified,
@@ -71,6 +79,9 @@ pub fn todos(r: &Report, cat: &Catalog, root: &Path, today: &str) -> Result<Vec<
             continue;
         }
         let e = cat.get(&a.id)?;
+        if blocked(cat, e, today) {
+            continue;
+        }
         out.push(Todo {
             verified: a.status == "verified",
             title: a.title,
@@ -177,15 +188,37 @@ pub fn audit(r: &Report, cat: Option<&Catalog>, root: &Path, today: &str) -> Res
         .filter(|f| !todo.iter().any(|t| Some(t.id.as_str()) == f.recipe))
         .chain(of(Severity::Info))
         .collect();
-    if !notes.is_empty() {
+    // Blocked recipes that apply here and that no finding names: shown too, never hidden.
+    let blocked_here: Vec<(String, String)> = match cat {
+        Some(c) => report::applicable(c, root, today)?
+            .into_iter()
+            .filter(|a| !r.findings.iter().any(|f| f.recipe == Some(a.id.as_str())))
+            .filter(|a| c.get(&a.id).is_ok_and(|e| blocked(c, e, today)))
+            .map(|a| (a.id, a.title))
+            .collect(),
+        None => Vec::new(),
+    };
+    if !notes.is_empty() || !blocked_here.is_empty() {
         anstream::println!("\n{B}Info{B:#}");
+        for (id, title) in &blocked_here {
+            anstream::println!(
+                "  - {title} (recipe {id}: blocked by a review, see `hopla catalog status`)"
+            );
+        }
         for f in notes {
             // A recipe of the catalog not tested yet; backlog ids are not shown.
             let recipe = f
                 .recipe
                 .zip(cat)
-                .and_then(|(id, c)| c.get(id).ok().map(|e| (id, c.assess(e, today).status)))
-                .map(|(id, s)| format!(" (recipe {id}: {})", format!("{s:?}").to_lowercase()))
+                .and_then(|(id, c)| {
+                    let e = c.get(id).ok()?;
+                    let s = if blocked(c, e, today) {
+                        "blocked by a review, see `hopla catalog status`".to_string()
+                    } else {
+                        format!("{:?}", c.assess(e, today).status).to_lowercase()
+                    };
+                    Some(format!(" (recipe {id}: {s})"))
+                })
                 .unwrap_or_default();
             anstream::println!("  - {}{recipe}", f.title);
             anstream::println!("    {DIM}{}{DIM:#}", f.evidence);

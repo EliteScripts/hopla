@@ -183,3 +183,65 @@ fn projects_lists_each_cargo_project_and_audit_puts_verified_recipes_first() {
     );
     std::fs::remove_dir_all(&dst).unwrap();
 }
+
+#[test]
+fn a_recipe_a_review_blocks_is_shown_blocked_never_as_a_todo_hcs052() {
+    use sha2::{Digest, Sha256};
+    fn copy(src: &std::path::Path, dst: &std::path::Path) {
+        std::fs::create_dir_all(dst).unwrap();
+        for e in std::fs::read_dir(src).unwrap().flatten() {
+            let to = dst.join(e.file_name());
+            if e.path().is_dir() {
+                copy(&e.path(), &to);
+            } else {
+                std::fs::copy(e.path(), &to).unwrap();
+            }
+        }
+    }
+    let id = "rust-dev-debuginfo-reduce";
+    let fixture = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../catalog/fixtures/bin-minimal"
+    );
+    let (ok, out) = hopla(&["audit", fixture, "--no-target-size", "--catalog", CATALOG]);
+    assert!(ok && out.contains(&format!(". {id} ")), "{out}");
+
+    let cat = std::env::temp_dir().join(format!("hopla-blocked-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&cat);
+    copy(std::path::Path::new(CATALOG), &cat);
+    // One named by an audit finding, one found by its detect alone.
+    let ids = [id, "rust-dev-split-debuginfo"];
+    for id in ids {
+        let sha = format!(
+            "{:x}",
+            Sha256::digest(std::fs::read(cat.join(format!("recipes/{id}.toml"))).unwrap())
+        );
+        let review = format!(
+            r#"{{"recipe_sha256": "{sha}", "reviewer": "human:test", "vendor": "human", "verdict": "block", "date": "2026-12-01", "findings": ["x"]}}"#
+        );
+        std::fs::write(
+            cat.join(format!("evidence/{id}/reviews/human-test.json")),
+            review,
+        )
+        .unwrap();
+    }
+    let (ok, out) = hopla(&[
+        "audit",
+        fixture,
+        "--no-target-size",
+        "--catalog",
+        cat.to_str().unwrap(),
+    ]);
+    assert!(ok, "{out}");
+    for id in ids {
+        assert!(
+            !out.contains(&format!(". {id} ")),
+            "listed as a todo: {out}"
+        );
+        assert!(
+            out.contains(&format!("recipe {id}: blocked by a review")),
+            "{out}"
+        );
+    }
+    std::fs::remove_dir_all(&cat).unwrap();
+}

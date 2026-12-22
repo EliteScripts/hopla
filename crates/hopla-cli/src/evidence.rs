@@ -106,41 +106,63 @@ pub struct AppealEvidence {
     pub results: Vec<AppealCheck>,
 }
 
-/// HCS-053: why a block is not set aside, or `None` if its appeal holds.
+/// HCS-053: why a block is not set aside and the finding it is about (1-based), or `None` if its
+/// appeal holds.
 fn appeal_fails(
     review: &Review,
     review_sha: &str,
     appeal: Option<AppealEvidence>,
     recipe_sha: &str,
     today: &str,
-) -> Option<String> {
+) -> Option<(String, usize)> {
     if !review.reviewer.starts_with("model:") {
-        return Some("only a model review can be appealed".into());
+        return Some(("only a model review can be appealed".into(), 1));
     }
     let Some(a) = appeal else {
-        return Some("no appeal".into());
+        return Some(("no appeal".into(), 1));
     };
     if a.recipe_sha256 != recipe_sha || a.review_sha256 != review_sha {
-        return Some("appeal is for another recipe or review version".into());
+        return Some(("appeal is for another recipe or review version".into(), 1));
     }
     match (days(&a.checked), days(today)) {
         (Some(c), Some(t)) if t - c <= SOURCE_MAX_AGE_DAYS => {}
         _ => {
-            return Some(format!(
+            let why = format!(
                 "appeal checked {} (max age {SOURCE_MAX_AGE_DAYS} days)",
                 a.checked
-            ));
+            );
+            return Some((why, 1));
         }
     }
     if let Some(x) = a.results.iter().find(|x| !x.found) {
-        return Some(format!(
-            "appeal quote not found in {} (finding {})",
-            x.source, x.finding
-        ));
+        let why = format!("appeal quote not found in {}", x.source);
+        return Some((why, x.finding));
     }
     (1..=review.findings.len())
         .find(|f| !a.results.iter().any(|x| x.finding == *f))
-        .map(|f| format!("appeal does not refute finding {f}"))
+        .map(|f| (format!("appeal does not refute finding {f}"), f))
+}
+
+/// What a user reads when a review blocks a recipe: who, and the defect in its own words.
+fn block_message(review: &Review, finding: usize, why: Option<&str>) -> String {
+    let n = review.findings.len();
+    let text = review
+        .findings
+        .get(finding.max(1) - 1)
+        .map_or("", String::as_str);
+    let text: String = if text.chars().count() > 140 {
+        text.chars().take(139).chain(['…']).collect()
+    } else {
+        text.into()
+    };
+    let mut m = format!(
+        "blocked by {}, finding {finding} of {n}: “{text}”",
+        review.reviewer
+    );
+    if let Some(w) = why {
+        m += &format!(" (HCS-053: {w})");
+    }
+    m
 }
 
 /// Days since 1970-01-01 for a `YYYY-MM-DD` date (H. Hinnant's algorithm).
@@ -409,11 +431,12 @@ pub fn assess(
             let had_appeal = appeal.is_some();
             match appeal_fails(&x, &review_sha, appeal, recipe_sha, today) {
                 None => continue, // HCS-053: set aside, and not a pass either
-                Some(why) if had_appeal => b.push(v(
-                    "HCS-052",
-                    format!("blocked by {} (HCS-053: {why})", x.reviewer),
-                )),
-                Some(_) => b.push(v("HCS-052", format!("blocked by {}", x.reviewer))),
+                Some((why, f)) => {
+                    // An appeal that only left this finding open needs no more words.
+                    let why = (had_appeal && !why.starts_with("appeal does not refute"))
+                        .then_some(why.as_str());
+                    b.push(v("HCS-052", block_message(&x, f, why)));
+                }
             }
         }
         reviews.push(x);
@@ -496,10 +519,20 @@ mod tests {
         assert!(
             fails(&m, appeal(one, "2026-12-01"), "w", "2026-12-20")
                 .unwrap()
+                .0
                 .contains("finding 2")
         );
         let miss = vec![check(1, true), check(2, false)];
         assert!(fails(&m, appeal(miss, "2026-12-01"), "w", "2026-12-20").is_some());
+        // the user reads who blocked and the defect itself, shortened
+        let mut long = review("model:nvidia/x");
+        long.findings = vec!["a".into(), "x".repeat(300)];
+        let m = block_message(&long, 2, None);
+        assert!(
+            m.starts_with("blocked by model:nvidia/x, finding 2 of 2: “xxx"),
+            "{m}"
+        );
+        assert!(m.ends_with("…”") && m.chars().count() < 200, "{m}");
         // people are answered, not appealed
         for who in ["human:maintainer", "human:contributor"] {
             assert!(

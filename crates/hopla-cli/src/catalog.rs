@@ -135,6 +135,14 @@ impl Catalog {
         )
     }
 
+    /// HCS-052: the review block that stops the recipe, if one holds (not set aside by HCS-053).
+    pub fn block(&self, e: &Entry, today: &str) -> Option<Violation> {
+        self.assess(e, today)
+            .blockers
+            .into_iter()
+            .find(|b| b.rule == "HCS-052")
+    }
+
     pub fn get(&self, id: &str) -> Result<&Entry> {
         self.entries
             .iter()

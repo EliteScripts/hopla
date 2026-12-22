@@ -41,6 +41,8 @@ pub enum Skip {
     AlreadySet(String, String),
     /// HCS-006/007: the reason, which names the recipe.
     NotOffered(String),
+    /// HCS-052: a review blocks it.
+    Blocked(String),
 }
 
 /// HCS-070: cargo recipes with a local benchmark env, status gate, tools in PATH, detect true,
@@ -74,6 +76,10 @@ pub fn plan(
             continue;
         }
         let status = cat.assess(e, today).status;
+        if cat.block(e, today).is_some() {
+            skips.push(Skip::Blocked(r.id.clone()));
+            continue;
+        }
         if !(status == Status::Verified || allow_unproven && status == Status::Tested) {
             if status == Status::Tested {
                 skips.push(Skip::Unproven(r.id.clone()));
@@ -191,6 +197,9 @@ pub fn compare(
             ),
             Skip::AlreadySet(id, k) => eprintln!("hopla: {id} not used: {k} is already set"),
             Skip::NotOffered(why) => eprintln!("hopla: not used: {why}"),
+            Skip::Blocked(id) => eprintln!(
+                "hopla: {id} not used: a review blocks it (`hopla catalog status` shows why)"
+            ),
         }
     }
     if uses.is_empty() {
@@ -339,7 +348,26 @@ mod tests {
 
     #[test]
     fn plan_uses_measured_settings_only_when_allowed_hcs070() {
-        let cat = Catalog::load(&repo().join("catalog")).unwrap();
+        // A copy without reviews: no block (HCS-052) and no verified recipe, whatever the
+        // repository's reviews say today.
+        fn copy(src: &Path, dst: &Path) {
+            std::fs::create_dir_all(dst).unwrap();
+            for e in std::fs::read_dir(src).unwrap().flatten() {
+                let to = dst.join(e.file_name());
+                if e.file_name() == "reviews" {
+                    continue;
+                }
+                if e.path().is_dir() {
+                    copy(&e.path(), &to);
+                } else {
+                    std::fs::copy(e.path(), &to).unwrap();
+                }
+            }
+        }
+        let dir = std::env::temp_dir().join(format!("hopla-plan-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        copy(&repo().join("catalog"), &dir);
+        let cat = Catalog::load(&dir).unwrap();
         let today = "2026-12-20";
         let fx = repo().join("catalog/fixtures/bin-minimal");
         let none = |_: &str| None;
@@ -357,7 +385,7 @@ mod tests {
                     Skip::Unproven(i) | Skip::Missing(i, _) | Skip::AlreadySet(i, _) => {
                         both.contains(&i.as_str())
                     }
-                    Skip::NotOffered(_) => false,
+                    Skip::NotOffered(_) | Skip::Blocked(_) => false,
                 })
                 .collect::<Vec<_>>()
         };
@@ -397,6 +425,7 @@ mod tests {
         let opt = repo().join("catalog/fixtures/bin-optimized");
         let (u, _) = plan(&cat, today, &opt, true, &none, &|_| true).unwrap();
         assert!(!ids(&u).contains(&"rust-dev-debuginfo-reduce".to_string()));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

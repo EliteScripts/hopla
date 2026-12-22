@@ -189,6 +189,16 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
     if let Some(why) = e.recipe.not_offered(std::env::consts::OS, rustc) {
         bail!("{why}. Nothing written");
     }
+    // HCS-052: a review found a defect. --allow-unproven accepts an unproven gain, not that.
+    let block = cat.block(e, today);
+    if o.yes
+        && let Some(b) = &block
+    {
+        bail!(
+            "`{id}` is not applied: {} (HCS-052). `hopla catalog status` shows every block. Nothing written",
+            b.msg
+        );
+    }
     // A dry run writes nothing: it is allowed on a `tested` recipe, the gate applies to --yes.
     let status = cat.assess(e, today).status;
     status_ok(status, o.allow_unproven || !o.yes)?;
@@ -223,6 +233,11 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
             );
         }
         println!("note: `{id}` needs {tools}, which is not installed: --yes refuses until it is.");
+    }
+    if let Some(b) = &block {
+        println!("note: `{id}` is {}: --yes refuses it (HCS-052).", b.msg);
+        println!("dry run: nothing written.");
+        return Ok(true);
     }
     if !o.yes {
         let flag = if status == Status::Tested && !o.allow_unproven {

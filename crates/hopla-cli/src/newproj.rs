@@ -39,7 +39,8 @@ pub fn create(
         let allowed = status == Status::Verified || (allow_unproven && status == Status::Tested);
         let tools_ok = r.requires.iter().all(|t| crate::check::in_path(t));
         let offered = r.not_offered(std::env::consts::OS, rustc).is_none(); // HCS-006/007
-        if r.applies.tool != "cargo" || !allowed || !tools_ok || !offered {
+        let blocked = cat.block(e, today).is_some(); // HCS-052
+        if r.applies.tool != "cargo" || !allowed || !tools_ok || !offered || blocked {
             continue;
         }
         let env = |k: &str| std::env::var(k).ok();

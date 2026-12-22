@@ -359,11 +359,13 @@ fn a_recipe_whose_tool_is_missing_is_refused_before_writing_hcs031() {
         .find(|p| p.is_file())
         .expect("diff in PATH");
     std::os::unix::fs::symlink(diff, empty.join("diff")).unwrap();
+    // No reviews: a block (HCS-052) would be refused before the missing tool.
+    let cat = unreviewed_catalog("hcs031");
     let run = |args: &[&str]| {
         bin()
             .args(args)
             .current_dir(&dir)
-            .env("HOPLA_CATALOG", repo().join("catalog"))
+            .env("HOPLA_CATALOG", &cat)
             .env("PATH", &empty)
             .output()
             .unwrap()
@@ -382,6 +384,7 @@ fn a_recipe_whose_tool_is_missing_is_refused_before_writing_hcs031() {
     assert!(out.status.success());
     assert!(String::from_utf8_lossy(&out.stdout).contains("--yes refuses until it is"));
     fs::remove_dir_all(&dir).unwrap();
+    fs::remove_dir_all(&cat).unwrap();
 }
 
 #[cfg(unix)]
@@ -461,6 +464,49 @@ fn a_recipe_is_refused_off_its_systems_and_below_its_rustc_hcs006_hcs007() {
         "{err}"
     );
     assert_eq!(read_all(&p), before);
+    fs::remove_dir_all(&p).unwrap();
+    fs::remove_dir_all(&cat).unwrap();
+}
+
+#[test]
+fn a_blocked_recipe_is_never_applied_even_unproven_allowed_hcs052() {
+    use sha2::{Digest, Sha256};
+    let p = project("blocked");
+    let cat = unreviewed_catalog("blocked");
+    let sha = format!(
+        "{:x}",
+        Sha256::digest(fs::read(cat.join(format!("recipes/{ID}.toml"))).unwrap())
+    );
+    fs::create_dir_all(cat.join(format!("evidence/{ID}/reviews"))).unwrap();
+    fs::write(
+        cat.join(format!("evidence/{ID}/reviews/human-test.json")),
+        format!(
+            r#"{{"recipe_sha256": "{sha}", "reviewer": "human:test", "vendor": "human", "verdict": "block", "date": "2026-12-01", "findings": ["x"]}}"#
+        ),
+    )
+    .unwrap();
+    let hopla = |args: &[&str]| {
+        bin()
+            .args(args)
+            .current_dir(&p)
+            .env("HOPLA_CATALOG", &cat)
+            .output()
+            .unwrap()
+    };
+    let before = read_all(&p);
+    let o = hopla(&["apply", ID]);
+    let out = String::from_utf8_lossy(&o.stdout);
+    assert!(
+        o.status.success() && out.contains("--yes refuses it (HCS-052)"),
+        "{out}"
+    );
+    let o = hopla(&["apply", ID, "--yes", "--allow-unproven"]);
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert!(
+        !o.status.success() && err.contains("blocked by human:test"),
+        "{err}"
+    );
+    assert_eq!(read_all(&p), before, "nothing written");
     fs::remove_dir_all(&p).unwrap();
     fs::remove_dir_all(&cat).unwrap();
 }

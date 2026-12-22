@@ -44,10 +44,7 @@ fn missing_tools(r: &crate::recipe::Recipe) -> Vec<String> {
 
 /// A review found a defect (HCS-052): the recipe is shown as blocked, never as something to do.
 pub fn blocked(cat: &Catalog, e: &crate::catalog::Entry, today: &str) -> bool {
-    cat.assess(e, today)
-        .blockers
-        .iter()
-        .any(|b| b.rule == "HCS-052")
+    cat.block(e, today).is_some()
 }
 
 pub fn todos(r: &Report, cat: &Catalog, root: &Path, today: &str) -> Result<Vec<Todo>> {

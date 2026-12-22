@@ -1,0 +1,12 @@
+{
+  "recipe_sha256": "04045054eb8533b30c747a82d6c23d9bd90c82ac4fa3614a6c392480efec6f33",
+  "reviewer": "model:gemini/gemini-3.8-flash",
+  "vendor": "gemini",
+  "verdict": "pass",
+  "date": "2026-12-22",
+  "findings": [
+    "Using split-debuginfo = 'unpacked' leaves DWARF debuginfo in *.dwo files inside target/debug/deps; standard panic backtraces (RUST_BACKTRACE=1 via backtrace-rs) will typically lack line numbers and file names because runtime symbolication does not load external .dwo files.",
+    "Debuggers (GDB/LLDB) require the target build directory to remain intact to locate the *.dwo files; moving the compiled binary to another path or machine without the target directory will strip debug symbols.",
+    "The benefit is primarily realized during incremental linking of large binaries (as shown by bat's 50% incremental speedup), with negligible effect on cold compilation times."
+  ]
+}

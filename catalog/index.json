@@ -295,6 +295,10 @@
         "sha256": "30819358b7bdbc88cc6a75da6d0fadd70807bcc0616da66dad5cc07b4ac0f0cb"
       },
       {
+        "path": "evidence/rust-dev-split-debuginfo/reviews/gemini.json",
+        "sha256": "8c866e9e134f0c50c02a22f4a800818c42c292a3f3e065772ed51c081ea42b02"
+      },
+      {
         "path": "evidence/rust-dev-split-debuginfo/reviews/groq.json",
         "sha256": "edb7f4b4564ed82e3f9ae9f624d53d0d05f274af02a6ce46e934203d7419ec53"
       },

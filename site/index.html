@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <title>HOPLA: faster Rust builds, measured and reversible</title>
-<meta name="description" content="Free, open-source Rust CLI: finds the Cargo build settings that slow your builds (debuginfo, compiler cache, GitHub Actions CI), measures the fix on your project, applies it with your consent and undoes it exactly. Never touches your code.">
+<meta name="description" content="Free, open-source Rust CLI: checks your project against a catalog of known Cargo build fixes (debuginfo, compiler cache, GitHub Actions CI), measures the fix on your project, applies it with your consent and undoes it exactly. Never touches your code.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="HOPLA: faster Rust builds, measured and reversible">
 <meta property="og:description" content="Open-source Rust CLI (hopla-cli on crates.io): audit, compare, apply, rollback. Every gain is measured A/B on real projects; failures stay on the page.">
@@ -16,7 +16,7 @@
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "SoftwareApplication",
  "name": "HOPLA", "alternateName": "hopla-cli",
- "description": "Command-line tool that finds the Cargo build settings slowing down a Rust project, measures the fix on that project, applies it with the user's consent and undoes it byte for byte. Build settings only, never source code.",
+ "description": "Command-line tool that checks a Rust project against a catalog of known Cargo build fixes, measures the fix on that project, applies it with the user's consent and undoes it byte for byte. Build settings only, never source code.",
  "applicationCategory": "DeveloperApplication", "softwareRequirements": "Rust and Cargo",
  "license": ["https://spdx.org/licenses/MIT.html", "https://spdx.org/licenses/Apache-2.0.html"], "isAccessibleForFree": true,
  "codeRepository": "https://github.com/EliteScripts/hopla",
@@ -50,7 +50,7 @@
 <section class="hero wrap">
   <div>
     <h1 data-i18n="home.title">Compile your Rust projects faster.</h1>
-    <p class="lede" data-i18n="home.lede">HOPLA finds the build settings that slow down your Cargo builds and changes them only with your yes: profiles, compiler cache, CI, never your code. Every gain is measured on real projects. Every change can be undone.</p>
+    <p class="lede" data-i18n="home.lede">HOPLA checks your Cargo project against a catalog of known build fixes and applies one only with your yes: profiles, compiler cache, CI, never your code. Every gain is measured on real projects. Every change can be undone.</p>
     <p class="ctas">
       <a class="btn" href="#catalog" data-i18n="home.cta1">See the catalog</a>
       <a class="btn ghost" href="#start" data-i18n="home.cta2">Get started</a>
@@ -96,10 +96,10 @@
 
 <section id="start" class="wrap">
   <h2 data-i18n="go.title">Three commands</h2>
-  <p data-i18n="go.install">Install with Cargo:</p>
+  <p data-i18n="go.install">Install with Cargo (tested on Linux; macOS and Windows not yet):</p>
   <div class="code center"><pre><code>cargo install hopla-cli --locked</code></pre><button type="button" data-i18n="copy">Copy</button></div>
   <ol class="go">
-    <li><code>hopla audit</code><span data-i18n="go.s1">Finds what slows your build and the recipes that fix it, with their measured gains. Writes nothing.</span></li>
+    <li><code>hopla audit</code><span data-i18n="go.s1">Lists the catalog recipes that apply to your project, with their measured gains. Writes nothing.</span></li>
     <li><code>hopla compare</code><span data-i18n="go.s2">Measures those recipes on your own project: clean builds, as-is and with them, alternately. Writes nothing.</span></li>
     <li><code>hopla apply &lt;recipe&gt; --yes</code><span data-i18n="go.s3">Keeps the gain: shows the exact change, writes it with --yes, undo with hopla rollback. Counts for cargo run, cargo test, your IDE, CI and your team.</span></li>
   </ol>

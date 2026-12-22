@@ -12,7 +12,7 @@ Every recipe is code (detect, apply, rollback), backed by an official source quo
 cargo install hopla-cli --locked
 ```
 
-The command is `hopla` (not the Python `hopla-cli` on PyPI). A static Linux x86_64 binary, with its SHA-256, is on the [releases](https://github.com/EliteScripts/hopla/releases) page.
+The command is `hopla` (not the Python `hopla-cli` on PyPI). Tested on Linux; macOS and Windows are not tested yet. A static Linux x86_64 binary, with its SHA-256, is on the [releases](https://github.com/EliteScripts/hopla/releases) page.
 
 ## Use
 

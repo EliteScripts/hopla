@@ -294,7 +294,6 @@
     if (dl) {
       dl.hidden = !https(c.download_url);
       if (!dl.hidden) dl.href = c.download_url;
-      $("dl-soon").hidden = !dl.hidden;
     }
     const box = $("oss-ctas"), out = [];
     if (!box) return;

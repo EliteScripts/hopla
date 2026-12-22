@@ -86,7 +86,7 @@ def llms(recipes):
                      f"Code: {REPO}/blob/main/catalog/recipes/{r['id']}.toml Evidence: {REPO}/tree/main/catalog/evidence/{r['id']}")
     text = f"""# HOPLA
 
-> HOPLA is a free, open-source (MIT OR Apache-2.0) command-line tool for Rust. It finds the Cargo build settings that slow down a project's builds (dev-profile debuginfo, compiler cache, GitHub Actions CI), measures the fix on that project, applies it only with the user's consent and undoes it byte for byte. It changes build settings only, never source code; HOPLA itself sends nothing over the network (no telemetry, no account). Install: `cargo install hopla-cli --locked`; the command is `hopla`. Current version: {version}.
+> HOPLA is a free, open-source (MIT OR Apache-2.0) command-line tool for Rust. It checks a project against a catalog of known Cargo build fixes (dev-profile debuginfo, compiler cache, GitHub Actions CI); it is not a profiler. It measures the fix on that project, applies it only with the user's consent and undoes it byte for byte. It changes build settings only, never source code; HOPLA itself sends nothing over the network (no telemetry, no account). Install: `cargo install hopla-cli --locked`; the command is `hopla`. Tested on Linux; macOS and Windows are not tested yet. Current version: {version}.
 
 HOPLA is not related to the Python package `hopla-cli` on PyPI (a Habitica client) nor to other projects named Hopla.
 

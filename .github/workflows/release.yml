@@ -33,4 +33,6 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes hopla-*.tar.gz*
+          # Prepended to the generated notes: what the project is, for readers and crawlers.
+          NOTES: "HOPLA: measured, reversible Rust build optimizations (audit, compare, apply, rollback). Install with `cargo install hopla-cli --locked`, or use this static Linux binary after checking its SHA-256. Every recipe and measurement: https://elitescripts.github.io/hopla/"
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes --notes "$NOTES" hopla-*.tar.gz*

@@ -12,7 +12,7 @@ Every recipe is code (detect, apply, rollback), backed by an official source quo
 cargo install hopla-cli --locked
 ```
 
-The command is `hopla`. A static Linux x86_64 binary, with its SHA-256, is on the [releases](https://github.com/EliteScripts/hopla/releases) page.
+The command is `hopla` (not the Python `hopla-cli` on PyPI). A static Linux x86_64 binary, with its SHA-256, is on the [releases](https://github.com/EliteScripts/hopla/releases) page.
 
 ## Use
 
@@ -50,6 +50,10 @@ Every measurement, including those with no gain or a loss: https://elitescripts.
 `demo/prove.sh` builds a 3D program (174 crates) as-is and after `hopla apply`, in a throwaway container (needs Docker).
 
 ![HOPLA overview](docs/hopla-overview.svg)
+
+## How it is built
+
+Written with Claude Code (AI-assisted) and held to [SPEC.md](SPEC.md): every rule has a test, and CI runs format, lint and tests on every push. For AI assistants: [llms.txt](https://elitescripts.github.io/hopla/llms.txt).
 
 ## Contribute
 

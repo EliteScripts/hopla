@@ -5,7 +5,6 @@ use crate::apply::{self, Opts};
 use crate::catalog::Catalog;
 use crate::evidence::Status;
 use anyhow::{Context, Result, bail};
-use std::fs;
 use std::path::Path;
 use std::process::{Command, ExitCode};
 
@@ -31,18 +30,6 @@ pub fn create(
         .context("`cargo` is needed")?;
     if !ok.success() {
         bail!("cargo new failed");
-    }
-    // Backups stay out of git.
-    let gi = name.join(".gitignore");
-    if gi.is_file() {
-        let mut s = fs::read_to_string(&gi)?;
-        if !s.lines().any(|l| l.trim() == "/.hopla") {
-            if !s.ends_with('\n') && !s.is_empty() {
-                s.push('\n');
-            }
-            s.push_str("/.hopla\n");
-            fs::write(&gi, s)?;
-        }
     }
     let mut applied = Vec::new();
     for e in &cat.entries {

@@ -13,6 +13,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const BACKUPS: &str = ".hopla/backups";
+/// `.hopla/.gitignore`: the directory ignores itself, so the project's .gitignore is never edited.
+const SELF_IGNORE: &str = "*\n";
 
 #[derive(Serialize, Deserialize)]
 struct Saved {
@@ -249,6 +251,10 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
         after: BTreeMap::new(),
     };
     fs::create_dir_all(bp.parent().unwrap())?;
+    let gi = root.join(".hopla/.gitignore");
+    if !gi.exists() {
+        ops::write_atomic(&gi, SELF_IGNORE)?;
+    }
     ops::write_atomic(&bp, serde_json::to_string_pretty(&saved)?)?;
     // 2. Apply (the engine rolls back by itself if a write fails).
     if let Err(err) = ops::apply_recipe(&root, &e.recipe) {
@@ -260,13 +266,6 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
     }
     ops::write_atomic(&bp, serde_json::to_string_pretty(&saved)?)?;
     println!("applied `{id}`. Undo: hopla rollback {id}");
-    if !fs::read_to_string(root.join(".gitignore"))
-        .unwrap_or_default()
-        .lines()
-        .any(|l| l.trim().trim_matches('/') == ".hopla")
-    {
-        println!("tip: add `.hopla/` to .gitignore");
-    }
     // 3. Verify; on failure, undo.
     if o.verify
         && let Some(line) = run_verify(&root, e)?
@@ -319,9 +318,14 @@ pub fn rollback(root: &Path, id: &str, force: bool) -> Result<()> {
         }
     }
     fs::remove_file(&bp)?;
-    for d in [root.join(BACKUPS), root.join(".hopla")] {
-        let _ = fs::remove_dir(d); // only if empty
+    let _ = fs::remove_dir(root.join(BACKUPS)); // only if empty
+    let dot = root.join(".hopla");
+    let only_ours = fs::read_dir(&dot).is_ok_and(|d| d.count() == 1)
+        && fs::read_to_string(dot.join(".gitignore")).is_ok_and(|s| s == SELF_IGNORE);
+    if only_ours {
+        let _ = fs::remove_file(dot.join(".gitignore"));
     }
+    let _ = fs::remove_dir(dot); // only if empty
     println!("rolled back `{id}`");
     Ok(())
 }

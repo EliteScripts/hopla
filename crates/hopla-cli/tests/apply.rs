@@ -106,6 +106,11 @@ fn apply_then_rollback_is_byte_identical_and_guards_later_edits() {
     // --no-verify: this test is about bytes; the build check would add target/ and Cargo.lock.
     let o = hopla(&p, &["apply", ID, "--yes", "--no-verify"]);
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(
+        fs::read_to_string(p.join(".hopla/.gitignore")).unwrap(),
+        "*\n",
+        "backups ignore themselves in git"
+    );
     let ci = fs::read_to_string(p.join(".github/workflows/ci.yml")).unwrap();
     assert_eq!(
         ci.matches("Swatinem/rust-cache@").count(),

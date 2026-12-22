@@ -26,7 +26,7 @@ hopla apply <recipe> --yes    # writes it, then builds and tests: undone on fail
 hopla rollback <recipe>       # restores your files exactly
 ```
 
-Commit the change like any other: it then counts for `cargo build`, `cargo test`, the IDE, CI and your team. Add `.hopla/` (backups) to `.gitignore`.
+Commit the change like any other: it then counts for `cargo build`, `cargo test`, the IDE, CI and your team. Backups go to `.hopla/`, which git ignores by itself.
 
 Only `verified` recipes are used; `tested` ones too with `--allow-unproven`. `--path <dir>` targets another folder; `HOPLA_PROJECTS=~/dev` sets the folder `hopla projects` lists.
 

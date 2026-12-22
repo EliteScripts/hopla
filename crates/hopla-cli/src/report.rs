@@ -19,12 +19,14 @@ pub struct Applicable {
 
 pub fn applicable(cat: &Catalog, root: &Path, today: &str) -> Result<Vec<Applicable>> {
     let env = |k: &str| std::env::var(k).ok();
+    let rustc = crate::recipe::project_rustc(root);
     let mut out = Vec::new();
     for e in &cat.entries {
         let r = &e.recipe;
         if !crate::recipe::manifests(&r.applies.tool)
             .iter()
             .any(|m| root.join(m).is_file())
+            || r.not_offered(std::env::consts::OS, rustc).is_some()
             || !ops::detect(root, &r.detect, &env)?
         {
             continue;

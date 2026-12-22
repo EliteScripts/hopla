@@ -3,6 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use std::path::Path;
 
 pub const SCHEMA: u32 = 2;
 /// HCS-022: the only files a recipe may read or modify.
@@ -202,6 +203,76 @@ pub fn manifests(tool: &str) -> &'static [&'static str] {
     }
 }
 
+/// HCS-006: the systems a recipe can list.
+pub const SYSTEMS: [&str; 3] = ["linux", "macos", "windows"];
+
+pub type Version = (u32, u32, u32);
+
+/// `1.80`, `1.80.0`, also with a suffix (`1.80.0-x86_64-unknown-linux-gnu`, `1.80.0 (hash date)`).
+pub fn parse_version(s: &str) -> Option<Version> {
+    let core = s.split(['-', ' ']).next()?;
+    let mut it = core.split('.').map(|x| x.parse::<u32>().ok());
+    let v = (it.next()??, it.next()??, it.next().unwrap_or(Some(0))?);
+    it.next().is_none().then_some(v)
+}
+
+/// HCS-007: `*` is `Some(None)`, `>=X.Y[.Z]` is `Some(Some(min))`, anything else `None`.
+pub fn rustc_min(spec: &str) -> Option<Option<Version>> {
+    if spec == "*" {
+        return Some(None);
+    }
+    let v = spec.strip_prefix(">=")?;
+    (!v.contains(['-', ' ']))
+        .then(|| parse_version(v))
+        .flatten()
+        .map(Some)
+}
+
+/// HCS-007: the rustc a project builds with. A version its `rust-toolchain.toml` or
+/// `rust-toolchain` pins, in the project dir or a parent as rustup reads them; else the default
+/// `rustc -V`, run outside the project so a toolchain file cannot trigger a download.
+pub fn project_rustc(root: &Path) -> Option<Version> {
+    for dir in root.ancestors() {
+        for name in ["rust-toolchain.toml", "rust-toolchain"] {
+            let Ok(text) = std::fs::read_to_string(dir.join(name)) else {
+                continue;
+            };
+            let channel = match text.parse::<toml::Table>() {
+                Ok(t) => t
+                    .get("toolchain")
+                    .and_then(|t| t.get("channel"))
+                    .and_then(|c| c.as_str())
+                    .map(str::to_string),
+                Err(_) => Some(text.trim().to_string()), // legacy file: the channel alone
+            };
+            // A channel name (stable, beta, nightly) is resolved by rustup: ask rustc.
+            if let Some(v) = channel.as_deref().and_then(parse_version) {
+                return Some(v);
+            }
+            return default_rustc();
+        }
+    }
+    default_rustc()
+}
+
+fn default_rustc() -> Option<Version> {
+    let o = std::process::Command::new("rustc")
+        .arg("-V")
+        .current_dir(std::env::temp_dir())
+        .output()
+        .ok()
+        .filter(|o| o.status.success())?;
+    parse_version(
+        String::from_utf8_lossy(&o.stdout)
+            .trim()
+            .strip_prefix("rustc ")?,
+    )
+}
+
+fn show(v: Version) -> String {
+    format!("{}.{}.{}", v.0, v.1, v.2)
+}
+
 /// `owner/repo`, plain characters only.
 fn action_name_ok(s: &str) -> bool {
     let ok = |p: &str| {
@@ -374,6 +445,32 @@ fn is_scalar(v: &toml::Value) -> bool {
 }
 
 impl Recipe {
+    /// HCS-006/007: why HOPLA does not offer the recipe on this system to a project built with
+    /// `rustc`, or `None`.
+    pub fn not_offered(&self, os: &str, rustc: Option<Version>) -> Option<String> {
+        if !self.applies.os.iter().any(|x| x == os) {
+            return Some(format!(
+                "`{}` is proven on {} only, not on {os} (HCS-006)",
+                self.id,
+                self.applies.os.join(", ")
+            ));
+        }
+        match (rustc_min(&self.applies.rustc).flatten(), rustc) {
+            (Some(min), Some(v)) if v < min => Some(format!(
+                "`{}` needs rustc >= {}, the project uses {} (HCS-007)",
+                self.id,
+                show(min),
+                show(v)
+            )),
+            (Some(min), None) => Some(format!(
+                "`{}` needs rustc >= {}, and rustc was not found (HCS-007)",
+                self.id,
+                show(min)
+            )),
+            _ => None,
+        }
+    }
+
     pub fn validate(&self, file_stem: &str, official: &[String]) -> Vec<Violation> {
         let mut e = Vec::new();
         if self.schema != SCHEMA {
@@ -417,6 +514,25 @@ impl Recipe {
             e.push(v(
                 "HCS-005",
                 format!("applies.tool `{}` must be cargo", self.applies.tool),
+            ));
+        }
+        let os = &self.applies.os;
+        if os.is_empty()
+            || os.iter().any(|x| !SYSTEMS.contains(&x.as_str()))
+            || (1..os.len()).any(|i| os[..i].contains(&os[i]))
+        {
+            e.push(v(
+                "HCS-006",
+                format!("applies.os must list distinct values of {SYSTEMS:?}"),
+            ));
+        }
+        if rustc_min(&self.applies.rustc).is_none() {
+            e.push(v(
+                "HCS-007",
+                format!(
+                    "applies.rustc `{}` must be `*` or `>=X.Y[.Z]`",
+                    self.applies.rustc
+                ),
             ));
         }
         if self.detect.is_empty() {
@@ -1029,6 +1145,84 @@ quote = "cache-on-failure"
         let mut r = ok.clone();
         r.applies.tool = "make".into();
         assert_eq!(rules(&r), ["HCS-005"]);
+    }
+
+    #[test]
+    fn applies_lists_known_systems_and_a_rustc_minimum_hcs006_hcs007() {
+        let rules = |r: &Recipe| {
+            r.validate("rust-dev-debuginfo-reduce", &official())
+                .into_iter()
+                .map(|v| v.rule)
+                .collect::<Vec<_>>()
+        };
+        let ok = sample();
+        for (os, want) in [
+            (vec!["linux"], vec![]),
+            (vec![], vec!["HCS-006"]),
+            (vec!["linux", "linux"], vec!["HCS-006"]),
+            (vec!["freebsd"], vec!["HCS-006"]),
+        ] {
+            let mut r = ok.clone();
+            r.applies.os = os.iter().map(|x| x.to_string()).collect();
+            assert_eq!(rules(&r), want, "{os:?}");
+        }
+        for (rustc, valid) in [
+            ("*", true),
+            (">=1.71", true),
+            (">=1.71.1", true),
+            ("1.71", false),
+            (">=1.x", false),
+            ("<2", false),
+        ] {
+            let mut r = ok.clone();
+            r.applies.rustc = rustc.into();
+            assert_eq!(rules(&r).is_empty(), valid, "{rustc}");
+        }
+    }
+
+    #[test]
+    fn a_recipe_is_offered_only_where_proven_and_to_a_recent_enough_rustc_hcs006_hcs007() {
+        assert_eq!(parse_version("1.80"), Some((1, 80, 0)));
+        assert_eq!(parse_version("1.92.1 (abc 2026-11-01)"), Some((1, 92, 1)));
+        assert_eq!(
+            parse_version("1.80.0-x86_64-unknown-linux-gnu"),
+            Some((1, 80, 0))
+        );
+        assert_eq!(parse_version("stable"), None);
+        assert_eq!(parse_version("1.2.3.4"), None);
+        let mut r = sample();
+        r.applies.os = vec!["linux".into()];
+        r.applies.rustc = ">=1.71".into();
+        assert!(
+            r.not_offered("macos", Some((1, 90, 0)))
+                .unwrap()
+                .contains("HCS-006")
+        );
+        assert!(
+            r.not_offered("linux", Some((1, 70, 9)))
+                .unwrap()
+                .contains("HCS-007")
+        );
+        assert!(r.not_offered("linux", None).unwrap().contains("not found"));
+        assert_eq!(r.not_offered("linux", Some((1, 71, 0))), None);
+        r.applies.rustc = "*".into();
+        assert_eq!(r.not_offered("linux", None), None);
+
+        // A pinned toolchain decides, in the project dir or a parent; a channel name asks rustc.
+        let d = std::env::temp_dir().join(format!("hopla-rustc-{}", std::process::id()));
+        let sub = d.join("crates/app");
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::write(
+            d.join("rust-toolchain.toml"),
+            "[toolchain]\nchannel = \"1.75.0\"\n",
+        )
+        .unwrap();
+        assert_eq!(project_rustc(&sub), Some((1, 75, 0)));
+        std::fs::write(sub.join("rust-toolchain"), "1.80\n").unwrap();
+        assert_eq!(project_rustc(&sub), Some((1, 80, 0)));
+        std::fs::write(sub.join("rust-toolchain"), "stable\n").unwrap();
+        assert_eq!(project_rustc(&sub), default_rustc());
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

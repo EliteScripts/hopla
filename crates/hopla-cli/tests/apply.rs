@@ -411,3 +411,56 @@ fn a_linked_workflows_directory_is_refused_and_nothing_outside_changes_hcs028() 
     fs::remove_dir_all(&p).unwrap();
     fs::remove_dir_all(&outside).unwrap();
 }
+
+#[test]
+fn a_recipe_is_refused_off_its_systems_and_below_its_rustc_hcs006_hcs007() {
+    let p = project("applies");
+    let cat = unreviewed_catalog("applies");
+    let hopla = |args: &[&str]| {
+        bin()
+            .args(args)
+            .current_dir(&p)
+            .env("HOPLA_CATALOG", &cat)
+            .output()
+            .unwrap()
+    };
+    // The project pins a toolchain older than the recipe's minimum (rust-cache: >=1.70).
+    fs::write(
+        p.join("rust-toolchain.toml"),
+        "[toolchain]\nchannel = \"1.60.0\"\n",
+    )
+    .unwrap();
+    let before = read_all(&p);
+    let o = hopla(&["apply", ID, "--yes", "--allow-unproven"]);
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert!(
+        !o.status.success() && err.contains("HCS-007") && err.contains("1.60.0"),
+        "{err}"
+    );
+    assert_eq!(read_all(&p), before);
+
+    // A system the recipe is not proven on: refused before the status gate, dry run included.
+    fs::remove_file(p.join("rust-toolchain.toml")).unwrap();
+    let other = ["linux", "macos", "windows"]
+        .into_iter()
+        .find(|s| *s != std::env::consts::OS)
+        .unwrap();
+    let f = cat.join(format!("recipes/{ID}.toml"));
+    let t = fs::read_to_string(&f).unwrap();
+    assert!(t.contains("os = [\"linux\"]"));
+    fs::write(
+        &f,
+        t.replace("os = [\"linux\"]", &format!("os = [\"{other}\"]")),
+    )
+    .unwrap();
+    let before = read_all(&p);
+    let o = hopla(&["apply", ID]);
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert!(
+        !o.status.success() && err.contains("HCS-006") && err.contains(other),
+        "{err}"
+    );
+    assert_eq!(read_all(&p), before);
+    fs::remove_dir_all(&p).unwrap();
+    fs::remove_dir_all(&cat).unwrap();
+}

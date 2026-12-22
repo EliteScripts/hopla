@@ -32,12 +32,14 @@ pub fn create(
         bail!("cargo new failed");
     }
     let mut applied = Vec::new();
+    let rustc = crate::recipe::project_rustc(name);
     for e in &cat.entries {
         let r = &e.recipe;
         let status = cat.assess(e, today).status;
         let allowed = status == Status::Verified || (allow_unproven && status == Status::Tested);
         let tools_ok = r.requires.iter().all(|t| crate::check::in_path(t));
-        if r.applies.tool != "cargo" || !allowed || !tools_ok {
+        let offered = r.not_offered(std::env::consts::OS, rustc).is_none(); // HCS-006/007
+        if r.applies.tool != "cargo" || !allowed || !tools_ok || !offered {
             continue;
         }
         let env = |k: &str| std::env::var(k).ok();

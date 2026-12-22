@@ -39,6 +39,8 @@ pub enum Skip {
     Unproven(String),
     Missing(String, String),
     AlreadySet(String, String),
+    /// HCS-006/007: the reason, which names the recipe.
+    NotOffered(String),
 }
 
 /// HCS-070: cargo recipes with a local benchmark env, status gate, tools in PATH, detect true,
@@ -52,6 +54,7 @@ pub fn plan(
     in_path: &dyn Fn(&str) -> bool,
 ) -> Result<(Vec<Use>, Vec<Skip>)> {
     let (mut uses, mut skips) = (Vec::new(), Vec::new());
+    let rustc = crate::recipe::project_rustc(root);
     for e in &cat.entries {
         let r = &e.recipe;
         let Some(bench) = &r.bench else { continue };
@@ -64,6 +67,10 @@ pub fn plan(
             continue;
         }
         if !crate::ops::detect(root, &r.detect, env)? {
+            continue;
+        }
+        if let Some(why) = r.not_offered(std::env::consts::OS, rustc) {
+            skips.push(Skip::NotOffered(why));
             continue;
         }
         let status = cat.assess(e, today).status;
@@ -183,6 +190,7 @@ pub fn compare(
                 install_hint(t)
             ),
             Skip::AlreadySet(id, k) => eprintln!("hopla: {id} not used: {k} is already set"),
+            Skip::NotOffered(why) => eprintln!("hopla: not used: {why}"),
         }
     }
     if uses.is_empty() {
@@ -349,6 +357,7 @@ mod tests {
                     Skip::Unproven(i) | Skip::Missing(i, _) | Skip::AlreadySet(i, _) => {
                         both.contains(&i.as_str())
                     }
+                    Skip::NotOffered(_) => false,
                 })
                 .collect::<Vec<_>>()
         };

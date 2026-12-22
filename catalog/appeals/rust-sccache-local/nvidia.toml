@@ -1,6 +1,12 @@
 # HCS-053: answers catalog/evidence/rust-sccache-local/reviews/nvidia.json
-# Findings 1 (Linux only) and 7 (one bench scenario) have no refutation: the block holds.
+# Finding 7 (one bench scenario: the empty-cache cost is not measured) has no refutation: the block holds.
 review_sha256 = "8a7961620cbac58bcddda478d9feb3b755944d5ef2f83f7273475d8d49f8d573"
+
+# 1. Linux is where the evidence was produced.
+[[refute]]
+finding = 1
+spec = "HCS-006"
+quote = "the systems where the recipe's evidence was produced (its fixtures checks and its benches run on Linux)"
 
 # 2. cargo_unset reads RUSTC_WRAPPER.
 [[refute]]

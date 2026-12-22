@@ -1,5 +1,5 @@
 # HCS-053: answers catalog/evidence/rust-ci-install-action/reviews/nvidia.json
-# Findings 2 (Linux only) and 3 (rustc range) have no refutation: the block holds.
+# Finding 3 (rustc >= 1.70 for a change that compiles nothing) has no refutation: the block holds.
 review_sha256 = "90ac25ddb34309592e5b3b74f274de3bfe8b2595e5091fabec44f342129a4a63"
 
 # 1. Each edited step installs its own tool only.
@@ -7,6 +7,12 @@ review_sha256 = "90ac25ddb34309592e5b3b74f274de3bfe8b2595e5091fabec44f342129a4a6
 finding = 1
 spec = "HCS-033"
 quote = "The new lines are uses:, then with: holding tool: <tool> and fallback: none"
+
+# 2. Linux is where the evidence was produced.
+[[refute]]
+finding = 2
+spec = "HCS-006"
+quote = "the systems where the recipe's evidence was produced (its fixtures checks and its benches run on Linux)"
 
 # 4. The edited install step itself is run and timed on GitHub-hosted runners.
 [[refute]]

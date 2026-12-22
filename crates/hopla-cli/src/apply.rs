@@ -185,6 +185,10 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
             m.join(" or ")
         );
     }
+    let rustc = crate::recipe::project_rustc(&root);
+    if let Some(why) = e.recipe.not_offered(std::env::consts::OS, rustc) {
+        bail!("{why}. Nothing written");
+    }
     // A dry run writes nothing: it is allowed on a `tested` recipe, the gate applies to --yes.
     let status = cat.assess(e, today).status;
     status_ok(status, o.allow_unproven || !o.yes)?;

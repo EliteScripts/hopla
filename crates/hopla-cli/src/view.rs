@@ -44,11 +44,15 @@ fn missing_tools(r: &crate::recipe::Recipe) -> Vec<String> {
 
 pub fn todos(r: &Report, cat: &Catalog, root: &Path, today: &str) -> Result<Vec<Todo>> {
     let usable = |s: Status| matches!(s, Status::Tested | Status::Verified);
+    let rustc = crate::recipe::project_rustc(root);
     let mut out = Vec::new();
     for f in &r.findings {
         let Some(e) = f.recipe.and_then(|id| cat.get(id).ok()) else {
             continue;
         };
+        if e.recipe.not_offered(std::env::consts::OS, rustc).is_some() {
+            continue; // HCS-006/007
+        }
         let s = cat.assess(e, today).status;
         if usable(s) && !out.iter().any(|t: &Todo| t.id == e.recipe.id) {
             out.push(Todo {

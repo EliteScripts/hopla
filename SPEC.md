@@ -15,13 +15,15 @@ AI systems and humans MAY propose. Only deterministic gates and recorded evidenc
 - **HCS-003** Free text is limited to `title` (1–72 chars). A recipe MUST NOT contain descriptions, prose or savings figures.
 - **HCS-004** `kind` MUST be one of `compilation`, `development`, `ai`. The three kinds are measured separately.
 - **HCS-005** `applies.tool` MUST be `cargo`. A project or fixture is in scope only if it has a `Cargo.toml`. HOPLA is a Rust tool.
+- **HCS-006** `applies.os` MUST list distinct values among `linux`, `macos` and `windows`, at least one: the systems where the recipe's evidence was produced (its fixtures checks and its benches run on Linux). HOPLA never offers the recipe on another system: `apply` refuses it before writing anything, dry run included, and `audit`, `compare` and `new` leave it out.
+- **HCS-007** `applies.rustc` MUST be `*` or `>=X.Y[.Z]`: the oldest rustc the recipe is offered to. The project's rustc is the version a `rust-toolchain.toml` or `rust-toolchain` file of the project dir or a parent pins, else the default `rustc -V`. HOPLA never offers the recipe to an older or missing rustc, as in HCS-006.
 
 ```toml
 schema = 2
 id = "rust-dev-debuginfo-reduce"
 title = "Reduce dev-profile debuginfo to line tables"
 kind = "compilation"
-applies = { tool = "cargo", rustc = ">=1.71", os = ["linux", "macos", "windows"] }
+applies = { tool = "cargo", rustc = ">=1.71", os = ["linux"] }
 requires = []                                   # binaries needed by verify/bench
 
 [[detect]]                                      # all conditions MUST hold
@@ -122,7 +124,7 @@ quote = "full debug info, default for dev"
 
 ## 7. Measuring on the user's project
 
-- **HCS-070** The settings HOPLA measures on a user's project are the `bench.env` (and `bench.config` as `--config` arguments) of every cargo recipe that has a local scenario (`cold`, `warm` or `incremental`), passes the status gate (`verified`, or `tested` with `--allow-unproven`), has its `requires` tools in PATH, has `detect` true, and sets no variable the user already set. A recipe whose settings only concern the dev profile is not used with `--release` or `--profile`. They are used for the measurement only: making one permanent is `hopla apply` (HCS-021..023), so that every cargo command, the IDE, CI and the team share it.
+- **HCS-070** The settings HOPLA measures on a user's project are the `bench.env` (and `bench.config` as `--config` arguments) of every cargo recipe that has a local scenario (`cold`, `warm` or `incremental`), passes the status gate (`verified`, or `tested` with `--allow-unproven`), has its `requires` tools in PATH, is offered here (HCS-006/007), has `detect` true, and sets no variable the user already set. A recipe whose settings only concern the dev profile is not used with `--release` or `--profile`. They are used for the measurement only: making one permanent is `hopla apply` (HCS-021..023), so that every cargo command, the IDE, CI and the team share it.
 
 - **HCS-071** `hopla compare` measures the user's own project: one uncounted warm-up of each variant (it fills compiler caches), then `--runs` pairs of clean builds (3 by default), as-is and with the HCS-070 settings, alternating, each in its own throwaway target dir that is deleted at the end, as is a `Cargo.lock` the builds create in a project that had none: the project is left as it was. It reports both medians and both ranges, and says the result comes from that machine only. It calls a difference only when every run of one variant beats every run of the other, with at least 3 runs of each (when nothing changed, 3 runs each come out fully apart in one given direction 1 time in 20); otherwise it says the difference is within the machine's noise. It refuses to run when no recipe applies or a build fails. It is a user measurement, never catalog evidence (HCS-040).
 

@@ -178,6 +178,14 @@
       const ds = r.bench.map(x => x.delta_pct).sort((x, y) => x - y), h = ds.length >> 1;
       const m = num(ds.length % 2 ? ds[h] : (ds[h - 1] + ds[h]) / 2, 0, true);
       if (b) li.append(el("p", { class: "fine" }, `${b.project.split("@")[0]}, ${t("sc." + b.scenario)}` + (r.bench.length > 1 ? `; ${t("cards.n", { k, m, n: r.bench.length })}` : "")));
+      // The proof behind the card, one click away: the recipe's code and its measurement files.
+      const repo = (window.HOPLA_CONFIG || {}).repo_url;
+      if (typeof repo === "string" && /^https:\/\//.test(repo)) {
+        const proof = el("p", { class: "fine proof" });
+        proof.append(el("a", { href: `${repo}/blob/main/catalog/recipes/${r.id}.toml`, rel: "noopener" }, t("card.code")), " · ",
+          el("a", { href: `${repo}/tree/main/catalog/evidence/${r.id}`, rel: "noopener" }, t("card.evidence")));
+        li.append(proof);
+      }
       return li;
     }));
     const projects = [...new Set(benches().map(p => p.b.project.split("@")[0]))].join(", ");
@@ -293,6 +301,7 @@
     if (https(c.repo_url)) {
       // Audit requests are GitHub issues: public, like everything else in the project.
       out.push(el("a", { class: "btn", href: c.repo_url, rel: "noopener" }, t("cta.repo")),
+        el("a", { class: "btn ghost", href: `${c.repo_url}/actions/workflows/ci.yml`, rel: "noopener" }, t("cta.ci")),
         el("a", { class: "btn ghost", href: `${c.repo_url}/issues/new?title=${encodeURIComponent(t("audit.issue"))}`, rel: "noopener" }, t("cta.audit")));
     }
     box.replaceChildren(...out);

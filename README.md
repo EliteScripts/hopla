@@ -1,6 +1,8 @@
 # HOPLA
 
-Faster Rust builds: measured on your project, applied with your consent, undone exactly.
+[![CI](https://github.com/EliteScripts/hopla/actions/workflows/ci.yml/badge.svg)](https://github.com/EliteScripts/hopla/actions/workflows/ci.yml) [![crates.io](https://img.shields.io/crates/v/hopla-cli.svg)](https://crates.io/crates/hopla-cli)
+
+Faster Rust builds: measured on your project, applied with your consent, undone exactly. HOPLA changes build settings only (profiles, compiler cache, CI), never your code.
 
 Every recipe is code (detect, apply, rollback), backed by an official source quote, tested on fixtures and benchmarked A/B. Its status is computed from that evidence, never declared ([SPEC.md](SPEC.md)). Free, open source, runs on your machine: no account, no telemetry.
 

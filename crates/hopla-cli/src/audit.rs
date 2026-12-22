@@ -169,7 +169,7 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
             root.display()
         );
     }
-    let manifest = read_toml(&manifest_path).context("Cargo.toml illisible ou invalide")?;
+    let manifest = read_toml(&manifest_path).context("Cargo.toml unreadable or invalid")?;
     let cfgs = cargo_configs(&root);
     let mut f = Vec::new();
 
@@ -378,25 +378,4 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
         target_size_bytes,
         findings: f,
     })
-}
-
-/// `label` describes a finding's recipe; `None` (not in this catalog) prints no recipe line.
-pub fn print_text(r: &Report, label: impl Fn(&str) -> Option<String>) {
-    println!("Project : {}", r.project);
-    println!("rustc   : {}", r.rustc.as_deref().unwrap_or("not found"));
-    if r.workspace_members > 0 {
-        println!("Workspace: {} members", r.workspace_members);
-    }
-    println!();
-    for f in &r.findings {
-        let tag = match f.severity {
-            Severity::Info => "info",
-            Severity::Suggestion => "SUGG",
-            Severity::Warning => "WARN",
-        };
-        println!("[{tag}] {} — {}", f.title, f.evidence);
-        if let Some(l) = f.recipe.and_then(&label) {
-            println!("       recipe: {l}");
-        }
-    }
 }

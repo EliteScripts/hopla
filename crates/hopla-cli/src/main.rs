@@ -13,6 +13,7 @@ mod newproj;
 mod ops;
 mod recipe;
 mod report;
+mod view;
 
 use anyhow::{Result, bail};
 use catalog::Catalog;
@@ -97,6 +98,14 @@ enum Cmd {
         /// Passed to `cargo build` as is
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
+    },
+    /// List the Cargo projects under a folder with what each has to do, then audit the one you pick
+    Projects {
+        /// Folder that holds your projects, searched 4 levels deep
+        #[arg(default_value = ".", env = "HOPLA_PROJECTS")]
+        dir: PathBuf,
+        #[arg(long, env = "HOPLA_CATALOG")]
+        catalog: Option<PathBuf>,
     },
     /// Local MCP server on stdio, for AI assistants (e.g. `claude mcp add hopla -- hopla mcp`)
     Mcp,
@@ -215,42 +224,10 @@ fn run() -> Result<ExitCode> {
             } else if json {
                 println!("{}", serde_json::to_string_pretty(&report)?);
             } else {
-                // Without a readable catalog, recipe ids are shown unlabeled.
+                // Without a readable catalog, findings are shown without recipes.
                 let (dir, today) = resolve_catalog(catalog)?;
                 let cat = Catalog::load(&dir).ok();
-                let label = |e: &catalog::Entry, c: &Catalog| {
-                    format!(
-                        "{} ({}; {})\n       next  : hopla apply {}   (dry run: shows the diff, writes nothing)",
-                        e.recipe.id,
-                        format!("{:?}", c.assess(e, &today).status).to_lowercase(),
-                        report::best_gain(c, &e.recipe)
-                            .map_or("gain not measured yet".into(), |g| format!("best {g}")),
-                        e.recipe.id
-                    )
-                };
-                audit::print_text(&report, |id| match &cat {
-                    None => Some(id.to_string()),
-                    Some(c) => c.get(id).ok().map(|e| label(e, c)),
-                });
-                // Catalog recipes whose detect holds here and that no finding named above.
-                if let Some(c) = &cat {
-                    let named: Vec<&str> =
-                        report.findings.iter().filter_map(|f| f.recipe).collect();
-                    let more: Vec<_> = report::applicable(c, &path, &today)?
-                        .into_iter()
-                        .filter(|a| {
-                            !named.contains(&a.id.as_str())
-                                && matches!(a.status.as_str(), "tested" | "verified")
-                        })
-                        .collect();
-                    for a in &more {
-                        println!("[SUGG] {}", a.title);
-                        println!("       recipe: {}", label(c.get(&a.id)?, c));
-                    }
-                }
-                eprintln!(
-                    "\nNext: `hopla compare` measures these recipes on this project (writes nothing), then `hopla apply <recipe>` keeps a gain. More: `hopla audit --report`, `hopla mcp`."
-                );
+                view::audit(&report, cat.as_ref(), &path, &today)?;
             }
             return Ok(ExitCode::SUCCESS);
         }
@@ -291,6 +268,11 @@ fn run() -> Result<ExitCode> {
             let (dir, today) = resolve_catalog(catalog)?;
             let cat = Catalog::load(&dir)?;
             return compare::compare(&cat, &today, &path, allow_unproven, runs.into(), &args);
+        }
+        Cmd::Projects { dir, catalog } => {
+            let (cdir, today) = resolve_catalog(catalog)?;
+            view::projects(&dir, &Catalog::load(&cdir)?, &today)?;
+            return Ok(ExitCode::SUCCESS);
         }
         Cmd::Mcp => {
             mcp::serve()?;

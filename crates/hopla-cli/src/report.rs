@@ -39,46 +39,72 @@ pub fn applicable(cat: &Catalog, root: &Path, today: &str) -> Result<Vec<Applica
     Ok(out)
 }
 
-/// Best significant improvement among the recipe's valid bench evidence, e.g. "-50.5 % (ripgrep@16.0.0, cold)".
-pub fn best_gain(cat: &Catalog, r: &crate::recipe::Recipe) -> Option<String> {
-    {
-        let mut best: Option<(f64, String)> = None;
-        let (mut measured, mut proven) = (0, 0);
-        let dir = cat.root.join("evidence").join(&r.id).join("bench");
-        for f in fs::read_dir(&dir).into_iter().flatten().flatten() {
-            let Ok(text) = fs::read_to_string(f.path()) else {
-                continue;
-            };
-            let Ok(b) = serde_json::from_str::<serde_json::Value>(&text) else {
-                continue;
-            };
-            measured += 1;
-            if !bench_problems(r, &b, &cat.reference_projects).is_empty() {
-                continue;
-            }
-            proven += 1;
-            let pct = b["comparison"]["recipe_vs_base"]["delta_pct"]
-                .as_f64()
-                .unwrap_or(0.0);
-            let bm = &b["variants"]["recipe"]["benchmark"];
-            let label = format!(
-                "{pct:+.1} % ({}, {})",
-                bm["project"].as_str().unwrap_or("?"),
-                bm["scenario"].as_str().unwrap_or("?")
-            );
-            if best.as_ref().is_none_or(|(p, _)| pct < *p) {
-                best = Some((pct, label));
-            }
-        }
+/// Best significant improvement among a recipe's valid bench evidence, with how many
+/// measurements exist and how many are valid and significant (HCS-040/041).
+pub struct Gain {
+    pub pct: f64,
+    pub project: String,
+    pub scenario: String,
+    pub proven: usize,
+    pub measured: usize,
+}
+
+impl Gain {
+    /// "-50.5 % (ripgrep@16.0.0, cold); significant in 1 of 4 measurements".
+    pub fn label(&self) -> String {
+        let l = format!("{:+.1} % ({}, {})", self.pct, self.project, self.scenario);
         // The best figure alone overclaims when most measurements show no gain: say how many did.
-        best.map(|(_, l)| {
-            if measured > 1 {
-                format!("{l}; significant in {proven} of {measured} measurements")
-            } else {
-                l
-            }
-        })
+        if self.measured > 1 {
+            format!(
+                "{l}; significant in {} of {} measurements",
+                self.proven, self.measured
+            )
+        } else {
+            l
+        }
     }
+}
+
+pub fn best(cat: &Catalog, r: &crate::recipe::Recipe) -> Option<Gain> {
+    let mut best: Option<Gain> = None;
+    let (mut measured, mut proven) = (0, 0);
+    let dir = cat.root.join("evidence").join(&r.id).join("bench");
+    for f in fs::read_dir(&dir).into_iter().flatten().flatten() {
+        let Ok(text) = fs::read_to_string(f.path()) else {
+            continue;
+        };
+        let Ok(b) = serde_json::from_str::<serde_json::Value>(&text) else {
+            continue;
+        };
+        measured += 1;
+        if !bench_problems(r, &b, &cat.reference_projects).is_empty() {
+            continue;
+        }
+        proven += 1;
+        let pct = b["comparison"]["recipe_vs_base"]["delta_pct"]
+            .as_f64()
+            .unwrap_or(0.0);
+        if best.as_ref().is_none_or(|g| pct < g.pct) {
+            let bm = &b["variants"]["recipe"]["benchmark"];
+            let s = |k: &str| bm[k].as_str().unwrap_or("?").to_string();
+            best = Some(Gain {
+                pct,
+                project: s("project"),
+                scenario: s("scenario"),
+                proven: 0,
+                measured: 0,
+            });
+        }
+    }
+    best.map(|g| Gain {
+        proven,
+        measured,
+        ..g
+    })
+}
+
+pub fn best_gain(cat: &Catalog, r: &crate::recipe::Recipe) -> Option<String> {
+    best(cat, r).map(|g| g.label())
 }
 
 /// Markdown report, to hand to the project's owner.

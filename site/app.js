@@ -138,7 +138,7 @@
       tr.append(th, el("td", {}, b.project), el("td", {}, t("sc." + b.scenario)),
         el("td", { class: "n" }, `${num(median(b.base_s))} s`), el("td", { class: "n" }, `${num(median(b.recipe_s))} s`),
         el("td", { class: "n" }, `${num(b.delta_pct, 1, true)} %`),
-        el("td", { class: "v", "data-v": verdict(b) }, t(ok ? "v.gain" : worse ? "v.worse" : "v.ns")));
+        el("td", { class: "v", "data-v": verdict(b) }, t({ ok: "v.gain", bad: "v.worse", ns: "v.ns" }[verdict(b)])));
       return tr;
     }));
   }
@@ -146,7 +146,7 @@
   // Real CLI output, lines tagged for colour only.
   function lines(target, text) {
     $(target).replaceChildren(...text.split("\n").map((line, i, a) => {
-      const cls = /^\[SUGG\]/.test(line) ? "sugg" : /^\+[^+]/.test(line) ? "add" : /^(warning|dry run)/.test(line) ? "warn" : /^\s+(recipe|next)/.test(line) ? "dim" : "";
+      const cls = /^\s+\d+\. /.test(line) ? "sugg" : /^\+[^+]/.test(line) ? "add" : /^(warning|dry run|Warnings)/.test(line) ? "warn" : /^ {4}/.test(line) ? "dim" : "";
       return el("span", cls ? { class: cls } : {}, line + (i < a.length - 1 ? "\n" : ""));
     }));
   }

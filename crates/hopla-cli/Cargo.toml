@@ -1,6 +1,6 @@
 [package]
 name = "hopla-cli"
-version = "0.1.3"
+version = "0.1.4"
 description = "Measured, reversible Rust build optimizations: audit, compare, apply, rollback"
 edition.workspace = true
 rust-version.workspace = true
@@ -19,6 +19,8 @@ name = "hopla"
 path = "src/main.rs"
 
 [dependencies]
+anstream = "1.0.1"
+anstyle = "1.0.15"
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive", "env"] }
 serde = { version = "1.0.230", features = ["derive"] }

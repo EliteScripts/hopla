@@ -26,9 +26,10 @@ hopla rollback <recipe>       # restores your files exactly
 
 Commit the change like any other: it then counts for `cargo build`, `cargo test`, the IDE, CI and your team. Add `.hopla/` (backups) to `.gitignore`.
 
-Only `verified` recipes are used; `tested` ones too with `--allow-unproven`. `--path <dir>` targets another folder.
+Only `verified` recipes are used; `tested` ones too with `--allow-unproven`. `--path <dir>` targets another folder; `HOPLA_PROJECTS=~/dev` sets the folder `hopla projects` lists.
 
 ```sh
+hopla projects ~/dev                # your Cargo projects, what each has to do; pick one to audit
 hopla help                          # every command
 hopla audit --report > audit.md     # Markdown report with the measured gains
 hopla new my-app                    # new Cargo project with the recipes applied

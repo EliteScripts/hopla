@@ -126,3 +126,59 @@ fn community_reviews_count_as_one_vendor_and_any_can_block_hcs050() {
     assert_eq!(status(), "tested", "one community block stops it");
     std::fs::remove_dir_all(&dst).unwrap();
 }
+
+#[test]
+fn projects_lists_each_cargo_project_and_audit_puts_verified_recipes_first() {
+    let fx = std::path::Path::new(CATALOG).join("fixtures");
+    let dst = std::env::temp_dir().join(format!("hopla-projects-cli-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dst);
+    copy_dir(&fx.join("bin-minimal"), &dst.join("one"));
+    copy_dir(&fx.join("bin-optimized"), &dst.join("group/two"));
+    copy_dir(&fx.join("bin-minimal"), &dst.join("target/skipped"));
+    let d = dst.to_str().unwrap();
+
+    let (ok, out) = hopla(&["projects", d, "--catalog", CATALOG]);
+    assert!(ok, "{out}");
+    assert!(
+        out.contains("Cargo projects in") && out.contains("(2)"),
+        "{out}"
+    );
+    let rows: Vec<&str> = out
+        .lines()
+        .filter(|l| l.trim_start().starts_with(|c: char| c.is_ascii_digit()))
+        .collect();
+    assert_eq!(rows.len(), 2, "{out}");
+    assert!(
+        rows[0].contains("group/two") && rows[1].ends_with("one"),
+        "{rows:?}"
+    );
+    assert!(rows[1].contains(" to do"), "{rows:?}");
+    // Piped: no colour codes.
+    assert!(!out.contains('\x1b'), "{out}");
+
+    let one = dst.join("one");
+    let (ok, out) = hopla(&[
+        "audit",
+        one.to_str().unwrap(),
+        "--no-target-size",
+        "--catalog",
+        CATALOG,
+    ]);
+    assert!(ok, "{out}");
+    let todo: Vec<&str> = out
+        .lines()
+        .filter(|l| l.trim_start().starts_with(|c: char| c.is_ascii_digit()))
+        .collect();
+    assert!(!todo.is_empty() && out.contains("To do ("), "{out}");
+    let first_tested = todo
+        .iter()
+        .position(|l| l.contains(" tested "))
+        .unwrap_or(todo.len());
+    assert!(
+        todo[first_tested..]
+            .iter()
+            .all(|l| !l.contains(" verified ")),
+        "verified first: {todo:?}"
+    );
+    std::fs::remove_dir_all(&dst).unwrap();
+}

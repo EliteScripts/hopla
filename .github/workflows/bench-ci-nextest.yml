@@ -1,0 +1,79 @@
+name: bench-ci-nextest
+# Study, not recipe evidence yet: cargo-nextest against cargo test on fresh GitHub-hosted runners.
+# Test binaries are built first, untimed and identical in both variants (cargo test --no-run).
+# Timed span: base = cargo test; recipe = nextest install + cargo nextest run + cargo test --doc
+# (nextest does not run doctests). Base installs the same nextest before the timer, so every run
+# records the same tool versions. Manual trigger only.
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Reference project (name@tag from catalog/benchmarks/reference-projects.json)
+        type: choice
+        options: ["typos@v1.53.0", "ripgrep@16.0.0", "axum@axum-v0.8.9"]
+        default: "ripgrep@16.0.0"
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: never
+  TOOLCHAIN: "1.100.0"
+  NEXTEST: "cargo-nextest@0.9.154"
+  PROJECT: ${{ inputs.project }}
+  RECIPE: rust-ci-nextest
+  INSTALL_TOOL: cargo-nextest
+  COMMAND: "cargo test --workspace --locked | cargo nextest run --workspace --locked && cargo test --doc --workspace --locked (after cargo test --workspace --locked --no-run)"
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base, recipe]
+        run: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { path: hopla, persist-credentials: false }
+      - id: ref
+        run: python3 -I hopla/scripts/benchmark/ci_aggregate.py resolve "$PROJECT" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { repository: "${{ steps.ref.outputs.repo }}", ref: "${{ steps.ref.outputs.commit }}", path: proj, persist-credentials: false }
+      - run: rustup toolchain install "$TOOLCHAIN" --profile minimal && rustup default "$TOOLCHAIN"
+      - name: Build test binaries (untimed, same in both variants)
+        working-directory: proj
+        run: cargo test --workspace --locked --no-run
+      - name: nextest for the version record only (untimed)
+        if: matrix.variant == 'base'
+        uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
+        with: { tool: "${{ env.NEXTEST }}" }
+      - name: Start timer
+        run: echo "T0=$(date +%s.%N)" >> "$GITHUB_ENV"
+      - if: matrix.variant == 'recipe'
+        uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
+        with: { tool: "${{ env.NEXTEST }}" }
+      - if: matrix.variant == 'base'
+        working-directory: proj
+        run: cargo test --workspace --locked
+      - if: matrix.variant == 'recipe'
+        working-directory: proj
+        run: cargo nextest run --workspace --locked && cargo test --doc --workspace --locked
+      - name: Stop timer
+        run: echo "T1=$(date +%s.%N)" >> "$GITHUB_ENV"
+      - name: Record
+        env:
+          VARIANT: ${{ matrix.variant }}
+          RUN: ${{ matrix.run }}
+        run: python3 -I hopla/scripts/benchmark/ci_aggregate.py record proj > run.json && cat run.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "run-${{ matrix.variant }}-${{ matrix.run }}", path: run.json }
+
+  aggregate:
+    needs: measure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { path: hopla, persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: "run-*", path: runs }
+      - run: python3 -I hopla/scripts/benchmark/ci_aggregate.py aggregate runs > evidence.json && cat evidence.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: evidence, path: evidence.json }

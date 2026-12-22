@@ -1,4 +1,6 @@
 /target
+# hopla apply rollback backups (local state)
+/.hopla/
 *.json.tmp
 .env
 .env.*

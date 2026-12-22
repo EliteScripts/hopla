@@ -11,6 +11,9 @@ license = "MIT OR Apache-2.0"
 # Faster dev builds and smaller target/ (catalog recipe rust-dev-debuginfo-reduce).
 debug = "line-tables-only"
 
+[profile.dev.package."*"]
+debug = false
+
 [profile.release]
 lto = true
 codegen-units = 1

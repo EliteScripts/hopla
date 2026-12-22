@@ -709,13 +709,15 @@ impl Recipe {
         }
         // HCS-033: detect and apply list the same tools, or apply could leave detect true.
         for (i, c) in self.detect.iter().enumerate() {
-            if let Some(t) = &c.workflow_cargo_install {
-                if t.is_empty() || !t.iter().all(|x| crate_name(x)) {
-                    e.push(v(
-                        "HCS-033",
-                        format!("detect[{i}] workflow_cargo_install needs a non-empty list of crate names"),
-                    ));
-                }
+            if let Some(t) = &c.workflow_cargo_install
+                && (t.is_empty() || !t.iter().all(|x| crate_name(x)))
+            {
+                e.push(v(
+                    "HCS-033",
+                    format!(
+                        "detect[{i}] workflow_cargo_install needs a non-empty list of crate names"
+                    ),
+                ));
             }
         }
         let mut detected: Vec<&str> = self

@@ -21,10 +21,10 @@ pub fn normalize(html: &str) -> String {
     while i < b.len() {
         if b[i] == b'<' {
             for tag in ["script", "style"] {
-                if lower[i + 1..].starts_with(tag) {
-                    if let Some(end) = lower[i..].find(&format!("</{tag}")) {
-                        i += end;
-                    }
+                if lower[i + 1..].starts_with(tag)
+                    && let Some(end) = lower[i..].find(&format!("</{tag}"))
+                {
+                    i += end;
                 }
             }
             match lower[i..].find('>') {

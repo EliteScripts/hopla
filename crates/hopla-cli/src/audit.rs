@@ -69,10 +69,10 @@ fn cargo_configs(root: &Path) -> Vec<(PathBuf, toml::Value)> {
         .or_else(|| env::var_os("HOME").map(|h| PathBuf::from(h).join(".cargo")));
     if let Some(h) = home {
         // Do not read ~/.cargo twice when the project is under $HOME.
-        if !out.iter().any(|(d, _)| d.join(".cargo") == h) {
-            if let Some(v) = read(&h) {
-                out.push((h.parent().map(Path::to_path_buf).unwrap_or_default(), v));
-            }
+        if !out.iter().any(|(d, _)| d.join(".cargo") == h)
+            && let Some(v) = read(&h)
+        {
+            out.push((h.parent().map(Path::to_path_buf).unwrap_or_default(), v));
         }
     }
     out

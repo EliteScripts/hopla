@@ -268,12 +268,12 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
         println!("tip: add `.hopla/` to .gitignore");
     }
     // 3. Verify; on failure, undo.
-    if o.verify {
-        if let Some(line) = run_verify(&root, e)? {
-            rollback(&root, id, false)?;
-            diagnose(&root, id, &line)?;
-            return Ok(false);
-        }
+    if o.verify
+        && let Some(line) = run_verify(&root, e)?
+    {
+        rollback(&root, id, false)?;
+        diagnose(&root, id, &line)?;
+        return Ok(false);
     }
     Ok(true)
 }

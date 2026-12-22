@@ -1,0 +1,13 @@
+{
+  "recipe_sha256": "cdc4d3c6d79f1fef4a59b9ff01ab64bfb0650231e36e3bb101592ff738da89f7",
+  "reviewer": "model:nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+  "vendor": "nvidia",
+  "verdict": "block",
+  "date": "2026-12-22",
+  "findings": [
+    "Detect logic does not account for Cargo workspace inheritance: in a workspace, `profile.dev.split-debuginfo` is typically set in the root `Cargo.toml` and inherited by members. The current detect triggers on each member (key missing from member's `Cargo.toml`), causing `apply` to write the setting into every member's `Cargo.toml` instead of the workspace root (or not at all if already set there).",
+    "The `cargo_unset` detect check resolves the final config value, but the `missing` file check does not; the OR combination means workspace members still trigger.",
+    "Recipe only targets `profile.dev`; `profile.test` and `profile.bench` also default to `off` on Linux and would benefit from the same change, but this is a scope limitation, not a defect.",
+    "Benchmarks show mixed results: `bat` incremental shows 50% speedup (significant), others show no significant change; target size decreases 3-11%. The recipe presents this as a general optimization but the benefit is project-dependent."
+  ]
+}

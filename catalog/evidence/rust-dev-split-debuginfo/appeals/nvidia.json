@@ -1,0 +1,27 @@
+{
+  "recipe_sha256": "cdc4d3c6d79f1fef4a59b9ff01ab64bfb0650231e36e3bb101592ff738da89f7",
+  "review_sha256": "c9191cca2148547a7785cf39189326bedc417a14d13f984f236673edb041a987",
+  "checked": "2026-12-22",
+  "results": [
+    {
+      "finding": 1,
+      "source": "HCS-029",
+      "found": true
+    },
+    {
+      "finding": 2,
+      "source": "HCS-029",
+      "found": true
+    },
+    {
+      "finding": 3,
+      "source": "https://doc.rust-lang.org/cargo/reference/profiles.html",
+      "found": true
+    },
+    {
+      "finding": 4,
+      "source": "HCS-003",
+      "found": true
+    }
+  ]
+}

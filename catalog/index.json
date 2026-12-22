@@ -122,6 +122,10 @@
     },
     "evidence": [
       {
+        "path": "evidence/rust-ci-sccache/appeals/nvidia.json",
+        "sha256": "2569d5a1aec087641001adf1a9a153d553cfa1d04502c6153a6924d554412747"
+      },
+      {
         "path": "evidence/rust-ci-sccache/bench/typos@v1.53.0-ci.json",
         "sha256": "ab1a2462ffdfd9d12a6307af878ee07647a2049b7a2843382fa3b4711a380756"
       },
@@ -132,6 +136,10 @@
       {
         "path": "evidence/rust-ci-sccache/reviews/groq.json",
         "sha256": "cf59a9f287d04f73f7d1882d9061a315d5fabad2f8721c15ff157df9f8878fca"
+      },
+      {
+        "path": "evidence/rust-ci-sccache/reviews/nvidia.json",
+        "sha256": "18348cb6daf0053068a59e7a91610bbc82c11d574f2fc773cb79f8da58438e9e"
       },
       {
         "path": "evidence/rust-ci-sccache/roundtrip.json",
@@ -271,6 +279,10 @@
     },
     "evidence": [
       {
+        "path": "evidence/rust-dev-split-debuginfo/appeals/nvidia.json",
+        "sha256": "ca08d083de3e6b60fae5b078e773770b8e57c28a80384c59ae03b6c999ecb260"
+      },
+      {
         "path": "evidence/rust-dev-split-debuginfo/bench/axum@axum-v0.8.9-cold.json",
         "sha256": "ae077e97f444f2c894e60473b7e33f37321ffa1b822e6ebd7fbdee83335acc99"
       },
@@ -309,6 +321,10 @@
       {
         "path": "evidence/rust-dev-split-debuginfo/reviews/groq.json",
         "sha256": "6aa67c08bd10a59d90d680690f72aa173495461c42398f746d1aeecccb4a9505"
+      },
+      {
+        "path": "evidence/rust-dev-split-debuginfo/reviews/nvidia.json",
+        "sha256": "c9191cca2148547a7785cf39189326bedc417a14d13f984f236673edb041a987"
       },
       {
         "path": "evidence/rust-dev-split-debuginfo/roundtrip.json",

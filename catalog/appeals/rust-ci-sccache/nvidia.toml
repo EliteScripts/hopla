@@ -1,0 +1,43 @@
+# HCS-053: answers catalog/evidence/rust-ci-sccache/reviews/nvidia.json
+review_sha256 = "18348cb6daf0053068a59e7a91610bbc82c11d574f2fc773cb79f8da58438e9e"
+
+# 1. Where the step goes is defined.
+[[refute]]
+finding = 1
+spec = "HCS-024"
+quote = "right after the later of the last checkout step and the last toolchain step"
+
+# 2. v0.0.11 is the latest release.
+[[refute]]
+finding = 2
+url = "https://github.com/mozilla-actions/sccache-action/releases/latest"
+quote = "Release v0.0.11"
+
+# 3. Every job that builds gets the step, and the variable reaches no other job.
+[[refute]]
+finding = 3
+spec = "HCS-024"
+quote = "inserts one - uses: line in every eligible steps: list"
+
+[[refute]]
+finding = 3
+spec = "HCS-026"
+quote = "Every steps: list that runs cargo MUST have a checkout step, so the variable never reaches a job the recipe's step does not"
+
+# 4. The edited workflow is run and timed on GitHub-hosted runners.
+[[refute]]
+finding = 4
+spec = "HCS-043"
+quote = "Scenario ci is measured on GitHub-hosted runners by .github/workflows/bench-ci.yml: every run is a fresh virtual machine"
+
+# 5. Any version of the other cache action excludes this recipe.
+[[refute]]
+finding = 5
+spec = "HCS-020"
+quote = "no workflow step uses that action, any version"
+
+# 6. Recipes carry no prose.
+[[refute]]
+finding = 6
+spec = "HCS-003"
+quote = "A recipe MUST NOT contain descriptions, prose or savings figures."

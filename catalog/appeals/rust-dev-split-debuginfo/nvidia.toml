@@ -1,0 +1,25 @@
+# HCS-053: answers catalog/evidence/rust-dev-split-debuginfo/reviews/nvidia.json
+review_sha256 = "c9191cca2148547a7785cf39189326bedc417a14d13f984f236673edb041a987"
+
+# 1 and 2. Files are written at the workspace root; Cargo ignores member profiles.
+[[refute]]
+finding = 1
+spec = "HCS-029"
+quote = "Cargo ignores profiles in a member's Cargo.toml"
+
+[[refute]]
+finding = 2
+spec = "HCS-029"
+quote = "file paths are relative to the Cargo workspace root of the project"
+
+# 3. The test profile inherits the dev profile.
+[[refute]]
+finding = 3
+url = "https://doc.rust-lang.org/cargo/reference/profiles.html"
+quote = "The test profile is the default profile used by cargo test. The default settings for the test profile are: [profile.test] inherits = \"dev\""
+
+# 4. Recipes carry no prose.
+[[refute]]
+finding = 4
+spec = "HCS-003"
+quote = "A recipe MUST NOT contain descriptions, prose or savings figures."

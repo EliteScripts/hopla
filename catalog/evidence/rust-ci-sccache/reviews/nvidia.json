@@ -1,0 +1,15 @@
+{
+  "recipe_sha256": "62abf1caf3a59659e50ab50c0c8e5c0ae580f73d6575683c61f226ca1585332d",
+  "reviewer": "model:nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+  "vendor": "nvidia",
+  "verdict": "block",
+  "date": "2026-12-22",
+  "findings": [
+    "Workflow step placement is completely unspecified: the apply targets `.github/workflows` with a `workflow_step` but does not identify which workflow file, which job, or at what position in the job the step should be inserted. The engine cannot safely determine this.",
+    "Pinned action version is v0.0.11 (commit fc920bf from 2021), which is years outdated and lacks security fixes; current upstream is v0.2.x.",
+    "No multi-job workflow handling: the action and `RUSTC_WRAPPER` are added at workflow level, but `mozilla-actions/sccache-action` must run in each job that compiles Rust code, otherwise sccache is not installed and `RUSTC_WRAPPER=sccache` fails.",
+    "Verify command `cargo build --offline` exercises the Rust build, not the GitHub Actions workflow mutation; the workflow changes are never validated by the verify step.",
+    "Detection uses fragile string matching (`workflow_without = \"Swatinem/rust-cache\"`) that can miss differently formatted or versioned uses of the alternative cache action.",
+    "Source quote from mozilla/sccache explicitly states \"Incrementally compiled crates are not cached by default\" \u2014 a significant limitation not reflected in the recipe's presentation."
+  ]
+}

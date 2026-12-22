@@ -160,8 +160,9 @@ fn yes_checks_the_build_and_undoes_a_change_that_breaks_it_hcs032() {
         .output()
         .unwrap();
     assert!(!o.status.success(), "a failed check fails the apply");
+    // It fails without the recipe too: the recipe is not blamed.
     assert!(
-        String::from_utf8_lossy(&o.stdout).contains("rolled back"),
+        String::from_utf8_lossy(&o.stdout).contains("also fails without the recipe"),
         "{}",
         String::from_utf8_lossy(&o.stdout)
     );
@@ -291,4 +292,33 @@ fn apply_from_a_workspace_member_writes_the_workspace_root_hcs029() {
     );
     assert_eq!(fs::read(dir.join("Cargo.toml")).unwrap(), root_before);
     fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_check_the_recipe_breaks_is_told_apart_from_one_already_failing_hcs032() {
+    let p = std::env::temp_dir().join(format!("hopla-breaks-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&p);
+    copy(&repo().join("catalog/fixtures/bin-minimal"), &p);
+    // Builds as it is, and not once the recipe has written its setting.
+    fs::write(
+        p.join("build.rs"),
+        "fn main() {\n    println!(\"cargo::rerun-if-changed=Cargo.toml\");\n    \
+         assert!(!std::fs::read_to_string(\"Cargo.toml\").unwrap().contains(\"line-tables-only\"));\n}\n",
+    )
+    .unwrap();
+    let before = read_all(&p);
+    let target = std::env::temp_dir().join(format!("hopla-breaks-target-{}", std::process::id()));
+    let o = Command::new(env!("CARGO_BIN_EXE_hopla"))
+        .args(["apply", "rust-dev-debuginfo-reduce", "--yes"])
+        .current_dir(&p)
+        .env("HOPLA_CATALOG", repo().join("catalog"))
+        .env("CARGO_TARGET_DIR", &target)
+        .output()
+        .unwrap();
+    let out = String::from_utf8_lossy(&o.stdout);
+    assert!(!o.status.success(), "{out}");
+    assert!(out.contains("breaks it on this project"), "{out}");
+    assert_eq!(read_all(&p), before, "files as they were");
+    fs::remove_dir_all(&p).unwrap();
+    let _ = fs::remove_dir_all(&target);
 }

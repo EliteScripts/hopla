@@ -121,31 +121,53 @@ impl Drop for RemoveIfNew {
     }
 }
 
-fn run_verify(root: &Path, e: &Entry) -> Result<bool> {
+/// Runs one check line in `root`; true if it passes.
+fn run_line(root: &Path, line: &str) -> Result<bool> {
+    let mut parts = line.split_whitespace();
+    let Some(prog) = parts.next() else {
+        return Ok(true);
+    };
+    Ok(Command::new(prog)
+        .args(parts)
+        .current_dir(root)
+        .status()
+        .with_context(|| format!("run `{line}`"))?
+        .success())
+}
+
+/// The recipe's checks (HCS-032); the first that fails, if any.
+fn run_verify(root: &Path, e: &Entry) -> Result<Option<String>> {
     if let Some(m) = e.recipe.requires.iter().find(|b| !check::in_path(b)) {
         eprintln!("verify skipped: `{m}` is not installed (HCS-031)");
-        return Ok(true);
+        return Ok(None);
     }
     // `root` is the workspace root (HCS-029), where Cargo writes the lock file. A Cargo.lock the
     // check creates in a project that had none is not part of the recipe's change (HCS-032).
     let _lock = RemoveIfNew::new(root.join("Cargo.lock"));
     for line in &e.recipe.verify.run {
-        let mut parts = line.split_whitespace();
-        let Some(prog) = parts.next() else { continue };
         eprintln!("verify: {line}");
-        let st = Command::new(prog)
-            .args(parts)
-            .current_dir(root)
-            .status()
-            .with_context(|| format!("run `{line}`"))?;
-        if !st.success() {
-            eprintln!(
-                "verify failed: `{line}`. If the dependencies are not downloaded yet, run `cargo fetch`, then apply again."
-            );
-            return Ok(false);
+        if !run_line(root, line)? {
+            return Ok(Some(line.clone()));
         }
     }
-    Ok(true)
+    Ok(None)
+}
+
+/// After a failed check and the rollback: the same check on the files as they were tells a
+/// failure the recipe causes from one the project already had (HCS-032).
+fn diagnose(root: &Path, id: &str, line: &str) -> Result<()> {
+    eprintln!("verify failed: `{line}`. Running it again without the recipe, to find the cause.");
+    let _lock = RemoveIfNew::new(root.join("Cargo.lock"));
+    if run_line(root, line)? {
+        println!(
+            "rolled back: `{line}` passes without the recipe and fails with it, so `{id}` breaks it on this project."
+        );
+    } else {
+        println!(
+            "rolled back: `{line}` also fails without the recipe, so `{id}` is not the cause: a failing test or build, or dependencies not downloaded yet (`cargo fetch`). Fix it, or keep the recipe without this check: hopla apply {id} --yes --no-verify"
+        );
+    }
+    Ok(())
 }
 
 pub struct Opts {
@@ -232,10 +254,12 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
         println!("tip: add `.hopla/` to .gitignore");
     }
     // 3. Verify; on failure, undo.
-    if o.verify && !run_verify(&root, e)? {
-        rollback(&root, id, false)?;
-        println!("rolled back: verification failed");
-        return Ok(false);
+    if o.verify {
+        if let Some(line) = run_verify(&root, e)? {
+            rollback(&root, id, false)?;
+            diagnose(&root, id, &line)?;
+            return Ok(false);
+        }
     }
     Ok(true)
 }

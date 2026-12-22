@@ -6,11 +6,15 @@
 use anyhow::Result;
 use serde_json::{Value, json};
 use std::io::{BufRead, Write};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 /// Protocol versions this server speaks; the client's choice wins if listed.
 const VERSIONS: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MAX_OUTPUT: usize = 60_000;
+/// Tool calls so far: names each call's log file.
+static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+/// Bytes kept from the start of a clipped output.
+const HEAD: usize = 8_000;
 
 /// Shown to the assistant by MCP clients: when to use HOPLA, and the consent rule.
 const INSTRUCTIONS: &str = "HOPLA makes Rust builds faster with measured, reversible recipes. \
@@ -18,7 +22,10 @@ In a Cargo project (a folder with Cargo.toml), call hopla_audit once, read-only,
 and tell the user in one line which verified recipes apply and their best measured gain; do not insist if they decline. \
 To create a new Rust project, run `hopla new <name>` instead of `cargo new` and say so: the same project, with the \
 verified recipes already applied. Before hopla_apply, show hopla_preview and get the user's explicit yes. \
-Say when a recipe is only tested (gain not proven yet) and never apply one without asking.";
+Say when a recipe is only tested (gain not proven yet) and never apply one without asking. \
+hopla_compare measures the gain on this project itself (several clean builds, minutes of CPU): offer it, \
+run it only if the user agrees. If hopla_apply says a check also fails without the recipe, tell the user \
+and ask before calling it again with no_verify.";
 
 fn tools() -> Value {
     let path =
@@ -40,8 +47,17 @@ fn tools() -> Value {
         {"name": "hopla_apply", "title": "Apply a recipe",
          "description": "Writes the recipe after a byte backup, rebuilds and tests, rolls back on failure. Only with the user's explicit consent. allow_unproven applies a `tested` recipe whose gain is not proven: ask the user first.",
          "inputSchema": {"type": "object", "properties": {"recipe": recipe, "path": path,
-            "allow_unproven": {"type": "boolean", "default": false}}, "required": ["recipe", "path"]},
+            "allow_unproven": {"type": "boolean", "default": false},
+            "no_verify": {"type": "boolean", "default": false,
+              "description": "Skip the build and test check. Only after hopla_apply reported that the check also fails without the recipe, and the user agreed."}},
+            "required": ["recipe", "path"]},
          "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true}},
+        {"name": "hopla_compare", "title": "Measure on this project",
+         "description": "Clean builds of the project, alternately as-is and with the recipes that apply, in throwaway target dirs: medians, ranges and a verdict. Writes nothing to the project. Takes minutes: (runs + 1) x 2 clean builds. Ask the user first.",
+         "inputSchema": {"type": "object", "properties": {"path": path,
+            "runs": {"type": "integer", "minimum": 1, "maximum": 20, "default": 3},
+            "allow_unproven": {"type": "boolean", "default": false}}, "required": ["path"]},
+         "annotations": {"readOnlyHint": true, "openWorldHint": false}},
         {"name": "hopla_rollback", "title": "Roll back a recipe",
          "description": "Restores every file the recipe changed, byte for byte. Refuses if they were edited since.",
          "inputSchema": {"type": "object", "properties": {"recipe": recipe, "path": path}, "required": ["recipe", "path"]},
@@ -87,31 +103,76 @@ fn call(name: &str, args: &Value) -> Result<(String, bool), String> {
             if args["allow_unproven"].as_bool() == Some(true) {
                 v.push("--allow-unproven".into());
             }
+            if args["no_verify"].as_bool() == Some(true) {
+                v.push("--no-verify".into());
+            }
+            v
+        }
+        "hopla_compare" => {
+            let runs = match &args["runs"] {
+                Value::Null => 3,
+                r => r
+                    .as_u64()
+                    .filter(|n| (1..=20).contains(n))
+                    .ok_or("`runs` must be a whole number from 1 to 20")?,
+            };
+            let mut v = vec![
+                "compare".into(),
+                format!("--path={}", path()?),
+                format!("--runs={runs}"),
+            ];
+            if args["allow_unproven"].as_bool() == Some(true) {
+                v.push("--allow-unproven".into());
+            }
             v
         }
         "hopla_rollback" => vec!["rollback".into(), id()?, format!("--path={}", path()?)],
         _ => return Err(format!("unknown tool `{name}`")),
     };
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let out = Command::new(exe)
+    // One file for stdout and stderr, shared by both (same offset): the text reads in the order
+    // it was written. Stdin is closed: it carries this server's own JSON-RPC stream.
+    let e = |e: std::io::Error| e.to_string();
+    let log = std::env::temp_dir().join(format!(
+        "hopla-mcp-{}-{}.log",
+        std::process::id(),
+        CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    let file = std::fs::File::create(&log).map_err(e)?;
+    let run = Command::new(exe)
         .args(&argv)
-        .output()
-        .map_err(|e| e.to_string())?;
-    let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
-    let err = String::from_utf8_lossy(&out.stderr);
-    if !err.trim().is_empty() {
-        text.push_str("\n--- stderr ---\n");
-        text.push_str(&err);
+        .stdin(Stdio::null())
+        .stdout(file.try_clone().map_err(e)?)
+        .stderr(file)
+        .status();
+    let out = std::fs::read(&log);
+    let _ = std::fs::remove_file(&log);
+    let ok = run.map_err(e)?.success();
+    Ok((
+        clip(String::from_utf8_lossy(&out.map_err(e)?).into_owned()),
+        !ok,
+    ))
+}
+
+/// Long output (a build log) keeps its start and its end: the verdict is on the last lines.
+fn clip(text: String) -> String {
+    if text.len() <= MAX_OUTPUT {
+        return text;
     }
-    if text.len() > MAX_OUTPUT {
-        let mut cut = MAX_OUTPUT;
-        while !text.is_char_boundary(cut) {
-            cut -= 1;
-        }
-        text.truncate(cut);
-        text.push_str("\n[output truncated]");
+    let head = HEAD.min(MAX_OUTPUT);
+    let (mut a, mut b) = (head, text.len() - (MAX_OUTPUT - head));
+    while !text.is_char_boundary(a) {
+        a -= 1;
     }
-    Ok((text, !out.status.success()))
+    while !text.is_char_boundary(b) {
+        b += 1;
+    }
+    format!(
+        "{}\n[... {} bytes of output cut ...]\n{}",
+        &text[..a],
+        b - a,
+        &text[b..]
+    )
 }
 
 fn handle(msg: &Value) -> Option<Value> {
@@ -199,6 +260,21 @@ mod tests {
         // Clients show these to the assistant: audit on its own, apply only with consent.
         let i = r["result"]["instructions"].as_str().unwrap();
         assert!(i.contains("hopla_audit") && i.contains("hopla new") && i.contains("explicit yes"));
+        // Compare: runs is bounded, nothing but a number gets through.
+        for bad in [json!(0), json!(21), json!("3; rm"), json!(-1), json!(2.5)] {
+            assert!(
+                call("hopla_compare", &json!({"path": ".", "runs": bad})).is_err(),
+                "{bad}"
+            );
+        }
+        // A clipped log keeps its last line, where the verdict is.
+        let long = format!("start\n{}\nverdict: last line", "x".repeat(MAX_OUTPUT * 2));
+        let c = clip(long);
+        assert!(
+            c.len() < MAX_OUTPUT + 100
+                && c.starts_with("start")
+                && c.ends_with("verdict: last line")
+        );
         let r = handle(&json!({"jsonrpc": "2.0", "id": 2, "method": "nope"})).unwrap();
         assert_eq!(r["error"]["code"], -32601);
         let r = handle(&json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call",

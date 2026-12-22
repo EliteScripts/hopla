@@ -40,9 +40,9 @@ fn json_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// Makes a catalog copy offer every recipe on every system (HCS-006) and moves every evidence
-/// hash along (recipe hash in all evidence, review hash in appeals), so its statuses do not
-/// change. The engine is then tested the same way on Linux, macOS and Windows. The catalog's
+/// Makes a catalog copy offer every recipe on every system (HCS-006), moves every evidence
+/// hash along (recipe hash in all evidence, review hash in appeals) and copies the Linux
+/// roundtrip and benches as the other systems', so its statuses do not change. The engine is then tested the same way on Linux, macOS and Windows. The catalog's
 /// own claim stays what its evidence proves; this copy only lives in the temp dir.
 pub fn offer_everywhere(cat: &Path) {
     for e in fs::read_dir(cat.join("recipes")).unwrap().flatten() {
@@ -74,6 +74,28 @@ pub fn offer_everywhere(cat: &Path) {
                 b = b.replace(o.as_str(), n);
             }
             fs::write(f, b).unwrap();
+        }
+        // Linux evidence stands in for the other systems' (HCS-006): roundtrip and local benches.
+        for (os, name) in [("macos", "Darwin"), ("windows", "Windows")] {
+            let rt = ev.join("roundtrip.json");
+            if rt.exists() {
+                fs::copy(&rt, ev.join(format!("roundtrip-{os}.json"))).unwrap();
+            }
+            let mut benches = Vec::new();
+            json_files(&ev.join("bench"), &mut benches);
+            for f in benches
+                .iter()
+                .filter(|f| !f.to_string_lossy().contains("-on-"))
+            {
+                let b = fs::read_to_string(f).unwrap();
+                let stem = f.file_stem().unwrap().to_string_lossy();
+                let to = f.with_file_name(format!("{stem}-on-{os}.json"));
+                fs::write(
+                    to,
+                    b.replace("\"os\": \"Linux", &format!("\"os\": \"{name}")),
+                )
+                .unwrap();
+            }
         }
     }
 }

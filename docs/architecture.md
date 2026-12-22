@@ -30,7 +30,7 @@ Evidence is bound to the recipe sha256: editing a recipe invalidates its evidenc
 | `catalog/fixtures/` | Cargo projects for HCS-023/030 (positive, formatted, negative) |
 | `catalog/official-sources.toml` | HCS-010 allowlist |
 | `catalog/benchmarks/reference-projects.json` | pinned reference projects (commit sha) |
-| `scripts/benchmark/` | `fetch-refs.sh`, `bench.py`, `run-isolated.sh` (Docker, offline), `tools-install.sh` (pinned tools, SHA-256), CI import |
+| `scripts/benchmark/` | `fetch-refs.sh`, `bench.py`, `run-isolated.sh` (Docker, offline), `tools-install.sh` (pinned tools, SHA-256), CI import, `systems_import.sh` (per-system roundtrips) |
 | `scripts/review/` | reviews: `review_api.py` (Gemini, Groq, Mistral, NVIDIA, OpenAI; stdlib only), `review_anthropic.py`, `review_human.py` |
 | `scripts/site/`, `site/` | public pages, generated from evidence (`build.py`), served on 127.0.0.1:8090 |
 | `demo/`, `video/` | 3D proof program (`prove.sh`) and the explainer video, built from evidence |

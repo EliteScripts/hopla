@@ -1,6 +1,6 @@
 name: systems
-# Does the engine build and pass its tests on macOS and Windows, and which recipes pass their
-# fixture roundtrip there? Manual for now: it informs HCS-006 evidence per system.
+# The engine builds and passes its tests on macOS and Windows, and each recipe's fixture
+# roundtrip there is written as that system's HCS-006 evidence (artifact roundtrip-<system>).
 on:
   workflow_dispatch:
 permissions:
@@ -16,7 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        include:
+          - { os: macos-latest, system: macos }
+          - { os: windows-latest, system: windows }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -31,5 +33,11 @@ jobs:
           scripts/benchmark/tools-install.sh "$HOME/.local/bin"
           p="$HOME/.local/bin"; if command -v cygpath >/dev/null; then p=$(cygpath -w "$p"); fi
           echo "$p" >> "$GITHUB_PATH"
-      - name: Catalog roundtrip and build on this system
-        run: cargo run -q --locked -- catalog check-apply --build
+      - name: Catalog roundtrip and build on this system (HCS-006 evidence)
+        run: cargo run -q --locked -- catalog check-apply --build --write
+      # Imported with scripts/benchmark/systems_import.sh <run-id>, never edited by hand.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: roundtrip-${{ matrix.system }}
+          path: catalog/evidence/*/roundtrip-${{ matrix.system }}.json
+          if-no-files-found: error

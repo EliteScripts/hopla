@@ -367,24 +367,44 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("hopla-plan-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         copy(&repo().join("catalog"), &dir);
-        // Offered on this system too (HCS-006), evidence hashes moved along: the test is about
-        // HCS-070, the same on every system.
+        // Elsewhere than Linux, offered on this system (HCS-006) with the Linux evidence standing
+        // in for its own, hashes moved along: the test is about HCS-070, the same on every system.
+        let host = std::env::consts::OS;
+        let name = match host {
+            "macos" => "Darwin",
+            "windows" => "Windows",
+            _ => "Linux",
+        };
         for e in std::fs::read_dir(dir.join("recipes")).unwrap().flatten() {
+            if host == "linux" {
+                break;
+            }
             let old = std::fs::read_to_string(e.path()).unwrap();
             let start = old.find("os = [").unwrap();
             let end = start + old[start..].find(']').unwrap() + 1;
             let mut new = old.clone();
-            new.replace_range(start..end, r#"os = ["linux", "macos", "windows"]"#);
+            new.replace_range(start..end, &format!(r#"os = ["{host}"]"#));
             std::fs::write(e.path(), &new).unwrap();
             let (o, n) = (
                 crate::catalog::sha256(old.as_bytes()),
                 crate::catalog::sha256(new.as_bytes()),
             );
             let ev = dir.join("evidence").join(e.path().file_stem().unwrap());
-            for f in ["sources.json", "roundtrip.json"] {
-                if let Ok(t) = std::fs::read_to_string(ev.join(f)) {
-                    std::fs::write(ev.join(f), t.replace(&o, &n)).unwrap();
-                }
+            if let Ok(t) = std::fs::read_to_string(ev.join("sources.json")) {
+                std::fs::write(ev.join("sources.json"), t.replace(&o, &n)).unwrap();
+            }
+            if let Ok(t) = std::fs::read_to_string(ev.join("roundtrip.json")) {
+                let to = ev.join(crate::evidence::roundtrip_file(host));
+                std::fs::write(to, t.replace(&o, &n)).unwrap();
+            }
+            for b in std::fs::read_dir(ev.join("bench"))
+                .into_iter()
+                .flatten()
+                .flatten()
+            {
+                let t = std::fs::read_to_string(b.path()).unwrap();
+                let t = t.replace("\"os\": \"Linux", &format!("\"os\": \"{name}"));
+                std::fs::write(b.path(), t).unwrap();
             }
         }
         let cat = Catalog::load(&dir).unwrap();

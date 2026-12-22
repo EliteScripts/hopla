@@ -15,7 +15,7 @@ AI systems and humans MAY propose. Only deterministic gates and recorded evidenc
 - **HCS-003** Free text is limited to `title` (1–72 chars). A recipe MUST NOT contain descriptions, prose or savings figures.
 - **HCS-004** `kind` MUST be one of `compilation`, `development`, `ai`. The three kinds are measured separately.
 - **HCS-005** `applies.tool` MUST be `cargo`. A project or fixture is in scope only if it has a `Cargo.toml`. HOPLA is a Rust tool.
-- **HCS-006** `applies.os` MUST list distinct values among `linux`, `macos` and `windows`, at least one: the systems where the recipe's evidence was produced (its fixtures checks and its benches run on Linux). HOPLA never offers the recipe on another system: `apply` refuses it before writing anything, dry run included, and `audit`, `compare` and `new` leave it out.
+- **HCS-006** `applies.os` MUST list distinct values among `linux`, `macos` and `windows`, at least one: the systems where the recipe's evidence was produced. Each listed system needs its own passing roundtrip (HCS-023/030), written by `hopla catalog check-apply --build --write` run on that system: `roundtrip.json` for Linux, `roundtrip-macos.json`, `roundtrip-windows.json`. A recipe that changes local builds (a change outside `.github/workflows` and the root `Dockerfile`) also needs a passing bench (HCS-040) run on each listed system; a workflow or Dockerfile change speeds up a build that runs on the CI runner or in the container, whatever system runs HOPLA. HOPLA never offers the recipe on another system: `apply` refuses it before writing anything, dry run included, and `audit`, `compare` and `new` leave it out.
 - **HCS-007** `applies.rustc` MUST be `*` or `>=X.Y[.Z]`: the oldest rustc the recipe is offered to. The project's rustc is the version a `rust-toolchain.toml` or `rust-toolchain` file of the project dir or a parent pins, else the default `rustc -V`. HOPLA never offers the recipe to an older or missing rustc, as in HCS-006.
 
 ```toml
@@ -139,5 +139,5 @@ quote = "full debug info, default for dev"
 | `verified` | tested + HCS-040/041 + HCS-050 |
 | `deprecated` | `deprecated = "<reason>"` in the recipe; overrides everything |
 
-- **HCS-060** Evidence lives in `catalog/evidence/<id>/` (`sources.json`, `roundtrip.json`, `bench/*.json`, `reviews/*.json`, `appeals/*.json`). Each file except bench MUST contain `recipe_sha256`.
+- **HCS-060** Evidence lives in `catalog/evidence/<id>/` (`sources.json`, `roundtrip.json` and `roundtrip-<system>.json`, `bench/*.json`, `reviews/*.json`, `appeals/*.json`). Each file except bench MUST contain `recipe_sha256`.
 - **HCS-061** `catalog/index.json` MUST list the sha256 of every recipe and evidence file. CI MUST reject a stale index.

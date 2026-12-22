@@ -445,6 +445,15 @@ fn is_scalar(v: &toml::Value) -> bool {
 }
 
 impl Recipe {
+    /// HCS-006: every change goes to GitHub Actions workflows or the root Dockerfile, so the
+    /// build it speeds up runs on the CI runner or in the container, not on the system running
+    /// HOPLA.
+    pub fn builds_elsewhere(&self) -> bool {
+        self.apply
+            .iter()
+            .all(|o| o.file == ".github/workflows" || o.file == "Dockerfile")
+    }
+
     /// HCS-006/007: why HOPLA does not offer the recipe on this system to a project built with
     /// `rustc`, or `None`.
     pub fn not_offered(&self, os: &str, rustc: Option<Version>) -> Option<String> {

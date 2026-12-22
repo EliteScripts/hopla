@@ -237,3 +237,51 @@ fn a_recipe_a_review_blocks_is_shown_blocked_never_as_a_todo_hcs052() {
     }
     std::fs::remove_dir_all(&cat).unwrap();
 }
+
+/// HCS-006: each system a recipe lists needs its own roundtrip, and a local build's gain its own
+/// bench; a workflow change speeds up a build on the CI runner, whatever system runs HOPLA.
+#[test]
+fn each_listed_system_needs_its_own_roundtrip_and_local_bench_hcs006() {
+    let cat = std::env::temp_dir().join(format!("hopla-hcs006-ev-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&cat);
+    copy(&common::repo().join("catalog"), &cat);
+    offer_everywhere(&cat);
+    let ids = ["rust-ci-debuginfo-off", "rust-dev-debuginfo-reduce"];
+    for id in ids {
+        let ev = cat.join("evidence").join(id);
+        std::fs::remove_file(ev.join("roundtrip-macos.json")).unwrap();
+        for f in std::fs::read_dir(ev.join("bench")).unwrap().flatten() {
+            if f.file_name().to_string_lossy().ends_with("-on-macos.json") {
+                std::fs::remove_file(f.path()).unwrap();
+            }
+        }
+    }
+    let status = |id: &str| {
+        let (ok, out) = hopla(&["catalog", "--dir", cat.to_str().unwrap(), "status"]);
+        assert!(ok, "{out}");
+        let mut lines = out.lines().skip_while(|l| !l.starts_with(id));
+        let first = lines.next().unwrap_or_default().to_string();
+        let rest: Vec<String> = lines
+            .take_while(|l| l.starts_with(' '))
+            .map(String::from)
+            .collect();
+        first + &rest.concat()
+    };
+    for id in ids {
+        let s = status(id);
+        assert!(
+            s.contains(" sourced ") && s.contains("HCS-006: no roundtrip evidence on macos"),
+            "{s}"
+        );
+        let ev = cat.join("evidence").join(id);
+        std::fs::copy(ev.join("roundtrip.json"), ev.join("roundtrip-macos.json")).unwrap();
+    }
+    let ci = status(ids[0]);
+    assert!(ci.contains(" verified "), "{ci}");
+    let dev = status(ids[1]);
+    assert!(
+        dev.contains(" tested ") && dev.contains("HCS-006: no passing local bench on macos"),
+        "{dev}"
+    );
+    let _ = std::fs::remove_dir_all(&cat);
+}

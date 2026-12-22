@@ -497,6 +497,11 @@ fn run() -> Result<ExitCode> {
             }
         }
         CatalogCmd::CheckApply { id, build, write } => {
+            // HCS-006: each system writes its own roundtrip evidence.
+            let os = std::env::consts::OS;
+            if write && !recipe::SYSTEMS.contains(&os) {
+                bail!("no roundtrip evidence is kept for {os} (HCS-006)");
+            }
             let fixtures = dir.join("fixtures");
             for e in select(&id)? {
                 if !e.violations.is_empty() {
@@ -525,7 +530,8 @@ fn run() -> Result<ExitCode> {
                     ok &= pass || f.verify == evidence::VerifyResult::Skipped;
                 }
                 if write {
-                    write_json(cat.evidence_dir(&e.recipe.id).join("roundtrip.json"), &ev)?;
+                    let file = evidence::roundtrip_file(std::env::consts::OS);
+                    write_json(cat.evidence_dir(&e.recipe.id).join(file), &ev)?;
                 }
             }
         }

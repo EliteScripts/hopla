@@ -277,6 +277,26 @@ pub fn bench_problems(
     p
 }
 
+/// HCS-006: the roundtrip evidence file of a system (`roundtrip.json` is Linux's).
+pub fn roundtrip_file(os: &str) -> String {
+    if os == "linux" {
+        "roundtrip.json".into()
+    } else {
+        format!("roundtrip-{os}.json")
+    }
+}
+
+/// HCS-006: the system a bench ran on, from the `platform.system()` name it records.
+fn bench_system(b: &serde_json::Value) -> Option<&'static str> {
+    let os = b["variants"]["recipe"]["benchmark"]["environment"]["os"].as_str()?;
+    match os.split_whitespace().next()? {
+        "Linux" => Some("linux"),
+        "Darwin" => Some("macos"),
+        "Windows" => Some("windows"),
+        _ => None,
+    }
+}
+
 pub struct Assessment {
     pub status: Status,
     /// Why the recipe does not reach the next status.
@@ -352,42 +372,48 @@ pub fn assess(
         return stop(Status::Draft, b);
     }
 
-    // Sourced -> Tested (HCS-023/030)
-    let rt: Option<RoundtripEvidence> = match read_json(&evidence_dir.join("roundtrip.json")) {
-        Ok(x) => x,
-        Err(e) => return stop(Status::Sourced, vec![v("HCS-060", e)]),
-    };
-    let Some(rt) = rt else {
-        return stop(
-            Status::Sourced,
-            vec![v(
-                "HCS-023",
-                "no roundtrip evidence: run `hopla catalog check-apply --build`",
-            )],
-        );
-    };
-    if rt.recipe_sha256 != recipe_sha {
-        b.push(v(
-            "HCS-023",
-            "roundtrip evidence is for another recipe version",
-        ));
-    }
-    let hits: Vec<&FixtureResult> = rt.fixtures.iter().filter(|f| f.detected).collect();
-    if hits.is_empty() {
-        b.push(v("HCS-023", "detect matched no fixture"));
-    }
-    for f in &hits {
-        if !(f.apply_clears_detect && f.idempotent && f.rollback_identical) {
+    // Sourced -> Tested (HCS-023/030), on every system the recipe lists (HCS-006)
+    for os in &r.applies.os {
+        let on = if os == "linux" {
+            String::new()
+        } else {
+            format!(" on {os}")
+        };
+        let rt: Option<RoundtripEvidence> = match read_json(&evidence_dir.join(roundtrip_file(os)))
+        {
+            Ok(x) => x,
+            Err(e) => return stop(Status::Sourced, vec![v("HCS-060", e)]),
+        };
+        let Some(rt) = rt else {
+            b.push(v(
+                if on.is_empty() { "HCS-023" } else { "HCS-006" },
+                format!("no roundtrip evidence{on}: run `hopla catalog check-apply --build`{on}"),
+            ));
+            continue;
+        };
+        if rt.recipe_sha256 != recipe_sha {
             b.push(v(
                 "HCS-023",
-                format!("roundtrip failed on fixture `{}`", f.fixture),
+                format!("roundtrip evidence{on} is for another recipe version"),
             ));
         }
-        if f.verify != VerifyResult::Pass {
-            b.push(v(
-                "HCS-030",
-                format!("verify {:?} on fixture `{}`", f.verify, f.fixture).to_lowercase(),
-            ));
+        let hits: Vec<&FixtureResult> = rt.fixtures.iter().filter(|f| f.detected).collect();
+        if hits.is_empty() {
+            b.push(v("HCS-023", format!("detect matched no fixture{on}")));
+        }
+        for f in &hits {
+            if !(f.apply_clears_detect && f.idempotent && f.rollback_identical) {
+                b.push(v(
+                    "HCS-023",
+                    format!("roundtrip failed on fixture `{}`{on}", f.fixture),
+                ));
+            }
+            if f.verify != VerifyResult::Pass {
+                b.push(v(
+                    "HCS-030",
+                    format!("verify {:?} on fixture `{}`{on}", f.verify, f.fixture).to_lowercase(),
+                ));
+            }
         }
     }
     if !b.is_empty() {
@@ -403,15 +429,23 @@ pub fn assess(
                 .and_then(|x| serde_json::from_slice(&x).ok())
         })
         .collect();
-    if !benches
+    let passing: Vec<&serde_json::Value> = benches
         .iter()
-        .any(|x| bench_problems(r, x, reference_projects).is_empty())
-    {
+        .filter(|x| bench_problems(r, x, reference_projects).is_empty())
+        .collect();
+    if passing.is_empty() {
         let detail = benches
             .first()
             .map(|x| bench_problems(r, x, reference_projects).join("; "))
             .unwrap_or_else(|| "no bench evidence".into());
         b.push(v("HCS-040", detail));
+    } else if !r.builds_elsewhere() {
+        // HCS-006: a local build's gain is measured on each system the recipe lists.
+        for os in &r.applies.os {
+            if !passing.iter().any(|x| bench_system(x) == Some(os.as_str())) {
+                b.push(v("HCS-006", format!("no passing local bench on {os}")));
+            }
+        }
     }
     let mut reviews: Vec<Review> = Vec::new();
     for p in json_files(&evidence_dir.join("reviews")) {

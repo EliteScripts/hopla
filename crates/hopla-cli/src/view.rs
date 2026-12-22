@@ -30,6 +30,16 @@ pub struct Todo {
     pub title: String,
     pub why: Option<String>,
     pub gain: Option<Gain>,
+    /// Tools the recipe requires that are not in PATH: `apply --yes` refuses until they are (HCS-031).
+    pub missing: Vec<String>,
+}
+
+fn missing_tools(r: &crate::recipe::Recipe) -> Vec<String> {
+    r.requires
+        .iter()
+        .filter(|t| !crate::check::in_path(t))
+        .cloned()
+        .collect()
 }
 
 pub fn todos(r: &Report, cat: &Catalog, root: &Path, today: &str) -> Result<Vec<Todo>> {
@@ -47,6 +57,7 @@ pub fn todos(r: &Report, cat: &Catalog, root: &Path, today: &str) -> Result<Vec<
                 title: f.title.clone(),
                 why: Some(f.evidence.clone()),
                 gain: report::best(cat, &e.recipe),
+                missing: missing_tools(&e.recipe),
             });
         }
     }
@@ -61,6 +72,7 @@ pub fn todos(r: &Report, cat: &Catalog, root: &Path, today: &str) -> Result<Vec<
             title: a.title,
             why: None,
             gain: report::best(cat, &e.recipe),
+            missing: missing_tools(&e.recipe),
             id: a.id,
         });
     }
@@ -146,6 +158,12 @@ pub fn audit(r: &Report, cat: Option<&Catalog>, root: &Path, today: &str) -> Res
             anstream::println!("      {}", t.title);
             if let Some(why) = &t.why {
                 anstream::println!("      {DIM}{why}{DIM:#}");
+            }
+            if !t.missing.is_empty() {
+                anstream::println!(
+                    "      {MAYBE}needs {} (not installed): install it before applying{MAYBE:#}",
+                    t.missing.join(", ")
+                );
             }
         }
     }

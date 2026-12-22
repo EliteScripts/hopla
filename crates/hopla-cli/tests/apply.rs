@@ -322,3 +322,41 @@ fn a_check_the_recipe_breaks_is_told_apart_from_one_already_failing_hcs032() {
     fs::remove_dir_all(&p).unwrap();
     let _ = fs::remove_dir_all(&target);
 }
+
+#[test]
+fn a_recipe_whose_tool_is_missing_is_refused_before_writing_hcs031() {
+    // rustc-wrapper = "sccache" without sccache would break every build: never written.
+    let dir = std::env::temp_dir().join(format!("hopla-missing-tool-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    copy(&repo().join("catalog/fixtures/bin-minimal"), &dir);
+    // PATH holds only `diff` (the preview needs it), so sccache is missing even where installed.
+    let empty = dir.join("empty-path");
+    fs::create_dir_all(&empty).unwrap();
+    let diff = std::env::split_paths(&std::env::var_os("PATH").unwrap())
+        .map(|d| d.join("diff"))
+        .find(|p| p.is_file())
+        .expect("diff in PATH");
+    std::os::unix::fs::symlink(diff, empty.join("diff")).unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_hopla"))
+            .args(args)
+            .current_dir(&dir)
+            .env("HOPLA_CATALOG", repo().join("catalog"))
+            .env("PATH", &empty)
+            .output()
+            .unwrap()
+    };
+    let out = run(&["apply", "rust-sccache-local", "--yes"]);
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "{err}");
+    assert!(
+        err.contains("needs sccache, which is not installed") && err.contains("HCS-031"),
+        "{err}"
+    );
+    assert!(!dir.join(".cargo").exists() && !dir.join(".hopla").exists());
+    // The dry run says so too.
+    let out = run(&["apply", "rust-sccache-local"]);
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stdout).contains("--yes refuses until it is"));
+    fs::remove_dir_all(&dir).unwrap();
+}

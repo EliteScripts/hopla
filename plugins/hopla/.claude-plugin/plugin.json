@@ -1,6 +1,6 @@
 {
   "name": "hopla",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Faster Rust builds: measured, reversible Cargo build optimizations (audit, compare, apply, rollback) through the hopla CLI.",
   "author": { "name": "EliteScripts" },
   "homepage": "https://elitescripts.github.io/hopla/",

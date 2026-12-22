@@ -98,7 +98,7 @@ quote = "full debug info, default for dev"
 ## 4. Verification
 
 - **HCS-030** `verify.run` MUST be non-empty. Commands are split on whitespace and run without a shell. After `apply`, each MUST exit 0 on every fixture where `detect` holds.
-- **HCS-031** If a binary listed in `requires` is missing, verification is `skipped`. A skipped verification never counts as a pass.
+- **HCS-031** If a binary listed in `requires` is missing, verification is `skipped`. A skipped verification never counts as a pass. On a user's project, `hopla apply --yes` MUST refuse such a recipe before writing anything: the change could break every build (a compiler wrapper that does not exist) and could not be checked. The dry run and `audit` say which tool is missing.
 - **HCS-032** `hopla apply --yes` MUST run `verify.run` on the user's project after writing the change, and MUST roll the change back if one command fails. It then MUST run the failed command again on the restored files and say which case it is: the recipe breaks it, or it fails without the recipe too. Only an explicit `--no-verify` skips the check. A `Cargo.lock` the check creates in a project that had none is removed afterwards, whatever the outcome: the change is the recipe's files only.
 
 ## 5. Benchmark

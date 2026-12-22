@@ -1,6 +1,6 @@
 [package]
 name = "hopla-cli"
-version = "0.1.7"
+version = "0.1.8"
 description = "Measured, reversible Rust build optimizations: audit, compare, apply, rollback"
 edition.workspace = true
 rust-version.workspace = true

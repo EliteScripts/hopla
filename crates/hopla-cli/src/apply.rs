@@ -137,10 +137,6 @@ fn run_line(root: &Path, line: &str) -> Result<bool> {
 
 /// The recipe's checks (HCS-032); the first that fails, if any.
 fn run_verify(root: &Path, e: &Entry) -> Result<Option<String>> {
-    if let Some(m) = e.recipe.requires.iter().find(|b| !check::in_path(b)) {
-        eprintln!("verify skipped: `{m}` is not installed (HCS-031)");
-        return Ok(None);
-    }
     // `root` is the workspace root (HCS-029), where Cargo writes the lock file. A Cargo.lock the
     // check creates in a project that had none is not part of the recipe's change (HCS-032).
     let _lock = RemoveIfNew::new(root.join("Cargo.lock"));
@@ -204,6 +200,24 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
     }
     let (diff, _) = preview(&root, e)?;
     print!("{diff}");
+    // HCS-031: a missing required tool could break every build (a compiler wrapper that does
+    // not exist) and the change could not be checked: refuse before writing anything.
+    let missing: Vec<&str> = e
+        .recipe
+        .requires
+        .iter()
+        .filter(|t| !check::in_path(t))
+        .map(String::as_str)
+        .collect();
+    if !missing.is_empty() {
+        let tools = missing.join(", ");
+        if o.yes {
+            bail!(
+                "`{id}` needs {tools}, which is not installed: install it, then rerun. Nothing written (HCS-031)"
+            );
+        }
+        println!("note: `{id}` needs {tools}, which is not installed: --yes refuses until it is.");
+    }
     if !o.yes {
         let flag = if status == Status::Tested && !o.allow_unproven {
             " --allow-unproven"

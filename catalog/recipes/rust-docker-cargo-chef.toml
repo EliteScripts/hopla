@@ -1,0 +1,24 @@
+schema = 2
+id = "rust-docker-cargo-chef"
+title = "Build Docker image dependencies in a cached layer with cargo-chef"
+kind = "compilation"
+applies = { tool = "cargo", rustc = ">=1.70", os = ["linux"] }
+requires = ["docker"]
+
+[[detect]]
+dockerfile_chef = true
+
+[[apply]]
+file = "Dockerfile"
+dockerfile_chef = { version = "0.1.78" }
+
+[verify]
+run = ["docker build ."]
+
+[[source]]
+url = "https://github.com/LukeMathWalker/cargo-chef"
+quote = "Cache the dependencies of your Rust project and speed up your Docker builds."
+
+[[source]]
+url = "https://github.com/LukeMathWalker/cargo-chef"
+quote = "As long as your dependencies do not change the recipe.json file will stay the same, therefore the outcome of cargo chef cook --release --recipe-path recipe.json will be cached"

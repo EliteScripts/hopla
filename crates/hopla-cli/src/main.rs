@@ -5,6 +5,7 @@ mod audit;
 mod catalog;
 mod check;
 mod compare;
+mod dockerfile;
 mod embedded;
 mod evidence;
 mod gha;

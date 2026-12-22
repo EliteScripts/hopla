@@ -121,6 +121,8 @@ pub fn detect(root: &Path, conds: &[Cond], env: &dyn Fn(&str) -> Option<String>)
             !workflows(root)?
                 .iter()
                 .any(|(_, text)| crate::gha::uses_anywhere(text, a))
+        } else if c.dockerfile_chef.is_some() {
+            crate::dockerfile::eligible(root)
         } else if let Some(t) = &c.workflow_cargo_install {
             workflows(root)?
                 .iter()
@@ -254,6 +256,22 @@ pub fn apply(root: &Path, ops: &[Op], backup: &mut Backup) -> Result<()> {
                     }
                     write_atomic(&path, new)?;
                 }
+            }
+            continue;
+        }
+        if let Some(d) = &op.dockerfile_chef {
+            // HCS-034: only an eligible regular file is rewritten; otherwise nothing changes.
+            let rel = crate::dockerfile::FILE;
+            let path = root.join(rel);
+            if !fs::symlink_metadata(&path).is_ok_and(|m| m.is_file()) {
+                continue;
+            }
+            let text = fs::read_to_string(&path).with_context(|| format!("read {rel}"))?;
+            if let Some(new) = crate::dockerfile::chef(&text, &d.version) {
+                if let std::collections::btree_map::Entry::Vacant(e) = backup.entry(rel.into()) {
+                    e.insert(snapshot(&path)?);
+                }
+                write_atomic(&path, new)?;
             }
             continue;
         }

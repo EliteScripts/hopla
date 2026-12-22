@@ -60,9 +60,10 @@ quote = "full debug info, default for dev"
   - or `workflow_env_missing = "<VAR>"`: a workflow eligible under HCS-026 exists;
   - or `workflow_without = "<owner/repo>"` (HCS-027): no workflow step uses that action, any version. Alternative recipes (two caches for the same build) exclude each other with it;
   - or `exists_any = ["<relative path>", …]`: at least one is a regular file of the project (no `..`, no symlink followed);
-  - or `workflow_cargo_install = ["<crate>", …]`: a step replaceable under HCS-033 exists.
-- **HCS-021** `apply` MUST be declarative: `set` with scalar values on a `file`, `workflow_step` (HCS-024), `workflow_input` (HCS-025), `workflow_env` (HCS-026) or `workflow_install` (HCS-033), at most one of them per `apply` entry. Recipes MUST NOT run arbitrary shell to modify a project.
-- **HCS-022** `file` MUST be `Cargo.toml` or `.cargo/config.toml`, or `.github/workflows` for `workflow_step`, `workflow_input`, `workflow_env` and `workflow_install`. Key paths are dot-separated, segments `[A-Za-z0-9_-]+`, or `*` right after a `package` segment and before another one (Cargo's `[profile.<p>.package."*"]`, every non-workspace package).
+  - or `workflow_cargo_install = ["<crate>", …]`: a step replaceable under HCS-033 exists;
+  - or `dockerfile_chef = true`: the root `Dockerfile` is eligible under HCS-034.
+- **HCS-021** `apply` MUST be declarative: `set` with scalar values on a `file`, `workflow_step` (HCS-024), `workflow_input` (HCS-025), `workflow_env` (HCS-026), `workflow_install` (HCS-033) or `dockerfile_chef` (HCS-034), at most one of them per `apply` entry. Recipes MUST NOT run arbitrary shell to modify a project.
+- **HCS-022** `file` MUST be `Cargo.toml` or `.cargo/config.toml`, or `.github/workflows` for `workflow_step`, `workflow_input`, `workflow_env` and `workflow_install`, or `Dockerfile` for `dockerfile_chef`. Key paths are dot-separated, segments `[A-Za-z0-9_-]+`, or `*` right after a `package` segment and before another one (Cargo's `[profile.<p>.package."*"]`, every non-workspace package).
 - **HCS-023** Rollback is owned by the engine (a byte backup), never by the recipe. On every fixture of `catalog/fixtures/` where `detect` holds, all of the following MUST be true:
   - `apply` makes `detect` false;
   - a second `apply` changes nothing (idempotence);
@@ -73,6 +74,26 @@ quote = "full debug info, default for dev"
 - **HCS-028** The engine writes every project file and every backup atomically: a sibling temporary file, flushed to disk, then renamed over the target with its permissions. A crash leaves the old or the new bytes, never a mix. It refuses to write through a symbolic link.
 - **HCS-029** `file` paths are relative to the Cargo workspace root of the project, as `cargo locate-project --workspace` gives it, when hopla is run from any member that has a `Cargo.toml` (a directory without one is never taken for a parent's project): Cargo ignores profiles in a member's `Cargo.toml`, and `.cargo/config.toml` at the root covers every member. `audit`, `apply`, `rollback` and the detection of `compare` work there, and say so when it is not the directory given.
 - **HCS-033** `workflow_install = { uses = "taiki-e/install-action@<40-hex commit sha>", comment = "<tag>", tools = ["<crate>", …] }` replaces the `run:` line of every step whose keys are only `name`, `id`, `if` and `run`, on one level, and whose `run:` is a one-line scalar without comment that reads exactly `cargo install <tool>`, with `--locked` before or after the tool, `<tool>` in `tools`. The new lines are `uses:`, then `with:` holding `tool: <tool>` and `fallback: none`: a tool without a prebuilt binary checked by the action fails the job instead of being compiled. Any other form (`--git`, `--path`, `--version`, several tools or commands, a block scalar, `env:`, `shell:`, `working-directory:`) is never edited, nor are release workflows and workflows triggered by `pull_request_target`. Crate names match `[a-z][a-z0-9_-]*`. Detect (`workflow_cargo_install`) and apply MUST list the same tools. Every other byte of the file is kept.
+
+- **HCS-034** `dockerfile_chef = { version = "<x.y.z>" }` caches the dependency build of the root `Dockerfile` in its own layer, with cargo-chef. The file is eligible only if all of the following hold; otherwise it is never edited, and `audit` says which condition fails:
+  - it mentions neither `cargo chef` nor `--mount=type=cache` (an alternative cache);
+  - no `# escape=` directive and no heredoc (`<<`);
+  - exactly one stage runs `cargo build`. In it, the build is one single-line `RUN` that reads exactly `cargo build`, followed only by `--release`, `--locked` or `--bin <name>`;
+  - that stage starts with `FROM <image>`, optionally followed by `AS <name>`, where `<image>` is `rust` or `docker.io/library/rust`, with an optional `:<tag>` (letters, digits, `._-` or a `${NAME}` build argument) and an optional `@sha256:<digest>`;
+  - the instruction before the build, ignoring blank and comment lines, is `COPY . .`, with no flag;
+  - an earlier `WORKDIR` in the stage gives an absolute path with no `$`;
+  - from `FROM` to `COPY`, the stage has no `ARG`, no `USER` and no instruction continued on a next line;
+  - no instruction refers to a stage by number (`--from=<digits>`), and no stage is already named `chef` or `planner`.
+
+  Apply replaces the stage's `FROM` line with the lines below, then keeps the stage's lines from `COPY . .` onward unchanged:
+  - `FROM <image> AS chef`, then `RUN cargo install --locked cargo-chef --version <version>`;
+  - the stage's original lines between `FROM` and `COPY`, unchanged;
+  - `FROM chef AS planner`, `COPY . .`, `RUN cargo chef prepare --recipe-path recipe.json`;
+  - `FROM chef`, followed by the stage's original `AS <name>` if it had one;
+  - `COPY --from=planner <workdir>/recipe.json recipe.json`;
+  - `RUN cargo chef cook --recipe-path recipe.json`, with `--release` added when the build line has it.
+
+  Every other byte of the file is kept. After apply, the file contains `cargo chef`, so it is no longer eligible. A stage name the file used before keeps naming the stage that builds the project. `version` MUST be an exact cargo-chef release. Detect (`dockerfile_chef = true`) and apply go together. The recipe `requires` `docker`, and its `verify` MUST build the image.
 
 ## 4. Verification
 

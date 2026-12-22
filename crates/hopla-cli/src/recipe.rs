@@ -52,6 +52,8 @@ pub struct Cond {
     pub workflow_without: Option<String>,
     /// HCS-033: a non-release workflow has a plain `cargo install <tool>` step for one of these.
     pub workflow_cargo_install: Option<Vec<String>>,
+    /// HCS-034: the root `Dockerfile` is eligible for cargo-chef (only `true` is valid).
+    pub dockerfile_chef: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -68,6 +70,23 @@ pub struct Op {
     pub workflow_env: Option<WorkflowEnv>,
     /// HCS-033: replace plain `cargo install <tool>` steps by a pinned install-action step.
     pub workflow_install: Option<WorkflowInstall>,
+    /// HCS-034: split the root `Dockerfile` build stage with cargo-chef (`file` = `Dockerfile`).
+    pub dockerfile_chef: Option<DockerfileChef>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DockerfileChef {
+    /// An exact cargo-chef release, `MAJOR.MINOR.PATCH` (`cargo install --version` installs exactly it).
+    pub version: String,
+}
+
+/// HCS-034: `MAJOR.MINOR.PATCH`, digits only.
+fn exact_version(v: &str) -> bool {
+    let p: Vec<&str> = v.split('.').collect();
+    p.len() == 3
+        && p.iter()
+            .all(|x| (1..=6).contains(&x.len()) && x.chars().all(|c| c.is_ascii_digit()))
 }
 
 impl Op {
@@ -411,6 +430,7 @@ impl Recipe {
                 c.workflow_env_missing.is_some(),
                 c.workflow_without.is_some(),
                 c.workflow_cargo_install.is_some(),
+                c.dockerfile_chef.is_some(),
             ]
             .iter()
             .filter(|b| **b)
@@ -472,6 +492,12 @@ impl Recipe {
                     ),
                 ));
             }
+            if c.dockerfile_chef == Some(false) {
+                e.push(v(
+                    "HCS-034",
+                    format!("detect[{i}] dockerfile_chef can only be true"),
+                ));
+            }
             for k in [&c.missing, &c.present].into_iter().flatten() {
                 if key_path(k).is_none() {
                     e.push(v("HCS-022", format!("detect[{i}] invalid key path `{k}`")));
@@ -487,6 +513,24 @@ impl Recipe {
                     "HCS-021",
                     format!("apply[{i}] has more than one workflow operation"),
                 ));
+            }
+            if let Some(d) = &op.dockerfile_chef {
+                if op.file != crate::dockerfile::FILE || !op.set.is_empty() || op.is_workflow() {
+                    e.push(v(
+                        "HCS-034",
+                        format!(
+                            "apply[{i}] dockerfile_chef needs file = \"{}\", no set and no workflow operation",
+                            crate::dockerfile::FILE
+                        ),
+                    ));
+                }
+                if !exact_version(&d.version) {
+                    e.push(v(
+                        "HCS-034",
+                        format!("apply[{i}] dockerfile_chef needs an exact version like 0.1.78"),
+                    ));
+                }
+                continue;
             }
             if let Some(w) = &op.workflow_install {
                 if op.file != crate::gha::WORKFLOWS || !op.set.is_empty() {
@@ -694,6 +738,27 @@ impl Recipe {
             e.push(v(
                 "HCS-033",
                 "workflow_cargo_install and workflow_install must list the same tools",
+            ));
+        }
+        // HCS-034: detect and apply go together; the image build is the verification.
+        let chef_detect = self.detect.iter().any(|c| c.dockerfile_chef.is_some());
+        let chef_apply = self.apply.iter().any(|o| o.dockerfile_chef.is_some());
+        if chef_detect != chef_apply {
+            e.push(v(
+                "HCS-034",
+                "dockerfile_chef must be in both detect and apply",
+            ));
+        }
+        if chef_apply
+            && (!self.requires.iter().any(|t| t == "docker")
+                || !self.verify.run.iter().any(|l| {
+                    let mut t = l.split_whitespace();
+                    t.next() == Some("docker") && t.next() == Some("build")
+                }))
+        {
+            e.push(v(
+                "HCS-034",
+                "dockerfile_chef needs requires = [\"docker\"] and a docker build in verify",
             ));
         }
         if self.verify.run.iter().all(|c| c.trim().is_empty()) {
@@ -1040,5 +1105,51 @@ quote = "cache-on-failure"
             value: "1".into(),
         });
         assert!(rules(&r).contains(&"HCS-021"));
+    }
+
+    #[test]
+    fn dockerfile_chef_needs_an_exact_version_docker_and_a_matching_detect_hcs034() {
+        let text = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../catalog/recipes/rust-docker-cargo-chef.toml"
+        ))
+        .unwrap();
+        let off = vec!["https://github.com/LukeMathWalker/cargo-chef".to_string()];
+        let rules = |r: &Recipe| {
+            r.validate("rust-docker-cargo-chef", &off)
+                .into_iter()
+                .map(|v| v.rule)
+                .collect::<Vec<_>>()
+        };
+        let ok: Recipe = toml::from_str(&text).unwrap();
+        assert_eq!(rules(&ok), Vec::<&str>::new());
+        for bad in ["0.1", "^0.1.78", "0.1.78; rm -rf /", "latest"] {
+            let mut r = ok.clone();
+            r.apply[0].dockerfile_chef.as_mut().unwrap().version = bad.into();
+            assert_eq!(rules(&r), ["HCS-034"], "{bad}");
+        }
+        // Another file, an extra set, no docker, no image build, detect without apply.
+        let mut r = ok.clone();
+        r.apply[0].file = "Cargo.toml".into();
+        assert_eq!(rules(&r), ["HCS-034"]);
+        let mut r = ok.clone();
+        r.apply[0].set.insert("x".into(), toml::Value::Integer(1));
+        assert_eq!(rules(&r), ["HCS-034"]);
+        let mut r = ok.clone();
+        r.requires.clear();
+        assert_eq!(rules(&r), ["HCS-034"]);
+        let mut r = ok.clone();
+        r.verify.run = vec!["cargo build --offline".into()];
+        assert_eq!(rules(&r), ["HCS-034"]);
+        let mut r = ok.clone();
+        r.detect[0].dockerfile_chef = Some(false);
+        assert_eq!(rules(&r), ["HCS-034"]);
+        let mut r = ok.clone();
+        r.apply[0].dockerfile_chef = None;
+        r.apply[0].file = "Cargo.toml".into();
+        r.apply[0]
+            .set
+            .insert("profile.dev.debug".into(), toml::Value::Integer(0));
+        assert_eq!(rules(&r), ["HCS-034"]);
     }
 }

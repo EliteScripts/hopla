@@ -271,15 +271,23 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
             && !txt.contains("cargo chef")
             && !txt.contains("--mount=type=cache")
         {
+            let name = rel(&root, &df);
+            // HCS-034: the recipe edits the root Dockerfile in one strict form; otherwise say why.
+            let refusal = if name == crate::dockerfile::FILE {
+                crate::dockerfile::refusal(&txt)
+            } else {
+                Some("HOPLA edits only the root Dockerfile")
+            };
+            let base = "cargo build without cargo-chef or --mount=type=cache";
             f.push(Finding {
                 id: "docker-no-dep-cache",
                 severity: Severity::Suggestion,
-                title: format!(
-                    "{} rebuilds all dependencies on every code change",
-                    rel(&root, &df)
-                ),
-                evidence: "cargo build sans cargo-chef ni --mount=type=cache".into(),
-                recipe: Some("rust-docker-cargo-chef"),
+                title: format!("{name} rebuilds all dependencies on every code change"),
+                evidence: match refusal {
+                    None => base.into(),
+                    Some(why) => format!("{base}; not edited by HOPLA: {why}"),
+                },
+                recipe: refusal.is_none().then_some("rust-docker-cargo-chef"),
             });
         }
     }

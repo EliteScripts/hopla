@@ -309,6 +309,25 @@
     ]
   },
   {
+    "id": "rust-docker-cargo-chef",
+    "title": "Build Docker image dependencies in a cached layer with cargo-chef",
+    "kind": "compilation",
+    "recipe": {
+      "path": "recipes/rust-docker-cargo-chef.toml",
+      "sha256": "81ba12674fb5144f499d8783e5bc5c33df8654425ab8fc169a01c08b412ddfcc"
+    },
+    "evidence": [
+      {
+        "path": "evidence/rust-docker-cargo-chef/roundtrip.json",
+        "sha256": "2c1ad737db3ded1818a14a15ce3b505b0bb178dad0d3e4f419755c1ca75da27e"
+      },
+      {
+        "path": "evidence/rust-docker-cargo-chef/sources.json",
+        "sha256": "ede4dea8fd7404cbae669a1a232ab44648b49e4f4712d6bd3ca0d1d91a7f30ae"
+      }
+    ]
+  },
+  {
     "id": "rust-sccache-local",
     "title": "Cache rustc outputs across builds with sccache",
     "kind": "compilation",

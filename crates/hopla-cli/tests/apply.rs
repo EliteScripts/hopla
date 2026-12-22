@@ -10,8 +10,25 @@ fn repo() -> PathBuf {
         .unwrap()
 }
 
+/// The engine reads Cargo's own variables (HCS-020 `cargo_unset`): run it without the caller's,
+/// so a CI that sets `CARGO_PROFILE_DEV_DEBUG` gets the same result as a bare shell.
+fn bin() -> Command {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_hopla"));
+    for (k, _) in std::env::vars_os() {
+        if let Some(k) = k.to_str()
+            && (k.starts_with("CARGO_PROFILE_")
+                || k.starts_with("CARGO_BUILD_")
+                || k == "RUSTC_WRAPPER"
+                || k == "RUSTC_WORKSPACE_WRAPPER")
+        {
+            c.env_remove(k);
+        }
+    }
+    c
+}
+
 fn hopla(cwd: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_hopla"))
+    bin()
         .args(args)
         .current_dir(cwd)
         .env("HOPLA_CATALOG", repo().join("catalog"))
@@ -77,7 +94,7 @@ fn dry_run_writes_nothing_and_unproven_needs_consent() {
     let p = project("dry");
     let cat = unreviewed_catalog("dry");
     let hopla = |cwd: &Path, args: &[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_hopla"))
+        bin()
             .args(args)
             .current_dir(cwd)
             .env("HOPLA_CATALOG", &cat)
@@ -157,7 +174,7 @@ fn yes_checks_the_build_and_undoes_a_change_that_breaks_it_hcs032() {
     .unwrap();
     let ci = fs::read(p.join(".github/workflows/ci.yml")).unwrap();
     let target = std::env::temp_dir().join(format!("hopla-verify-target-{}", std::process::id()));
-    let o = Command::new(env!("CARGO_BIN_EXE_hopla"))
+    let o = bin()
         .args(["apply", ID, "--yes"])
         .current_dir(&p)
         .env("HOPLA_CATALOG", repo().join("catalog"))
@@ -185,7 +202,7 @@ fn yes_checks_the_build_and_undoes_a_change_that_breaks_it_hcs032() {
 fn yes_keeps_no_cargo_lock_its_check_created_and_keeps_an_existing_one_hcs032() {
     let target = std::env::temp_dir().join(format!("hopla-lock-target-{}", std::process::id()));
     let apply = |p: &Path| {
-        Command::new(env!("CARGO_BIN_EXE_hopla"))
+        bin()
             .args(["apply", ID, "--yes"])
             .current_dir(p)
             .env("HOPLA_CATALOG", repo().join("catalog"))
@@ -222,7 +239,7 @@ fn refuses_recipes_below_tested() {
     let _ = fs::remove_dir_all(&cat);
     copy(&repo().join("catalog"), &cat);
     fs::remove_file(cat.join("evidence/rust-sccache-local/roundtrip.json")).unwrap();
-    let o = Command::new(env!("CARGO_BIN_EXE_hopla"))
+    let o = bin()
         .args(["apply", "rust-sccache-local", "--yes", "--allow-unproven"])
         .current_dir(&p)
         .env("HOPLA_CATALOG", &cat)
@@ -241,7 +258,7 @@ fn dry_run_shows_a_tested_recipe_but_writing_needs_allow_unproven() {
     let p = project("tested-dry-run");
     let cat = unreviewed_catalog("tested-dry-run");
     let run = |args: &[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_hopla"))
+        bin()
             .args(args)
             .current_dir(&p)
             .env("HOPLA_CATALOG", &cat)
@@ -313,7 +330,7 @@ fn a_check_the_recipe_breaks_is_told_apart_from_one_already_failing_hcs032() {
     .unwrap();
     let before = read_all(&p);
     let target = std::env::temp_dir().join(format!("hopla-breaks-target-{}", std::process::id()));
-    let o = Command::new(env!("CARGO_BIN_EXE_hopla"))
+    let o = bin()
         .args(["apply", "rust-dev-debuginfo-reduce", "--yes"])
         .current_dir(&p)
         .env("HOPLA_CATALOG", repo().join("catalog"))
@@ -343,7 +360,7 @@ fn a_recipe_whose_tool_is_missing_is_refused_before_writing_hcs031() {
         .expect("diff in PATH");
     std::os::unix::fs::symlink(diff, empty.join("diff")).unwrap();
     let run = |args: &[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_hopla"))
+        bin()
             .args(args)
             .current_dir(&dir)
             .env("HOPLA_CATALOG", repo().join("catalog"))

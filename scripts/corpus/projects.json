@@ -1,0 +1,180 @@
+{
+ "_note": "Robustness corpus for .github/workflows/corpus.yml, not benchmarks: real projects pinned on 2026-12-22 at their latest release (zero-to-production: main, no release). hopla must never crash, never write a file it cannot restore byte for byte, never break a build or test run that passes without it.",
+ "projects": [
+  {
+   "repo": "sharkdp/fd",
+   "ref": "v10.5.2",
+   "commit": "b2a287b3993768e0ec52f0852916917f23fb2a38"
+  },
+  {
+   "repo": "sharkdp/hyperfine",
+   "ref": "v2.0.0",
+   "commit": "b33755fe1fca8bcc1f182c773ca3ab040bfe517d"
+  },
+  {
+   "repo": "casey/just",
+   "ref": "1.60.0",
+   "commit": "debd90f78f42da6b74bfd405435ed4c9fe5d84dd"
+  },
+  {
+   "repo": "ajeetdsouza/zoxide",
+   "ref": "v0.11.0",
+   "commit": "155acd3c836306a662b02983e4b77bcfe3a5e9dd"
+  },
+  {
+   "repo": "eza-community/eza",
+   "ref": "v0.23.5",
+   "commit": "98442ab17c2c3738701b62a7e060b1431ae2d6ea"
+  },
+  {
+   "repo": "dandavison/delta",
+   "ref": "0.25.0",
+   "commit": "4c5d9044835cd3b3e603223ee01726871d0463d3"
+  },
+  {
+   "repo": "XAMPPRocky/tokei",
+   "ref": "v15.0.0",
+   "commit": "c14f744716272fadeb27a74443cdffa0af35f82f"
+  },
+  {
+   "repo": "bootandy/dust",
+   "ref": "v1.2.8",
+   "commit": "09f8f43d21d5706baa62375c966fbe33c29a38f1"
+  },
+  {
+   "repo": "Byron/dua-cli",
+   "ref": "v3.2.0",
+   "commit": "32614f4e77aa7827ddf3692082604b3321296d13"
+  },
+  {
+   "repo": "ClementTsang/bottom",
+   "ref": "0.15.0",
+   "commit": "4b6a033f430728a882c40588cd96499ed550a3f1"
+  },
+  {
+   "repo": "starship/starship",
+   "ref": "v1.28.1",
+   "commit": "0403b337f33fd8c73a4528ff58fb1f2b2ebaa02b"
+  },
+  {
+   "repo": "rust-lang/mdBook",
+   "ref": "v0.5.4",
+   "commit": "2ea30c00f00647d2b3f4c0f79b3e0e1eabc0b66d"
+  },
+  {
+   "repo": "extrawurst/gitui",
+   "ref": "v0.28.1",
+   "commit": "e24fb45df1584ee8d8ebdc4258531b4a91ca975d"
+  },
+  {
+   "repo": "svenstaro/miniserve",
+   "ref": "v0.35.0",
+   "commit": "2cd9c495ef25f2fcef505615f603e9de8f981915"
+  },
+  {
+   "repo": "sigoden/dufs",
+   "ref": "v0.48.0",
+   "commit": "8ea0cd1a5c5a795273ff71a1d69262bb917dcd1c"
+  },
+  {
+   "repo": "Wilfred/difftastic",
+   "ref": "0.72.0",
+   "commit": "6201bc988aba1f5fc49cd0799461fba2aed5e0cf"
+  },
+  {
+   "repo": "atuinsh/atuin",
+   "ref": "v18.29.0",
+   "commit": "d57805f70157da858c3d7fb6644315cc7720f1dc"
+  },
+  {
+   "repo": "clap-rs/clap",
+   "ref": "v4.6.10",
+   "commit": "54fac10c7b2287eed9eff478105f86dc69aaf0a4"
+  },
+  {
+   "repo": "serde-rs/serde",
+   "ref": "v1.0.230",
+   "commit": "0233d417233589e5429d6235cacdb93d738d543a"
+  },
+  {
+   "repo": "hyperium/hyper",
+   "ref": "v1.13.1",
+   "commit": "16ac4b5f42b0933d95ae9782c635d5d4c7173afc"
+  },
+  {
+   "repo": "rustls/rustls",
+   "ref": "v/0.23.49",
+   "commit": "b2228364e2f5165f81be82d9d1e8f871a22cf190"
+  },
+  {
+   "repo": "launchbadge/sqlx",
+   "ref": "v0.9.1",
+   "commit": "30f4eae0793ecaafbf6808623c84ff57e8001222"
+  },
+  {
+   "repo": "actix/actix-web",
+   "ref": "actix-http-v3.23.3",
+   "commit": "dff4fa146afd7269f313ee8578d3256e6210ddb1"
+  },
+  {
+   "repo": "tokio-rs/tracing",
+   "ref": "tracing-serde-0.2.1",
+   "commit": "9ab075898a828427281ee449c18595268b7b4921"
+  },
+  {
+   "repo": "tokio-rs/tokio",
+   "ref": "tokio-1.55.0",
+   "commit": "5fb19a83dcd29e63fbd1c185c3a478607b67bd67"
+  },
+  {
+   "repo": "LukeMathWalker/zero-to-production",
+   "ref": "main",
+   "commit": "970987c5f793af6fc8e557731c9bbb23b620451e"
+  },
+  {
+   "repo": "helix-editor/helix",
+   "ref": "25.07.1",
+   "commit": "a05c151bb6e8e9c65ec390b0ae2afe7a5efd619b"
+  },
+  {
+   "repo": "zellij-org/zellij",
+   "ref": "v0.46.1",
+   "commit": "af1cb35679f933382fd846325babe1a080508c5c"
+  },
+  {
+   "repo": "lldap/lldap",
+   "ref": "v0.6.4",
+   "commit": "3ba3bd4ce900c053970e95677bb398aad3c7b110"
+  },
+  {
+   "repo": "rust-lang/rustlings",
+   "ref": "v6.5.0",
+   "commit": "2af9e89ba536fad01aa828b06e0ac2174bad0f6d"
+  },
+  {
+   "repo": "BurntSushi/ripgrep",
+   "ref": "16.0.0",
+   "commit": "669cb4c755db20b26c3af3d923c042ae224c7496"
+  },
+  {
+   "repo": "crate-ci/typos",
+   "ref": "v1.53.0",
+   "commit": "530a344fe896d73d3051f14d9985d10463c95fba"
+  },
+  {
+   "repo": "tokio-rs/axum",
+   "ref": "axum-v0.8.9",
+   "commit": "c59208c86fded335cd85e388030ad59347b0e5ae"
+  },
+  {
+   "repo": "sharkdp/bat",
+   "ref": "v0.27.0",
+   "commit": "a1a7917e6bdceb8ba0563254b339935df914c9db"
+  },
+  {
+   "repo": "emilk/egui",
+   "ref": "0.38.1",
+   "commit": "4c9460b644b27168d16fdadf646f4390aab2250f"
+  }
+ ]
+}

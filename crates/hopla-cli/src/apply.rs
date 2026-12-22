@@ -273,9 +273,9 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
     fs::create_dir_all(bp.parent().unwrap())?;
     let gi = root.join(".hopla/.gitignore");
     if !gi.exists() {
-        ops::write_atomic(&gi, SELF_IGNORE)?;
+        ops::write_in(&root, &gi, SELF_IGNORE)?;
     }
-    ops::write_atomic(&bp, serde_json::to_string_pretty(&saved)?)?;
+    ops::write_in(&root, &bp, serde_json::to_string_pretty(&saved)?)?;
     // 2. Apply (the engine rolls back by itself if a write fails).
     if let Err(err) = ops::apply_recipe(&root, &e.recipe) {
         fs::remove_file(&bp)?;
@@ -284,7 +284,7 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
     for f in saved.before.keys() {
         saved.after.insert(f.clone(), digest(&root.join(f))?);
     }
-    ops::write_atomic(&bp, serde_json::to_string_pretty(&saved)?)?;
+    ops::write_in(&root, &bp, serde_json::to_string_pretty(&saved)?)?;
     println!("applied `{id}`. Undo: hopla rollback {id}");
     // 3. Verify; on failure, undo.
     if o.verify
@@ -328,7 +328,7 @@ pub fn rollback(root: &Path, id: &str, force: bool) -> Result<()> {
     for (f, text) in &saved.before {
         let p = root.join(f);
         match text {
-            Some(t) => ops::write_atomic(&p, t)?,
+            Some(t) => ops::write_in(&root, &p, t)?,
             None => {
                 let _ = fs::remove_file(&p);
                 if let Some(d) = p.parent().filter(|d| *d != root) {

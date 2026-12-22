@@ -345,6 +345,8 @@ fn a_check_the_recipe_breaks_is_told_apart_from_one_already_failing_hcs032() {
     let _ = fs::remove_dir_all(&target);
 }
 
+// PATH is rebuilt with a symbolic link to `diff`: Unix only.
+#[cfg(unix)]
 #[test]
 fn a_recipe_whose_tool_is_missing_is_refused_before_writing_hcs031() {
     // rustc-wrapper = "sccache" without sccache would break every build: never written.

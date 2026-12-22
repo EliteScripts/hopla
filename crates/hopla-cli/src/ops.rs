@@ -65,7 +65,12 @@ pub fn write_atomic(path: &Path, bytes: impl AsRef<[u8]>) -> Result<()> {
         .parent()
         .filter(|d| !d.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
-    refuse_linked_dir(dir)?;
+    if fs::symlink_metadata(dir).is_ok_and(|m| m.file_type().is_symlink()) {
+        bail!(
+            "HCS-028: {} is a symbolic link; hopla does not write through links",
+            dir.display()
+        );
+    }
     let tmp = dir.join(format!(".{}.hopla-tmp", name.to_string_lossy()));
     // A temporary file left by a crash goes first; `create_new` then never follows a planted link.
     let _ = fs::remove_file(&tmp);
@@ -81,18 +86,12 @@ pub fn write_atomic(path: &Path, bytes: impl AsRef<[u8]>) -> Result<()> {
     Ok(())
 }
 
-/// HCS-028: a directory on the way to a written file must not be a link either (`.cargo`, `.github`,
-/// `.hopla` pointing elsewhere would move the write out of the project). Paths come from a canonical
-/// project root, so a canonical form that differs means a link below it.
-fn refuse_linked_dir(dir: &Path) -> Result<()> {
-    let abs = std::path::absolute(dir)?;
-    if fs::canonicalize(&abs).is_ok_and(|c| c != abs) {
-        bail!(
-            "HCS-028: {} goes through a symbolic link; hopla does not write through links",
-            dir.display()
-        );
-    }
-    Ok(())
+/// HCS-028: writes a project file only if no directory between `root` and it is a link (`.cargo`,
+/// `.github`, `.hopla` pointing elsewhere would move the write out of the project). Links above the
+/// root are the user's own layout (`/var` on macOS, a linked home or disk) and are fine.
+pub fn write_in(root: &Path, path: &Path, bytes: impl AsRef<[u8]>) -> Result<()> {
+    refuse_links_below(root, path)?;
+    write_atomic(path, bytes)
 }
 
 /// HCS-028: refuses before creating any directory when one between `root` and `path` is a link.
@@ -330,7 +329,7 @@ pub fn apply(root: &Path, ops: &[Op], backup: &mut Backup) -> Result<()> {
                     if let std::collections::btree_map::Entry::Vacant(e) = backup.entry(rel) {
                         e.insert(snapshot(&path)?);
                     }
-                    write_atomic(&path, new)?;
+                    write_in(root, &path, new)?;
                 }
             }
             continue;
@@ -347,7 +346,7 @@ pub fn apply(root: &Path, ops: &[Op], backup: &mut Backup) -> Result<()> {
                 if let std::collections::btree_map::Entry::Vacant(e) = backup.entry(rel.into()) {
                     e.insert(snapshot(&path)?);
                 }
-                write_atomic(&path, new)?;
+                write_in(root, &path, new)?;
             }
             continue;
         }
@@ -373,7 +372,7 @@ pub fn rollback(root: &Path, backup: &Backup) -> Result<()> {
     for (file, orig) in backup {
         let path = root.join(file);
         match orig {
-            Some(bytes) => write_atomic(&path, bytes)?,
+            Some(bytes) => write_in(root, &path, bytes)?,
             None => {
                 let _ = fs::remove_file(&path);
                 if let Some(dir) = path.parent().filter(|d| *d != root) {
@@ -489,10 +488,15 @@ mod tests {
             1,
             "no temporary file left outside"
         );
-        // A real directory is fine.
+        assert!(write_in(&proj, &proj.join(".cargo/sub/f"), "x").is_err());
+        // A real directory is fine, and so is a link above the project root (macOS `/var`).
         fs::create_dir(proj.join("real")).unwrap();
         assert!(refuse_links_below(&proj, &proj.join("real/f")).is_ok());
         write_atomic(&proj.join("real/f"), "ok").unwrap();
+        symlink(&proj, d.join("alias")).unwrap();
+        let alias = d.join("alias");
+        write_in(&alias, &alias.join("real/g"), "ok").unwrap();
+        assert_eq!(fs::read_to_string(proj.join("real/g")).unwrap(), "ok");
         fs::remove_dir_all(&d).unwrap();
     }
 

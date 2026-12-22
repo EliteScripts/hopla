@@ -26,7 +26,10 @@ jobs:
       - run: cargo build --locked
       - name: Tests
         run: cargo test --locked --no-fail-fast
-        continue-on-error: true
+      - name: Pinned tools (tools.lock, sha256-checked); fixture bin-optimized builds through sccache
+        run: |
+          scripts/benchmark/tools-install.sh "$HOME/.local/bin"
+          p="$HOME/.local/bin"; if command -v cygpath >/dev/null; then p=$(cygpath -w "$p"); fi
+          echo "$p" >> "$GITHUB_PATH"
       - name: Catalog roundtrip and build on this system
         run: cargo run -q --locked -- catalog check-apply --build
-        continue-on-error: true

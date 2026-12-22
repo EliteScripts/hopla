@@ -144,7 +144,8 @@ fn projects_lists_each_cargo_project_and_audit_puts_verified_recipes_first() {
         .collect();
     assert_eq!(rows.len(), 2, "{out}");
     assert!(
-        rows[0].contains("group/two") && rows[1].ends_with("one"),
+        rows[0].contains(&format!("group{}two", std::path::MAIN_SEPARATOR))
+            && rows[1].ends_with("one"),
         "{rows:?}"
     );
     assert!(rows[1].contains(" to do"), "{rows:?}");

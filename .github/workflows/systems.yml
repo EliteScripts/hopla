@@ -40,5 +40,8 @@ jobs:
           path: catalog/evidence/*/roundtrip-${{ matrix.system }}.json
           if-no-files-found: error
       # After the evidence: a catalog whose new system evidence is not imported yet fails its tests.
+      # They run on the committed catalog: the evidence just written is in the artifact only.
       - name: Tests
-        run: cargo test --locked --no-fail-fast
+        run: |
+          git checkout -- catalog && git clean -fdq -- catalog
+          cargo test --locked --no-fail-fast

@@ -1,0 +1,55 @@
+{
+  "recipe_sha256": "48d7d002990e111a9dc5114a3a2cf46c939d0222545182677ec029581f4f8088",
+  "checked": "2026-12-23",
+  "hopla_version": "0.1.12",
+  "fixtures": [
+    {
+      "fixture": "bin-commented",
+      "detected": false,
+      "apply_clears_detect": false,
+      "idempotent": false,
+      "rollback_identical": false,
+      "verify": "not_run"
+    },
+    {
+      "fixture": "bin-minimal",
+      "detected": false,
+      "apply_clears_detect": false,
+      "idempotent": false,
+      "rollback_identical": false,
+      "verify": "not_run"
+    },
+    {
+      "fixture": "bin-optimized",
+      "detected": false,
+      "apply_clears_detect": false,
+      "idempotent": false,
+      "rollback_identical": false,
+      "verify": "not_run"
+    },
+    {
+      "fixture": "ci-install",
+      "detected": true,
+      "apply_clears_detect": true,
+      "idempotent": true,
+      "rollback_identical": true,
+      "verify": "pass"
+    },
+    {
+      "fixture": "ci-workflow",
+      "detected": true,
+      "apply_clears_detect": true,
+      "idempotent": true,
+      "rollback_identical": true,
+      "verify": "pass"
+    },
+    {
+      "fixture": "docker-chef",
+      "detected": false,
+      "apply_clears_detect": false,
+      "idempotent": false,
+      "rollback_identical": false,
+      "verify": "not_run"
+    }
+  ]
+}

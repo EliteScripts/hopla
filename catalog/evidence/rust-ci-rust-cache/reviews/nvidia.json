@@ -5,10 +5,10 @@
   "verdict": "block",
   "date": "2026-12-23",
   "findings": [
-    "Detect logic is overly broad: it triggers on any workflow missing 'Swatinem/rust-cache' and 'mozilla-actions/sccache-action', but does not verify the workflow actually uses Cargo (could apply to non-Rust workflows), and does not exclude workflows that already use other valid caching strategies (e.g., actions/cache with custom Cargo paths, other rust caching actions, or self-hosted runner persistence).",
-    "Apply step adds the action without any `with:` inputs; rust-cache's defaults (cache key = rustc version + Cargo.lock hash) may be incorrect for workspace/monorepo layouts where multiple crates share a lockfile but have different dependency graphs, or where users need `shared-key` / `save-if` customization.",
-    "Source quote 'This action only caches the dependencies of a crate' reveals a hidden trade-off: it does not cache the project's own build artifacts, so incremental compilation speedup is limited to dependency downloads; bench shows 58% improvement on one project (typos) but this may not generalize to projects where dependency download is a small fraction of total CI time.",
-    "Verify command `cargo build --offline` only confirms dependencies are present offline; it does not exercise the cache hit/miss logic that determines real CI performance.",
-    "Applies.os includes windows but the recipe has no Windows-specific fixture or evidence; rust-cache's cache path handling on Windows is untested here."
+    "Detect logic incorrectly excludes projects using mozilla-actions/sccache-action: rust-cache (caches dependencies) and sccache-action (caches compilation artifacts) are complementary, not mutually exclusive. The `workflow_without = \"mozilla-actions/sccache-action\"` clause prevents applying rust-cache to projects that already use sccache, forgoing a valid optimization.",
+    "Apply step lacks position specification: the recipe adds a workflow step to `.github/workflows` without declaring where in the job it should run (e.g., after checkout, before cargo build). Misplaced steps render caching ineffective or break the workflow.",
+    "Source quotes are generic marketing statements from the project README, not technical specifications. No quote supports the rustc >=1.70 requirement, the cache-key behavior across versions, or the 'only caches dependencies of a crate' limitation for workspace projects.",
+    "Bench evidence only covers Linux (ubuntu26). The recipe claims `applies.os = [\"linux\", \"macos\", \"windows\"]` but provides no A/B data for macOS or Windows runners, so the performance claim is unverified on two of three supported platforms.",
+    "Verify command `cargo build --offline` runs only on HOPLA's small fixtures (ci-install, ci-workflow), not on real workspace projects. The source states \"only caches the dependencies of a crate\" \u2014 workspace caching behavior is untested and may require additional configuration (e.g., `shared-key`) that the recipe does not apply."
   ]
 }

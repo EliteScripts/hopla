@@ -249,6 +249,8 @@ fn each_listed_system_needs_its_own_roundtrip_and_local_bench_hcs006() {
     let ids = ["rust-ci-debuginfo-off", "rust-dev-debuginfo-reduce"];
     for id in ids {
         let ev = cat.join("evidence").join(id);
+        // Without reviews the best status is tested (HCS-050), whatever the live reviews say.
+        std::fs::remove_dir_all(ev.join("reviews")).unwrap();
         std::fs::remove_file(ev.join("roundtrip-macos.json")).unwrap();
         for f in std::fs::read_dir(ev.join("bench")).unwrap().flatten() {
             if f.file_name().to_string_lossy().ends_with("-on-macos.json") {
@@ -277,7 +279,7 @@ fn each_listed_system_needs_its_own_roundtrip_and_local_bench_hcs006() {
         std::fs::copy(ev.join("roundtrip.json"), ev.join("roundtrip-macos.json")).unwrap();
     }
     let ci = status(ids[0]);
-    assert!(ci.contains(" verified "), "{ci}");
+    assert!(ci.contains(" tested ") && !ci.contains("HCS-006"), "{ci}");
     let dev = status(ids[1]);
     assert!(
         dev.contains(" tested ") && dev.contains("HCS-006: no passing local bench on macos"),

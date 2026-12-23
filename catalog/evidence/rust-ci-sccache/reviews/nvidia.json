@@ -5,10 +5,12 @@
   "verdict": "block",
   "date": "2026-12-23",
   "findings": [
-    "Detect logic triggers for projects already using Swatinem/rust-cache (popular alternative caching action) because workflow_missing='mozilla-actions/sccache-action' is true; applying would stack two caching layers causing conflicts or wasted work",
-    "Windows applicability claimed but all evidence (benchmark, roundtrip) only on Linux; no verification sccache-action works on Windows runners",
-    "Action pinned to v0.0.11 commit from 2022 (pre-1.0); newer versions may have fixes but recipe uses ancient version",
-    "Detect checks only for missing build.rustc-wrapper in .cargo/config.toml; if present with different value (e.g., ccache), recipe still applies via other detect conditions and workflow env RUSTC_WRAPPER=sccache silently overrides config.toml",
-    "Verify step 'cargo build --offline' only tests offline build works, not that caching actually functions in CI"
+    "Detect incorrectly requires absence of Swatinem/rust-cache (workflow_without): sccache (compiler output cache) and Swatinem/rust-cache (cargo target directory cache) are compatible and often used together; requiring absence blocks valid combined setups.",
+    "Apply targets all workflow files in .github/workflows indiscriminately: the workflow_step and workflow_env changes are applied to every workflow file, including non-Rust workflows (e.g., docs, deploy, lint) where sccache is irrelevant or harmful.",
+    "Workflow env vars (RUSTC_WRAPPER, SCCACHE_GHA_ENABLED) set at workflow level affect all jobs: non-Rust jobs inherit RUSTC_WRAPPER=sccache which breaks non-Rust builds; should be scoped to Rust build jobs only.",
+    "Workflow step placement unspecified: apply adds sccache-action step but does not specify which job or position in steps; engine cannot determine correct insertion point for multi-job workflows.",
+    "Source quote from mozilla/sccache states 'Incrementally compiled crates are not cached by default' \u2014 this is a limitation of sccache, not a supporting quote; recipe presents it as justification but does not address the limitation (e.g., via SCCACHE_CACHE_INCREMENTAL).",
+    "Verify command 'cargo build --offline' only checks build compiles offline, not that sccache caching/restoration works; no cache hit/miss verification in CI context.",
+    "Benchmark evidence only on single project (typos) and single runner (ubuntu-latest); no data for macOS/windows runners listed in applies.os, nor for larger workspaces where sccache overhead may exceed benefit."
   ]
 }

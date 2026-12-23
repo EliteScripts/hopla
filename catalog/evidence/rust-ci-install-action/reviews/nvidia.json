@@ -5,12 +5,11 @@
   "verdict": "block",
   "date": "2026-12-23",
   "findings": [
-    "Apply installs all 9 tools unconditionally even if workflow only uses a subset, wasting CI time and risking version conflicts",
-    "No version pinning for installed tools: projects using `cargo install cargo-audit --locked` or specific versions get latest instead, breaking reproducibility",
-    "Detect logic `workflow_cargo_install` likely misses common variations: `--locked`, version specs (`@0.23.0`), git sources, multi-tool invocations",
-    "Verify command `cargo build --offline` does not validate the workflow change; it only builds the project offline",
-    "Missing `requires: [\"github-actions\"]` \u2014 recipe is offered to projects not using GitHub Actions",
-    "Benchmark evidence covers only `cargo-audit` (1 of 9 tools); no measurement for the other 8 tools the recipe installs",
-    "Applies.os claims linux/macos/windows but benchmark evidence produced only on Linux; sources claim cross-platform support but not verified in evidence"
+    "Over-installation: detect triggers if ANY of the 9 listed tools appear in a `cargo install` command, but apply unconditionally installs ALL 9 tools via install-action. A project using only `cargo-audit` would get 8 extra unneeded tools, wasting CI time and risking conflicts.",
+    "Version drift: original `cargo install --locked` respects versions pinned in Cargo.lock; install-action installs its own default versions (not shown to match lockfile), potentially breaking CI that depends on specific tool behavior.",
+    "Incomplete detection: `cargo-nextest` has alias `nextest` (per TOOLS.md quote) but detect only looks for `cargo-nextest`; workflows using `cargo install nextest` are missed.",
+    "Benchmark scope mismatch: bench only measures `cargo install cargo-audit --locked` (1 of 9 tools) but recipe applies to all 9; evidence does not support speedup claims for cargo-deny, cargo-hack, cargo-llvm-cov, cargo-machete, cargo-semver-checks, cargo-tarpaulin, cross.",
+    "Inadequate verify: `cargo build --offline` only builds the Rust project; it does not validate the modified workflow YAML syntax, step placement, or that install-action step works correctly.",
+    "cargo-tarpaulin caveat: prebuilt binary may still require system dependencies (libssl, pkg-config) not addressed by this recipe; TOOLS.md lists Windows support but tarpaulin's Windows support is historically limited."
   ]
 }

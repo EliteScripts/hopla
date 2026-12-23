@@ -87,6 +87,7 @@ quote = "full debug info, default for dev"
   - an earlier `WORKDIR` in the stage gives an absolute path with no `$`;
   - from `FROM` to `COPY`, the stage has no `ARG`, no `USER` and no instruction continued on a next line;
   - no instruction refers to a stage by number (`--from=<digits>`), and no stage is already named `chef` or `planner`.
+- **HCS-035** A workflow change (HCS-024, HCS-025, HCS-026, HCS-033) only reaches the `steps:` list of a job whose `runs-on:` line names `ubuntu-latest` or `ubuntu-<major>.<minor>` (quoted or not): the runners the CI benches ran on (HCS-043). A matrix expression, a list, a label set, an `-arm` image and self-hosted runners are never edited. HCS-026 sets a workflow-level variable, so it also requires that every job that runs `cargo` meet this.
 
   Apply replaces the stage's `FROM` line with the lines below, then keeps the stage's lines from `COPY . .` onward unchanged:
   - `FROM <image> AS chef`, then `RUN cargo install --locked cargo-chef --version <version>`;

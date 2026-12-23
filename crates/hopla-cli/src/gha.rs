@@ -66,10 +66,46 @@ fn scalar_mask(lines: &[&str]) -> Vec<bool> {
     mask
 }
 
-/// A `steps:` list: dash column and the line range of each step.
+/// A `steps:` list: dash column, the line range of each step, and whether its job runs on a
+/// runner the CI benches ran on (HCS-035).
 struct Steps {
     dash: usize,
     steps: Vec<(usize, usize)>, // [start, end) line indexes
+    ubuntu: bool,
+}
+
+/// HCS-035: `ubuntu-latest` or `ubuntu-<major>.<minor>`, quoted or not, alone on the `runs-on:`
+/// line. A matrix expression, a list, a label set, `-arm` or self-hosted runners do not match.
+fn ubuntu_runner(value: &str) -> bool {
+    let v = value.split(" #").next().unwrap_or(value).trim();
+    let v = v.trim_matches(['"', '\'']);
+    v == "ubuntu-latest"
+        || v.strip_prefix("ubuntu-").is_some_and(|x| {
+            let p: Vec<&str> = x.split('.').collect();
+            p.len() == 2
+                && p.iter()
+                    .all(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+        })
+}
+
+/// HCS-035: the mapping holding the `steps:` key at line `i` (its job) has a `runs-on:` key
+/// naming an Ubuntu runner.
+fn job_on_ubuntu(lines: &[&str], scalar: &[bool], i: usize) -> bool {
+    let k = indent(lines[i]);
+    let key = |j: usize| !scalar[j] && !blank_or_comment(lines[j]);
+    let up = (0..i)
+        .rev()
+        .filter(|&j| key(j))
+        .take_while(|&j| indent(lines[j]) >= k);
+    let down = (i + 1..lines.len())
+        .filter(|&j| key(j))
+        .take_while(|&j| indent(lines[j]) >= k);
+    up.chain(down).filter(|&j| indent(lines[j]) == k).any(|j| {
+        body(lines[j])
+            .trim()
+            .strip_prefix("runs-on:")
+            .is_some_and(ubuntu_runner)
+    })
 }
 
 fn steps_blocks(lines: &[&str], scalar: &[bool]) -> Vec<Steps> {
@@ -109,7 +145,12 @@ fn steps_blocks(lines: &[&str], scalar: &[bool]) -> Vec<Steps> {
         if let Some(last) = steps.last_mut() {
             last.1 = j;
         }
-        out.push(Steps { dash, steps });
+        let ubuntu = job_on_ubuntu(lines, scalar, i);
+        out.push(Steps {
+            dash,
+            steps,
+            ubuntu,
+        });
     }
     out
 }
@@ -174,6 +215,7 @@ fn plan(name: &str, text: &str, uses: &str) -> Vec<(usize, usize)> {
     }
     let mut at: Vec<(usize, usize)> = steps_blocks(&lines, &scalar)
         .iter()
+        .filter(|s| s.ubuntu) // HCS-035
         .filter_map(|s| insertion_line(&lines, &scalar, s, action_name(uses)).map(|l| (l, s.dash)))
         .collect();
     at.sort();
@@ -335,6 +377,7 @@ fn input_plan(name: &str, text: &str, input: (&str, &str, &str)) -> Vec<(usize, 
     }
     let mut at: Vec<(usize, Vec<String>)> = steps_blocks(&lines, &scalar)
         .iter()
+        .filter(|s| s.ubuntu) // HCS-035
         .flat_map(|s| {
             let (lines, scalar) = (&lines, &scalar);
             (0..s.steps.len()).filter_map(move |n| input_at(lines, scalar, s, n, input))
@@ -386,7 +429,9 @@ fn env_at(name: &str, text: &str, key: &str, value: &str) -> Option<(usize, Vec<
             .iter()
             .any(|&r| uses_action(&lines, &scalar, r, "actions/checkout"))
     });
-    if mentions || cargo.is_empty() || !all_checkout || privileged(&lines, &scalar) {
+    // HCS-035: the variable is workflow-level, so every job that runs cargo must be on Ubuntu.
+    let all_ubuntu = cargo.iter().all(|s| s.ubuntu);
+    if mentions || cargo.is_empty() || !all_checkout || !all_ubuntu || privileged(&lines, &scalar) {
         return None;
     }
     let top = |k: usize| {
@@ -510,6 +555,7 @@ fn install_plan(name: &str, text: &str, tools: &[String]) -> Vec<(usize, String,
     }
     let mut at: Vec<(usize, String, String)> = steps_blocks(&lines, &scalar)
         .iter()
+        .filter(|s| s.ubuntu) // HCS-035
         .flat_map(|s| {
             s.steps
                 .iter()
@@ -642,17 +688,62 @@ jobs:
 
     #[test]
     fn release_workflows_and_unanchored_lists_are_untouched() {
-        let rel = "name: release\non:\n  push:\n    tags: ['v*']\njobs:\n  b:\n    steps:\n      - uses: actions/checkout@v4\n      - run: cargo build --release\n";
+        let rel = "name: release\non:\n  push:\n    tags: ['v*']\njobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: cargo build --release\n";
         assert!(!missing("release.yml", rel, RC));
         assert_eq!(insert("release.yml", rel, RC, None), None);
-        let no_checkout = "on: push\njobs:\n  a:\n    steps:\n      - run: cargo test\n";
+        let no_checkout = "on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test\n";
         assert!(!missing("ci.yml", no_checkout, RC));
+    }
+
+    #[test]
+    fn only_jobs_on_ubuntu_runners_are_edited_hcs035() {
+        for (v, ok) in [
+            ("ubuntu-latest", true),
+            ("ubuntu-24.04 # pinned", true),
+            ("\"ubuntu-22.04\"", true),
+            ("'ubuntu-latest'", true),
+            ("windows-latest", false),
+            ("macos-latest", false),
+            ("ubuntu-24.04-arm", false),
+            ("${{ matrix.os }}", false),
+            ("[self-hosted, linux]", false),
+            ("", false),
+        ] {
+            assert_eq!(ubuntu_runner(v), ok, "{v}");
+        }
+        let job = |name: &str, os: &str| {
+            format!(
+                "  {name}:\n    runs-on: {os}\n    steps:\n      - uses: actions/checkout@v4\n      - run: cargo test\n"
+            )
+        };
+        // A step and an input only reach the job on Ubuntu.
+        let mixed = format!(
+            "on: push\njobs:\n{}{}",
+            job("lin", "ubuntu-latest"),
+            job("win", "windows-latest")
+        );
+        let out = insert("ci.yml", &mixed, RC, None).unwrap();
+        assert_eq!(out.matches(RC).count(), 1);
+        assert!(out.find(RC).unwrap() < out.find("  win:").unwrap());
+        // `runs-on` after `steps:` counts too; a matrix job is never edited.
+        let after = "on: push\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n      - run: cargo test\n    runs-on: ubuntu-24.04\n";
+        assert!(missing("ci.yml", after, RC));
+        let matrix = job("m", "${{ matrix.os }}");
+        assert!(!missing(
+            "ci.yml",
+            &format!("on: push\njobs:\n{matrix}"),
+            RC
+        ));
+        // A workflow-level variable reaches every job: one cargo job off Ubuntu keeps it out.
+        assert!(!env_missing("ci.yml", &mixed, "CARGO_PROFILE_DEV_DEBUG"));
+        let lin = format!("on: push\njobs:\n{}", job("lin", "ubuntu-latest"));
+        assert!(env_missing("ci.yml", &lin, "CARGO_PROFILE_DEV_DEBUG"));
     }
 
     #[test]
     fn scripts_and_mentions_are_not_structure() {
         // A `steps:` list inside a block scalar is script text; a mention in `run` is not `uses:`.
-        let src = "on: push\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n      - run: |\n          steps:\n            - uses: actions/checkout@v4\n            - run: cargo test\n          echo Swatinem/rust-cache\n      - run: cargo test\n";
+        let src = "on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: |\n          steps:\n            - uses: actions/checkout@v4\n            - run: cargo test\n          echo Swatinem/rust-cache\n      - run: cargo test\n";
         let out = insert("ci.yml", src, RC, None).unwrap();
         assert_eq!(out.matches(RC).count(), 1);
         assert!(out.contains(&format!(
@@ -662,19 +753,19 @@ jobs:
 
     #[test]
     fn mixed_line_endings_are_kept_byte_for_byte() {
-        let src = "on: push\r\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\r\n      - run: cargo test\n\n\n";
+        let src = "on: push\r\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\r\n      - run: cargo test\n\n\n";
         let out = insert("ci.yml", src, RC, None).unwrap();
         assert_eq!(out.replacen(&format!("      - uses: {RC}\r\n"), "", 1), src);
     }
 
     #[test]
     fn keeps_crlf_and_missing_final_newline() {
-        let src = "on: push\r\njobs:\r\n  a:\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - run: cargo test";
+        let src = "on: push\r\njobs:\r\n  a:\r\n    runs-on: ubuntu-latest\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - run: cargo test";
         let out = insert("ci.yml", src, RC, None).unwrap();
         assert_eq!(
             out,
             format!(
-                "on: push\r\njobs:\r\n  a:\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - uses: {RC}\r\n      - run: cargo test"
+                "on: push\r\njobs:\r\n  a:\r\n    runs-on: ubuntu-latest\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - uses: {RC}\r\n      - run: cargo test"
             )
         );
     }
@@ -682,6 +773,7 @@ jobs:
     const NODE: &str = "on: [push]
 jobs:
   a:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: node
@@ -692,11 +784,13 @@ jobs:
 
       - run: npm ci
   b:
+    runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v4
     - run: npm test
   c:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/setup-node@v4
       - uses: actions/checkout@v4
@@ -735,7 +829,7 @@ jobs:
     fn explicit_choices_flow_style_and_privileged_workflows_are_kept_hcs025() {
         let f = |w: &str| {
             format!(
-                "on: push\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n{w}"
+                "on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n{w}"
             )
         };
         for w in [
@@ -749,9 +843,9 @@ jobs:
                 "{w}"
             );
         }
-        let prt = "on: pull_request_target\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n";
+        let prt = "on: pull_request_target\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n";
         assert!(!input_missing("ci.yml", prt, "actions/setup-node", "cache"));
-        let scripted = "on: push\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n      - run: |\n          echo pull_request_target\n      - uses: actions/setup-node@v4\n";
+        let scripted = "on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: |\n          echo pull_request_target\n      - uses: actions/setup-node@v4\n";
         assert!(input_missing(
             "ci.yml",
             scripted,
@@ -762,7 +856,7 @@ jobs:
 
     #[test]
     fn input_keeps_crlf_and_missing_final_newline() {
-        let src = "on: push\r\njobs:\r\n  a:\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - uses: actions/setup-python@v5";
+        let src = "on: push\r\njobs:\r\n  a:\r\n    runs-on: ubuntu-latest\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - uses: actions/setup-python@v5";
         let out = set_input("ci.yml", src, "actions/setup-python", "cache", "pip").unwrap();
         assert_eq!(
             out,
@@ -772,7 +866,7 @@ jobs:
 
     #[test]
     fn workflow_env_added_once_and_existing_settings_kept_hcs026() {
-        let with_env = "on: push\nenv:\n  RUST_LOG: info # keep\n\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n      - run: cargo test\n";
+        let with_env = "on: push\nenv:\n  RUST_LOG: info # keep\n\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: cargo test\n";
         let out = set_env("ci.yml", with_env, "CARGO_INCREMENTAL", "0").unwrap();
         assert_eq!(
             out,
@@ -782,29 +876,28 @@ jobs:
             )
         );
         assert!(!env_missing("ci.yml", &out, "CARGO_INCREMENTAL"));
-        let no_env = "on: push\r\njobs:\r\n  a:\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - run: cargo build\r\n";
+        let no_env = "on: push\r\njobs:\r\n  a:\r\n    runs-on: ubuntu-latest\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - run: cargo build\r\n";
         let out = set_env("ci.yml", no_env, "CARGO_INCREMENTAL", "0").unwrap();
         assert_eq!(
             out,
-            "on: push\r\nenv:\r\n  CARGO_INCREMENTAL: \"0\"\r\njobs:\r\n  a:\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - run: cargo build\r\n"
+            "on: push\r\nenv:\r\n  CARGO_INCREMENTAL: \"0\"\r\njobs:\r\n  a:\r\n    runs-on: ubuntu-latest\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n      - run: cargo build\r\n"
         );
         for kept in [
-            "on: push\nenv: { A: 1 }\njobs:\n  a:\n    steps:\n      - run: cargo build\n",
-            "on: push\njobs:\n  a:\n    steps:\n      - run: |\n          echo CARGO_INCREMENTAL=1 >> $GITHUB_ENV\n          cargo build\n",
-            "on: push\njobs:\n  a:\n    steps:\n      - run: npm test\n",
+            "on: push\nenv: { A: 1 }\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo build\n",
+            "on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          echo CARGO_INCREMENTAL=1 >> $GITHUB_ENV\n          cargo build\n",
+            "on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm test\n",
         ] {
             assert!(!env_missing("ci.yml", kept, "CARGO_INCREMENTAL"), "{kept}");
         }
-        let rel =
-            "on:\n  push:\n    tags: ['v*']\njobs:\n  a:\n    steps:\n      - run: cargo build\n";
+        let rel = "on:\n  push:\n    tags: ['v*']\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo build\n";
         assert!(!env_missing("release.yml", rel, "CARGO_INCREMENTAL"));
     }
 
     #[test]
     fn env_needs_checkout_in_every_cargo_job_and_privileged_is_untouched() {
-        let mixed = "on: push\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n      - run: cargo build\n  b:\n    steps:\n      - run: cargo install typos-cli\n";
+        let mixed = "on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: cargo build\n  b:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo install typos-cli\n";
         assert!(!env_missing("ci.yml", mixed, "RUSTC_WRAPPER"));
-        let prt = "on: pull_request_target\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n      - run: cargo build\n";
+        let prt = "on: pull_request_target\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: cargo build\n";
         assert!(!env_missing("ci.yml", prt, "RUSTC_WRAPPER"));
         assert!(
             !missing("ci.yml", prt, RC),
@@ -836,11 +929,12 @@ jobs:
             None
         );
         // A last line without ending stays without one.
-        let tail = "jobs:\n  a:\n    steps:\n      - run: cargo install cross";
+        let tail =
+            "jobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo install cross";
         assert_eq!(
             replace_install("ci.yml", tail, IA, None, &tools()).unwrap(),
             format!(
-                "jobs:\n  a:\n    steps:\n      - uses: {IA}\n        with:\n          tool: cross\n          fallback: none"
+                "jobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: {IA}\n        with:\n          tool: cross\n          fallback: none"
             )
         );
     }

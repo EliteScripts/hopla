@@ -1,0 +1,11 @@
+{
+  "recipe_sha256": "05b7b3f7e8cfabe9a912059868f16d3aee297441dfdd4bcc58d2c9bdba1b87f0",
+  "reviewer": "model:groq/openai/gpt-oss-120b",
+  "vendor": "groq",
+  "verdict": "block",
+  "date": "2026-12-23",
+  "findings": [
+    "HCS-023 violation: the apply step only adds a workflow\u2011level environment variable but does not create the missing `profile.dev.debug` key in `Cargo.toml` or `.cargo/config.toml`. After applying, the `detect` predicates `missing = \"profile.dev.debug\"` remain true, so `apply` does not make `detect` false as required. This breaks the idempotence/rollback contract.",
+    "Hidden trade\u2011off: reducing dev\u2011profile debug info to line\u2011tables\u2011only may break developers\u2019 ability to debug failing tests or panics, yet the recipe presents the change as a free performance win without warning."
+  ]
+}

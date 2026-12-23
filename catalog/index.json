@@ -9,6 +9,10 @@
     },
     "evidence": [
       {
+        "path": "evidence/rust-ci-debuginfo-line-tables/appeals/groq.json",
+        "sha256": "afadad83faf76fc89c7fa7263745dc23a0990b6a7938dd040ec4603eb542373a"
+      },
+      {
         "path": "evidence/rust-ci-debuginfo-line-tables/bench/axum@axum-v0.8.9-cold.json",
         "sha256": "c5021761a45979a92035ff65f134a8e03395fa603806fec2abfe26d61718f2bd"
       },
@@ -26,19 +30,19 @@
       },
       {
         "path": "evidence/rust-ci-debuginfo-line-tables/reviews/gemini.json",
-        "sha256": "4db800228a7971a7288686ce583d615fe0abf349ee6b01140489bc48f85674e8"
+        "sha256": "165ac9adc520429bb0dc081dddecd60f7434e6e3a26aaa6139b3170db70a0d15"
       },
       {
         "path": "evidence/rust-ci-debuginfo-line-tables/reviews/groq.json",
-        "sha256": "42e33c57c8f439b4afff7b1bf76fa9fc8abc66458d563fdb632f29ec5eabcf0b"
+        "sha256": "4466007af1bf23a6e74b2af47a0e3f3dfb8b1e60e23e1a6dc25eb30ab2072287"
       },
       {
         "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip-macos.json",
-        "sha256": "0c6f34206e9cbad8a568ff46ea83cb6a3190c7e37c01114f3fecc769a86920ac"
+        "sha256": "65fe02997ff111f439bfe8ba210710e174fe4a6997cc09007b7698e1faaa7011"
       },
       {
         "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip-windows.json",
-        "sha256": "0c6f34206e9cbad8a568ff46ea83cb6a3190c7e37c01114f3fecc769a86920ac"
+        "sha256": "65fe02997ff111f439bfe8ba210710e174fe4a6997cc09007b7698e1faaa7011"
       },
       {
         "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip.json",

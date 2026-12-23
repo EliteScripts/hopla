@@ -1,5 +1,5 @@
 {
-  "recipe_sha256": "6b6ff071054a2ebd29d7bce1b75c9775c5b80a1e57132f3d0584befd3d3b95b7",
+  "recipe_sha256": "05b7b3f7e8cfabe9a912059868f16d3aee297441dfdd4bcc58d2c9bdba1b87f0",
   "checked": "2026-12-23",
   "hopla_version": "0.1.13",
   "fixtures": [
@@ -21,11 +21,11 @@
     },
     {
       "fixture": "bin-optimized",
-      "detected": true,
-      "apply_clears_detect": true,
-      "idempotent": true,
-      "rollback_identical": true,
-      "verify": "pass"
+      "detected": false,
+      "apply_clears_detect": false,
+      "idempotent": false,
+      "rollback_identical": false,
+      "verify": "not_run"
     },
     {
       "fixture": "ci-install",

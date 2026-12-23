@@ -1,0 +1,24 @@
+# HCS-053: answers catalog/evidence/rust-ci-debuginfo-line-tables/reviews/groq.json
+review_sha256 = "4466007af1bf23a6e74b2af47a0e3f3dfb8b1e60e23e1a6dc25eb30ab2072287"
+
+# 1. Detect entries are combined with AND: once the variable is set, detect is false.
+[[refute]]
+finding = 1
+spec = "HCS-020"
+quote = "A recipe applies to a project only if every [[detect]] entry holds (they are combined with AND)."
+
+[[refute]]
+finding = 1
+spec = "HCS-023"
+quote = "apply makes detect false"
+
+# 2. Line tables are kept for backtraces with file and line; a recipe holds no prose by rule.
+[[refute]]
+finding = 2
+url = "https://doc.rust-lang.org/cargo/reference/profiles.html"
+quote = "Generates the minimal amount of debug info for backtraces with filename/line number info"
+
+[[refute]]
+finding = 2
+spec = "HCS-003"
+quote = "A recipe MUST NOT contain descriptions, prose or savings figures."

@@ -15,8 +15,8 @@ workflow_env = { key = "CARGO_PROFILE_DEV_DEBUG", value = "line-tables-only" }
 run = ["cargo build --offline", "cargo test --offline"]
 
 [bench]
-env = {}
-scenarios = ["ci"]
+env = { CARGO_PROFILE_DEV_DEBUG = "line-tables-only" }
+scenarios = ["cold"]
 
 [[source]]
 url = "https://doc.rust-lang.org/cargo/reference/profiles.html"

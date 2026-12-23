@@ -519,6 +519,20 @@ mod tests {
     }
 
     #[test]
+    fn every_detect_entry_must_hold_hcs020() {
+        let d = scratch("detect-and");
+        let cond =
+            |var: &str| -> Cond { toml::from_str(&format!("env_unset = \"{var}\"")).unwrap() };
+        let conds = [cond("HOPLA_A"), cond("HOPLA_B")];
+        let none = |_: &str| None;
+        assert!(detect(&d, &conds, &none).unwrap());
+        // One entry that does not hold is enough to make the recipe not apply.
+        let b_set = |n: &str| (n == "HOPLA_B").then(|| "1".to_string());
+        assert!(!detect(&d, &conds, &b_set).unwrap());
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
     fn cargo_unset_sees_every_config_cargo_reads_and_its_variables_hcs020() {
         let d = scratch("cargo-unset");
         let proj = d.join("ws").join("p");

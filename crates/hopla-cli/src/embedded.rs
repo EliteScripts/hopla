@@ -11,8 +11,8 @@ fn cache_root() -> Result<PathBuf> {
     if let Some(x) = std::env::var_os("XDG_CACHE_HOME").filter(|x| !x.is_empty()) {
         return Ok(PathBuf::from(x));
     }
-    let home = std::env::var_os("HOME").context("neither XDG_CACHE_HOME nor HOME is set")?;
-    Ok(PathBuf::from(home).join(".cache"))
+    let home = crate::ops::home().context("no home directory: set XDG_CACHE_HOME")?;
+    Ok(home.join(".cache"))
 }
 
 pub fn dir() -> Result<PathBuf> {

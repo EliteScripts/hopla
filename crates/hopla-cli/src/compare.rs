@@ -216,8 +216,8 @@ pub fn compare(
     let base = std::env::var_os("XDG_CACHE_HOME")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
-        .context("no HOME")?
+        .or_else(|| crate::ops::home().map(|h| h.join(".cache")))
+        .context("no home directory: set XDG_CACHE_HOME")?
         .join("hopla/compare");
     let (ta, tb) = (base.join("as-is"), base.join("with-recipes"));
     let cleanup = Cleanup {

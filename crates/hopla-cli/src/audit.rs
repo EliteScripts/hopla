@@ -66,7 +66,7 @@ fn cargo_configs(root: &Path) -> Vec<(PathBuf, toml::Value)> {
     }
     let home = env::var_os("CARGO_HOME")
         .map(PathBuf::from)
-        .or_else(|| env::var_os("HOME").map(|h| PathBuf::from(h).join(".cargo")));
+        .or_else(|| crate::ops::home().map(|h| h.join(".cargo")));
     if let Some(h) = home {
         // Do not read ~/.cargo twice when the project is under $HOME.
         if !out.iter().any(|(d, _)| d.join(".cargo") == h)
@@ -84,10 +84,6 @@ fn cfg_get<'a>(
 ) -> Option<(&'a Path, &'a toml::Value)> {
     cfgs.iter()
         .find_map(|(d, v)| get(v, keys).map(|x| (d.as_path(), x)))
-}
-
-fn in_path(bin: &str) -> bool {
-    env::var_os("PATH").is_some_and(|p| env::split_paths(&p).any(|d| d.join(bin).is_file()))
 }
 
 /// Directory size, symlinks not followed.
@@ -206,7 +202,7 @@ pub fn run(root: &Path, measure_target: bool) -> Result<Report> {
         None => f.push(Finding { id: "no-compiler-cache", severity: Severity::Suggestion, title: "No compiler cache (rustc-wrapper) configured".into(), evidence: "neither RUSTC_WRAPPER nor build.rustc-wrapper in Cargo configs (project, parents, $CARGO_HOME)".into(), recipe: Some("rust-sccache-local") }),
         Some(w) => {
             let bin = Path::new(&w).file_name().and_then(|n| n.to_str()).unwrap_or(&w).to_string();
-            if !Path::new(&w).is_file() && !in_path(&bin) {
+            if !Path::new(&w).is_file() && !crate::check::in_path(&bin) {
                 f.push(Finding { id: "wrapper-missing", severity: Severity::Warning, title: format!("rustc-wrapper `{w}` not found"), evidence: "configured wrapper is neither an existing path nor in PATH: cargo will fail".into(), recipe: Some("rust-sccache-local") });
             } else {
                 f.push(Finding { id: "compiler-cache", severity: Severity::Info, title: format!("Compiler cache active: {w}"), evidence: "rustc-wrapper configured".into(), recipe: None });

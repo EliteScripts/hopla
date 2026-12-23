@@ -136,9 +136,15 @@ fn snapshot(root: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
     m
 }
 
+/// A program of that name is in PATH (`sccache.exe` for `sccache` on Windows).
 pub(crate) fn in_path(bin: &str) -> bool {
-    std::env::var_os("PATH")
-        .is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(bin).is_file()))
+    std::env::var_os("PATH").is_some_and(|p| in_dirs(bin, std::env::split_paths(&p)))
+}
+
+fn in_dirs(bin: &str, dirs: impl IntoIterator<Item = PathBuf>) -> bool {
+    let exe = format!("{bin}{}", std::env::consts::EXE_SUFFIX);
+    dirs.into_iter()
+        .any(|d| d.join(bin).is_file() || d.join(&exe).is_file())
 }
 
 fn run_verify(r: &Recipe, dir: &Path, target: &Path) -> VerifyResult {
@@ -283,6 +289,17 @@ mod gate_tests {
             "../../../catalog/recipes/rust-dev-debuginfo-reduce.toml"
         ))
         .unwrap()
+    }
+
+    #[test]
+    fn a_required_tool_is_found_with_its_system_suffix_hcs031() {
+        let d = std::env::temp_dir().join(format!("hopla-inpath-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let exe = format!("tool{}", std::env::consts::EXE_SUFFIX);
+        std::fs::write(d.join(exe), b"").unwrap();
+        assert!(in_dirs("tool", [d.clone()]));
+        assert!(!in_dirs("other", [d.clone()]));
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

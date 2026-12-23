@@ -157,6 +157,21 @@ pub fn cargo_env_names(key: &str) -> Vec<String> {
     v
 }
 
+/// The variables naming the user's home, in order: `USERPROFILE` comes first on Windows.
+const HOME_VARS: &[&str] = if cfg!(windows) {
+    &["USERPROFILE", "HOME"]
+} else {
+    &["HOME"]
+};
+
+/// The user's home directory, from the first non-empty of `HOME_VARS`.
+pub fn home() -> Option<PathBuf> {
+    HOME_VARS
+        .iter()
+        .find_map(|n| std::env::var_os(n).filter(|v| !v.is_empty()))
+        .map(PathBuf::from)
+}
+
 /// HCS-020 `cargo_unset`: the key is set by none of the config files Cargo reads for this project
 /// (`.cargo/config.toml` or `.cargo/config` in the project dir and every parent, then `$CARGO_HOME`)
 /// and by none of its variables. Otherwise a recipe writing it to Cargo.toml would change nothing.
@@ -167,9 +182,12 @@ fn cargo_unset(root: &Path, key: &str, env: &dyn Fn(&str) -> Option<String>) -> 
     {
         return Ok(false);
     }
-    let home = env("CARGO_HOME")
-        .map(PathBuf::from)
-        .or_else(|| env("HOME").map(|h| PathBuf::from(h).join(".cargo")));
+    let home = env("CARGO_HOME").map(PathBuf::from).or_else(|| {
+        let h = HOME_VARS
+            .iter()
+            .find_map(|n| env(n).filter(|v| !v.is_empty()));
+        h.map(|h| PathBuf::from(h).join(".cargo"))
+    });
     let dirs = root.ancestors().map(|d| d.join(".cargo")).chain(home);
     for d in dirs {
         for name in ["config.toml", "config"] {

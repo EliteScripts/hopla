@@ -9,6 +9,22 @@
     },
     "evidence": [
       {
+        "path": "evidence/rust-ci-debuginfo-line-tables/bench/axum@axum-v0.8.9-cold.json",
+        "sha256": "c5021761a45979a92035ff65f134a8e03395fa603806fec2abfe26d61718f2bd"
+      },
+      {
+        "path": "evidence/rust-ci-debuginfo-line-tables/bench/bat@v0.27.0-cold.json",
+        "sha256": "b0e46647c4da0a629e8718231d948ed5c425e15f47d071b54e13d074713b5341"
+      },
+      {
+        "path": "evidence/rust-ci-debuginfo-line-tables/bench/ripgrep@16.0.0-cold.json",
+        "sha256": "76d7339500c8e6e06ef9e2da9e738592a19bfb6f8574a73b1dd24a2abe517c03"
+      },
+      {
+        "path": "evidence/rust-ci-debuginfo-line-tables/bench/typos@v1.53.0-cold.json",
+        "sha256": "82e6ede0b4601ac026b56fb727410a7c3fb8c12104cdcbfd8dda88177aa596c4"
+      },
+      {
         "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip-macos.json",
         "sha256": "cdb9837008644fe2096ce704cbf984ab6cb8a96abd77c905e7c3ebc75ee6e600"
       },

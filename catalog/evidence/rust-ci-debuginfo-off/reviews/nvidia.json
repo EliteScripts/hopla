@@ -5,9 +5,7 @@
   "verdict": "block",
   "date": "2026-12-23",
   "findings": [
-    "Overbroad application: recipe modifies ALL workflow files in .github/workflows/ indiscriminately. Real projects often have multiple workflows (CI, release, coverage, debug) where some jobs need debug info (e.g., coverage generation, debugger attachment, failure backtraces). Applying globally breaks those jobs.",
-    "Ambiguous apply target: `file = \".github/workflows\"` with `workflow_env` does not specify which workflow file(s) or at which scope (workflow-level env, job-level env, step-level env) to set the variable. Engine behavior is undefined for multi-job workflows.",
-    "Detection ignores external env sources: `workflow_env_missing` only checks workflow file content. The variable could be set via GitHub Actions repository/org variables, secrets, reusable workflows, or matrix config \u2014 detect would still trigger and add a redundant/conflicting workflow-level setting.",
-    "Hidden trade-off not disclosed: disabling dev debug info removes line numbers from test failure backtraces and prevents debugger use in CI, making failure diagnosis harder. Recipe presents this as free speedup."
+    "Recipe applies `CARGO_PROFILE_DEV_DEBUG=0` at workflow level to all jobs in a workflow file, but benchmarks only exist for Ubuntu runners (`ubuntu-latest`/`ubuntu-X.Y`). Detection does not filter by `runs-on`, so it will modify macOS/Windows jobs without evidence. Per HCS-035, workflow changes only reach jobs whose `runs-on` is Ubuntu; the recipe must restrict detection/application to such jobs.",
+    "Unconditionally disabling debug info for all dev/test builds in CI removes debug symbols from test binaries, making CI test failures harder to debug (no line numbers, limited backtraces). This trade-off is not surfaced in recipe metadata (no warning, no per-job opt-out)."
   ]
 }

@@ -5,11 +5,9 @@
   "verdict": "block",
   "date": "2026-12-23",
   "findings": [
-    "Over-installation: detect triggers if ANY of the 9 listed tools appear in a `cargo install` command, but apply unconditionally installs ALL 9 tools via install-action. A project using only `cargo-audit` would get 8 extra unneeded tools, wasting CI time and risking conflicts.",
-    "Version drift: original `cargo install --locked` respects versions pinned in Cargo.lock; install-action installs its own default versions (not shown to match lockfile), potentially breaking CI that depends on specific tool behavior.",
-    "Incomplete detection: `cargo-nextest` has alias `nextest` (per TOOLS.md quote) but detect only looks for `cargo-nextest`; workflows using `cargo install nextest` are missed.",
-    "Benchmark scope mismatch: bench only measures `cargo install cargo-audit --locked` (1 of 9 tools) but recipe applies to all 9; evidence does not support speedup claims for cargo-deny, cargo-hack, cargo-llvm-cov, cargo-machete, cargo-semver-checks, cargo-tarpaulin, cross.",
-    "Inadequate verify: `cargo build --offline` only builds the Rust project; it does not validate the modified workflow YAML syntax, step placement, or that install-action step works correctly.",
-    "cargo-tarpaulin caveat: prebuilt binary may still require system dependencies (libssl, pkg-config) not addressed by this recipe; TOOLS.md lists Windows support but tarpaulin's Windows support is historically limited."
+    "The apply installs all 9 listed tools unconditionally whenever any one of them is detected via `cargo install` in a workflow. This changes semantics from 'install only what the workflow needs' to 'install the entire fixed set', wasting bandwidth/time on unused tools and potentially introducing version conflicts for tools the project doesn't use. The detect triggers on any single tool but the apply has no per-tool selectivity.",
+    "The detect pattern `workflow_cargo_install` may miss common variations: version-pinned installs (`cargo install cargo-audit@0.23.0`), `--locked`/ `--force` flags, multi-line commands, or installs via `cargo binstall`. False negatives leave existing `cargo install` calls unoptimized.",
+    "The recipe pins `taiki-e/install-action` to v2.91.5 (commit 8ec25d6). If a future tool addition requires a newer action version, this recipe will install an action that doesn't support that tool, causing silent failures. The source quotes confirm current tool support but don't guarantee forward compatibility.",
+    "Benchmark only ran on Ubuntu (github-hosted runner). The recipe claims `applies.os = [linux, macos, windows]` but performance evidence is missing for macOS/Windows. Roundtrip tests pass on all three, but the speedup magnitude is unverified on non-Linux runners."
   ]
 }

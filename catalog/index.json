@@ -34,7 +34,7 @@
       },
       {
         "path": "evidence/rust-ci-debuginfo-off/reviews/nvidia.json",
-        "sha256": "c856d46ca902a9ecc1e6b823e50f5a8db539510d44894a219b4eec5e19dca9b8"
+        "sha256": "e82d0dcdae4e8a7594791d1f78d7e9160ee45cbcf0de906232b6786037788bb6"
       },
       {
         "path": "evidence/rust-ci-debuginfo-off/roundtrip-macos.json",
@@ -81,7 +81,7 @@
       },
       {
         "path": "evidence/rust-ci-install-action/reviews/nvidia.json",
-        "sha256": "3418446a2582ce405f903bf5ef7eda8a0b1265e7007fb923ccc6f1b8472e4847"
+        "sha256": "ea19ebd6c2934fc5d75ed87207ba54e662a3712382ad7aa97ab028eccbee1d78"
       },
       {
         "path": "evidence/rust-ci-install-action/roundtrip-macos.json",
@@ -124,7 +124,7 @@
       },
       {
         "path": "evidence/rust-ci-rust-cache/reviews/nvidia.json",
-        "sha256": "d4ce5d249367a1d52cfcf960231c7ff690804059c98be61020cd45c78d30c1c5"
+        "sha256": "e4c80dce35f408dba2345c7c11304ca31f4c80782aa2d97ce81c5b2d34ca5c45"
       },
       {
         "path": "evidence/rust-ci-rust-cache/roundtrip-macos.json",
@@ -171,7 +171,7 @@
       },
       {
         "path": "evidence/rust-ci-sccache/reviews/nvidia.json",
-        "sha256": "7cb2eded59e9ca39523c5a30d6d13e3f96eb26b0c865980afde88527b3fbd95e"
+        "sha256": "b912439333fe32f6d1d4b70bb191314d77214c4d5bd2299b39b6e3a016bee5f0"
       },
       {
         "path": "evidence/rust-ci-sccache/roundtrip-macos.json",

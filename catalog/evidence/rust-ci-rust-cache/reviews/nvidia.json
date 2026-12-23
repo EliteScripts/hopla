@@ -5,10 +5,9 @@
   "verdict": "block",
   "date": "2026-12-23",
   "findings": [
-    "Detect logic incorrectly excludes projects using mozilla-actions/sccache-action: rust-cache (caches dependencies) and sccache-action (caches compilation artifacts) are complementary, not mutually exclusive. The `workflow_without = \"mozilla-actions/sccache-action\"` clause prevents applying rust-cache to projects that already use sccache, forgoing a valid optimization.",
-    "Apply step lacks position specification: the recipe adds a workflow step to `.github/workflows` without declaring where in the job it should run (e.g., after checkout, before cargo build). Misplaced steps render caching ineffective or break the workflow.",
-    "Source quotes are generic marketing statements from the project README, not technical specifications. No quote supports the rustc >=1.70 requirement, the cache-key behavior across versions, or the 'only caches dependencies of a crate' limitation for workspace projects.",
-    "Bench evidence only covers Linux (ubuntu26). The recipe claims `applies.os = [\"linux\", \"macos\", \"windows\"]` but provides no A/B data for macOS or Windows runners, so the performance claim is unverified on two of three supported platforms.",
-    "Verify command `cargo build --offline` runs only on HOPLA's small fixtures (ci-install, ci-workflow), not on real workspace projects. The source states \"only caches the dependencies of a crate\" \u2014 workspace caching behavior is untested and may require additional configuration (e.g., `shared-key`) that the recipe does not apply."
+    "Detect logic triggers on any workflow file missing rust-cache and sccache-action, without verifying the job actually runs Cargo commands (e.g., would add cache step to documentation/deploy workflows).",
+    "Apply inserts a workflow_step but does not specify insertion position; rust-cache must run after actions/checkout and before any cargo command, otherwise caching is ineffective or breaks the build.",
+    "Source quote 'This action only caches the dependencies of a crate' suggests limited workspace support (target directory cached per-crate), but recipe declares applies to all Cargo projects without workspace caveat or bench evidence for workspaces.",
+    "Bench evidence only covers Ubuntu (github-hosted); recipe claims applies.os = [linux, macos, windows] but no CI bench data for macOS/Windows runners."
   ]
 }

@@ -5,12 +5,12 @@
   "verdict": "block",
   "date": "2026-12-23",
   "findings": [
-    "Detect incorrectly requires absence of Swatinem/rust-cache (workflow_without): sccache (compiler output cache) and Swatinem/rust-cache (cargo target directory cache) are compatible and often used together; requiring absence blocks valid combined setups.",
-    "Apply targets all workflow files in .github/workflows indiscriminately: the workflow_step and workflow_env changes are applied to every workflow file, including non-Rust workflows (e.g., docs, deploy, lint) where sccache is irrelevant or harmful.",
-    "Workflow env vars (RUSTC_WRAPPER, SCCACHE_GHA_ENABLED) set at workflow level affect all jobs: non-Rust jobs inherit RUSTC_WRAPPER=sccache which breaks non-Rust builds; should be scoped to Rust build jobs only.",
-    "Workflow step placement unspecified: apply adds sccache-action step but does not specify which job or position in steps; engine cannot determine correct insertion point for multi-job workflows.",
-    "Source quote from mozilla/sccache states 'Incrementally compiled crates are not cached by default' \u2014 this is a limitation of sccache, not a supporting quote; recipe presents it as justification but does not address the limitation (e.g., via SCCACHE_CACHE_INCREMENTAL).",
-    "Verify command 'cargo build --offline' only checks build compiles offline, not that sccache caching/restoration works; no cache hit/miss verification in CI context.",
-    "Benchmark evidence only on single project (typos) and single runner (ubuntu-latest); no data for macOS/windows runners listed in applies.os, nor for larger workspaces where sccache overhead may exceed benefit."
+    "Workflow-level env vars (RUSTC_WRAPPER=sccache, SCCACHE_GHA_ENABLED=true) apply to ALL jobs in the workflow, but the sccache-action step is only added to a single unspecified job. In multi-job workflows (e.g., separate test/lint/build jobs), jobs without the sccache-action step will have RUSTC_WRAPPER set but sccache not installed, causing build failures.",
+    "The workflow_step apply does not specify which job or position to insert the step. In a multi-job workflow, the engine must choose a job arbitrarily, and the step may be appended at the end of the job (after build steps), rendering caching ineffective.",
+    "Detect logic only checks for two specific caching actions (mozilla-actions/sccache-action, Swatinem/rust-cache). Projects using actions/cache directly, cargo-cache, or other sccache setups will still match and get duplicate/conflicting configuration applied.",
+    "No cache key configuration (SCCACHE_GHA_CACHE_KEY) for matrix builds. Default key may not distinguish between different rust versions, targets, or features, causing cache corruption or misses in matrix workflows.",
+    "Windows support claimed but no handling for known sccache-on-Windows issues: file locking conflicts with cargo clean, MSVC vs GNU toolchain cache separation, path length limits.",
+    "Rustc version requirement >=1.70 is unnecessarily restrictive; sccache works with rustc 1.40+. This excludes valid projects without technical justification.",
+    "GitHub Actions cache quota (10GB/repo) not addressed; no SCCACHE_CACHE_SIZE limit configured, risking cache eviction or quota exhaustion for large projects."
   ]
 }

@@ -1,0 +1,103 @@
+{
+ "comparison": {
+  "recipe_vs_base": {
+   "ci95_s": [
+    -4.154,
+    1.262
+   ],
+   "delta_median_s": -1.343,
+   "delta_pct": -13.3,
+   "significant": false
+  }
+ },
+ "fingerprint": {
+  "cold": false,
+  "command": "cargo build --locked",
+  "governor": null,
+  "hopla_commit": "ad04a1e0edb42db35a44a9193a974abf13514d96",
+  "interleaved": true,
+  "isolated": true,
+  "isolation": "github-hosted",
+  "loadavg_start": null,
+  "lock_sha256": "4216c9689e2f80812a51abde30731dbbf5f36d404fda3945bb50f10973336361",
+  "lockfile": "Cargo.lock",
+  "nproc": 4,
+  "prepare": null,
+  "project_commit": "669cb4c755db20b26c3af3d923c042ae224c7496",
+  "recipe": "rust-ci-debuginfo-line-tables",
+  "runner_images": [
+   "ubuntu26 20261214.36.1"
+  ],
+  "tracked_env": {},
+  "warmup": 0,
+  "workflow_run": "https://github.com/EliteScripts/hopla/actions/runs/51396882194"
+ },
+ "variants": {
+  "base": {
+   "benchmark": {
+    "date": "2026-12-23",
+    "environment": {
+     "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+     "cpu": "GitHub-hosted runner, 4 vCPU",
+     "os": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.43",
+     "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+    },
+    "median_seconds": 10.074,
+    "peak_rss_mb": null,
+    "project": "ripgrep@16.0.0",
+    "raw_results": "catalog/evidence/rust-ci-debuginfo-line-tables/bench/ripgrep@16.0.0-ci.json",
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": 300.9
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    7.469,
+    9.323,
+    10.926,
+    12.762,
+    10.074
+   ]
+  },
+  "recipe": {
+   "benchmark": {
+    "date": "2026-12-23",
+    "environment": {
+     "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+     "cpu": "GitHub-hosted runner, 4 vCPU",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+     "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+    },
+    "median_seconds": 8.731,
+    "peak_rss_mb": null,
+    "project": "ripgrep@16.0.0",
+    "raw_results": "catalog/evidence/rust-ci-debuginfo-line-tables/bench/ripgrep@16.0.0-ci.json",
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": 215.2
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    9.109,
+    8.731,
+    7.156,
+    6.772,
+    9.755
+   ]
+  }
+ }
+}

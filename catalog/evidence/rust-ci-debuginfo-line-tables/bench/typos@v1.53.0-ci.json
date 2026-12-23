@@ -1,0 +1,103 @@
+{
+ "comparison": {
+  "recipe_vs_base": {
+   "ci95_s": [
+    -9.607,
+    10.309
+   ],
+   "delta_median_s": 3.297,
+   "delta_pct": 9.2,
+   "significant": false
+  }
+ },
+ "fingerprint": {
+  "cold": false,
+  "command": "cargo build --locked",
+  "governor": null,
+  "hopla_commit": "ad04a1e0edb42db35a44a9193a974abf13514d96",
+  "interleaved": true,
+  "isolated": true,
+  "isolation": "github-hosted",
+  "loadavg_start": null,
+  "lock_sha256": "8f90a6f7346bf3ba38376a6bf86521a7c2f0439ee6e59d243863273350b2f3ee",
+  "lockfile": "Cargo.lock",
+  "nproc": 4,
+  "prepare": null,
+  "project_commit": "530a344fe896d73d3051f14d9985d10463c95fba",
+  "recipe": "rust-ci-debuginfo-line-tables",
+  "runner_images": [
+   "ubuntu26 20261214.36.1"
+  ],
+  "tracked_env": {},
+  "warmup": 0,
+  "workflow_run": "https://github.com/EliteScripts/hopla/actions/runs/51396875242"
+ },
+ "variants": {
+  "base": {
+   "benchmark": {
+    "date": "2026-12-23",
+    "environment": {
+     "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+     "cpu": "GitHub-hosted runner, 4 vCPU",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+     "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+    },
+    "median_seconds": 36.015,
+    "peak_rss_mb": null,
+    "project": "typos@v1.53.0",
+    "raw_results": "catalog/evidence/rust-ci-debuginfo-line-tables/bench/typos@v1.53.0-ci.json",
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": 880.0
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    39.721,
+    30.719,
+    32.345,
+    36.015,
+    48.919
+   ]
+  },
+  "recipe": {
+   "benchmark": {
+    "date": "2026-12-23",
+    "environment": {
+     "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+     "cpu": "GitHub-hosted runner, 4 vCPU",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+     "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+    },
+    "median_seconds": 39.312,
+    "peak_rss_mb": null,
+    "project": "typos@v1.53.0",
+    "raw_results": "catalog/evidence/rust-ci-debuginfo-line-tables/bench/typos@v1.53.0-ci.json",
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": 698.8
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    41.028,
+    45.144,
+    36.821,
+    36.004,
+    39.312
+   ]
+  }
+ }
+}

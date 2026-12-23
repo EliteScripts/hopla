@@ -1,0 +1,103 @@
+{
+ "comparison": {
+  "recipe_vs_base": {
+   "ci95_s": [
+    -14.109,
+    7.547
+   ],
+   "delta_median_s": -11.051,
+   "delta_pct": -24.3,
+   "significant": false
+  }
+ },
+ "fingerprint": {
+  "cold": false,
+  "command": "cargo build --locked",
+  "governor": null,
+  "hopla_commit": "ad04a1e0edb42db35a44a9193a974abf13514d96",
+  "interleaved": true,
+  "isolated": true,
+  "isolation": "github-hosted",
+  "loadavg_start": null,
+  "lock_sha256": "ef4ada75e38c5da84c78e5bd27b24ef9ce72a54c28ed575d9110b57f5d4f7251",
+  "lockfile": "Cargo.lock",
+  "nproc": 4,
+  "prepare": null,
+  "project_commit": "a1a7917e6bdceb8ba0563254b339935df914c9db",
+  "recipe": "rust-ci-debuginfo-line-tables",
+  "runner_images": [
+   "ubuntu26 20261214.36.1"
+  ],
+  "tracked_env": {},
+  "warmup": 0,
+  "workflow_run": "https://github.com/EliteScripts/hopla/actions/runs/51396895446"
+ },
+ "variants": {
+  "base": {
+   "benchmark": {
+    "date": "2026-12-23",
+    "environment": {
+     "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+     "cpu": "GitHub-hosted runner, 4 vCPU",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+     "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+    },
+    "median_seconds": 45.442,
+    "peak_rss_mb": null,
+    "project": "bat@v0.27.0",
+    "raw_results": "catalog/evidence/rust-ci-debuginfo-line-tables/bench/bat@v0.27.0-ci.json",
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": 1202.9
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    45.679,
+    47.71,
+    45.442,
+    37.424,
+    34.959
+   ]
+  },
+  "recipe": {
+   "benchmark": {
+    "date": "2026-12-23",
+    "environment": {
+     "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+     "cpu": "GitHub-hosted runner, 4 vCPU",
+     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+     "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+    },
+    "median_seconds": 34.391,
+    "peak_rss_mb": null,
+    "project": "bat@v0.27.0",
+    "raw_results": "catalog/evidence/rust-ci-debuginfo-line-tables/bench/bat@v0.27.0-ci.json",
+    "runs": 5,
+    "scenario": "ci",
+    "target_size_mb": 839.3
+   },
+   "cache_hit": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "env": {},
+   "raw_seconds": [
+    44.971,
+    44.071,
+    31.57,
+    34.391,
+    33.191
+   ]
+  }
+ }
+}

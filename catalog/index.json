@@ -9,6 +9,30 @@
     },
     "evidence": [
       {
+        "path": "evidence/rust-ci-debuginfo-line-tables/bench/axum@axum-v0.8.9-ci.json",
+        "sha256": "c22e5eb86b268ef6bc93ea94111cfeba9f7aa9edecd5ced583b9b3707db0902d"
+      },
+      {
+        "path": "evidence/rust-ci-debuginfo-line-tables/bench/bat@v0.27.0-ci.json",
+        "sha256": "5d70ce7013d723f6ba84bfc20480101bbc176bce7109217f0bafa651df528e63"
+      },
+      {
+        "path": "evidence/rust-ci-debuginfo-line-tables/bench/ripgrep@16.0.0-ci.json",
+        "sha256": "f60e4ab979e31073009319ad91b7606c9d356bf951ede6cbe4ba8da6ea104469"
+      },
+      {
+        "path": "evidence/rust-ci-debuginfo-line-tables/bench/typos@v1.53.0-ci.json",
+        "sha256": "62bcb2472c2ff935064182b16b00205255373b5c68522c260a4d4a785cc2869d"
+      },
+      {
+        "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip-macos.json",
+        "sha256": "cdb9837008644fe2096ce704cbf984ab6cb8a96abd77c905e7c3ebc75ee6e600"
+      },
+      {
+        "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip-windows.json",
+        "sha256": "cdb9837008644fe2096ce704cbf984ab6cb8a96abd77c905e7c3ebc75ee6e600"
+      },
+      {
         "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip.json",
         "sha256": "cdb9837008644fe2096ce704cbf984ab6cb8a96abd77c905e7c3ebc75ee6e600"
       },

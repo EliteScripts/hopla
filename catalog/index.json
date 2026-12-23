@@ -5,7 +5,7 @@
     "kind": "compilation",
     "recipe": {
       "path": "recipes/rust-ci-debuginfo-off.toml",
-      "sha256": "c72f0d1e3ffb39d353a4ab595140f2f5b47d974ea54da6b39e07e6293b25ae43"
+      "sha256": "773df5904f6cc34b6eb776de0da8cd5ff6fb2d39e1e8772126186d61a9024811"
     },
     "evidence": [
       {
@@ -26,31 +26,19 @@
       },
       {
         "path": "evidence/rust-ci-debuginfo-off/reviews/gemini.json",
-        "sha256": "d63059a56d944c66998d8609f195f6aba77d18e63b1b2a517e376a9e3de5bd72"
+        "sha256": "361ac404a211003fdf323d1f9f26a7b077ac8fd9a08e78d8c6fda1091d40507e"
       },
       {
         "path": "evidence/rust-ci-debuginfo-off/reviews/groq.json",
-        "sha256": "e4331f6a216f93b371208d3b4629b57d5fa2fcbd07c440e22b0ed4e7a6d82786"
-      },
-      {
-        "path": "evidence/rust-ci-debuginfo-off/reviews/nvidia.json",
-        "sha256": "e82d0dcdae4e8a7594791d1f78d7e9160ee45cbcf0de906232b6786037788bb6"
-      },
-      {
-        "path": "evidence/rust-ci-debuginfo-off/roundtrip-macos.json",
-        "sha256": "80514a43c522bf95140315851067f52b71a81cab7a3a4e40c1ee7b5401ba927f"
-      },
-      {
-        "path": "evidence/rust-ci-debuginfo-off/roundtrip-windows.json",
-        "sha256": "80514a43c522bf95140315851067f52b71a81cab7a3a4e40c1ee7b5401ba927f"
+        "sha256": "518c5c72318ebeac6c4ae98ada334ce3664f34322974516d5bac4e9e8df6e2fa"
       },
       {
         "path": "evidence/rust-ci-debuginfo-off/roundtrip.json",
-        "sha256": "80514a43c522bf95140315851067f52b71a81cab7a3a4e40c1ee7b5401ba927f"
+        "sha256": "d167c5d4a6a3deb63a83408bdd5383e3bb4a3dd5b3da0fe52607b76ac3cee8d7"
       },
       {
         "path": "evidence/rust-ci-debuginfo-off/sources.json",
-        "sha256": "45de94c6078e0377da23fb7bcafc2a202f95b132d278a3787954691a79e3d411"
+        "sha256": "1d2842a620906fa7174d042e571a8f5464325cfe9546f3f843de238ff3d0cfa7"
       }
     ]
   },

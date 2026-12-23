@@ -1,10 +1,12 @@
 {
-  "recipe_sha256": "c72f0d1e3ffb39d353a4ab595140f2f5b47d974ea54da6b39e07e6293b25ae43",
-  "reviewer": "model:gemini/gemini-3.5-flash",
+  "recipe_sha256": "773df5904f6cc34b6eb776de0da8cd5ff6fb2d39e1e8772126186d61a9024811",
+  "reviewer": "model:gemini/gemini-3.8-flash",
   "vendor": "gemini",
   "verdict": "pass",
-  "date": "2026-12-23",
+  "date": "2026-12-21",
   "findings": [
-    "Setting CARGO_PROFILE_DEV_DEBUG=0 completely removes debug symbols from dev/test builds in CI, which speeds up compilation and reduces target directory size, but disables file/line information in panic backtraces during test failures."
+    "Setting debug info to 0 removes line tables and file symbols for dependencies, meaning panic backtraces in CI that traverse dependency code will lack line numbers and file paths.",
+    "Because environment variables take precedence over TOML configuration, this will unconditionally override any existing settings such as `debug = 1` or `debug = 'line-tables-only'` in Cargo.toml or .cargo/config.toml.",
+    "Only CARGO_PROFILE_DEV_DEBUG is set, so the crate's test harness targets (which compile under the 'test' profile) will continue to build with the default full debuginfo rather than level 0."
   ]
 }

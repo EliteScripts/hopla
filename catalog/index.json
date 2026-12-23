@@ -201,6 +201,14 @@
         "sha256": "f63ff5879198d805ebaa897d23c3b2838869b5f51bb312b7ffdefb6e006c0735"
       },
       {
+        "path": "evidence/rust-dev-debuginfo-reduce/roundtrip-macos.json",
+        "sha256": "c1e5df7a57403f54bdf1f5ccc0baa6f890e599857fa7feb825fcc014fe756a18"
+      },
+      {
+        "path": "evidence/rust-dev-debuginfo-reduce/roundtrip-windows.json",
+        "sha256": "c1e5df7a57403f54bdf1f5ccc0baa6f890e599857fa7feb825fcc014fe756a18"
+      },
+      {
         "path": "evidence/rust-dev-debuginfo-reduce/roundtrip.json",
         "sha256": "7386206998e5a04d9574537951ef0dee8388991e7e4dd88a67cb9e955a12e5c0"
       },
@@ -258,6 +266,14 @@
       {
         "path": "evidence/rust-dev-deps-no-debuginfo/reviews/groq.json",
         "sha256": "98382585948f6bf6a28a8a3aba326e5f142979215d7a096d6ffc0bd8c3bbd88d"
+      },
+      {
+        "path": "evidence/rust-dev-deps-no-debuginfo/roundtrip-macos.json",
+        "sha256": "81928dfaa733fde47f738180731037170fdd69e4ac416d002f55905dd5132b1a"
+      },
+      {
+        "path": "evidence/rust-dev-deps-no-debuginfo/roundtrip-windows.json",
+        "sha256": "81928dfaa733fde47f738180731037170fdd69e4ac416d002f55905dd5132b1a"
       },
       {
         "path": "evidence/rust-dev-deps-no-debuginfo/roundtrip.json",
@@ -327,6 +343,14 @@
         "sha256": "c9191cca2148547a7785cf39189326bedc417a14d13f984f236673edb041a987"
       },
       {
+        "path": "evidence/rust-dev-split-debuginfo/roundtrip-macos.json",
+        "sha256": "d319205443f55c3fe48d38e377467f9c095e18fa9445c070a46f50753d52cb66"
+      },
+      {
+        "path": "evidence/rust-dev-split-debuginfo/roundtrip-windows.json",
+        "sha256": "d319205443f55c3fe48d38e377467f9c095e18fa9445c070a46f50753d52cb66"
+      },
+      {
         "path": "evidence/rust-dev-split-debuginfo/roundtrip.json",
         "sha256": "8843f15e14de2a5a27b753253dbc5e3c052156f821eb458a4eb0fa3870c8a933"
       },
@@ -364,6 +388,14 @@
       {
         "path": "evidence/rust-docker-cargo-chef/reviews/groq.json",
         "sha256": "158d035a6d139605c1a8b583cdf741e27b9d3f6d36298ffe6f86773d9323e8db"
+      },
+      {
+        "path": "evidence/rust-docker-cargo-chef/roundtrip-macos.json",
+        "sha256": "92a9a8754a610686077a9512869f487ba8bf2f14624db19d937d38a375a81b9f"
+      },
+      {
+        "path": "evidence/rust-docker-cargo-chef/roundtrip-windows.json",
+        "sha256": "52bce03d41ede8977eda72b9bc13659388da6b353316cc4cdfcb936b39fb62f2"
       },
       {
         "path": "evidence/rust-docker-cargo-chef/roundtrip.json",
@@ -419,6 +451,14 @@
       {
         "path": "evidence/rust-sccache-local/reviews/nvidia.json",
         "sha256": "8a7961620cbac58bcddda478d9feb3b755944d5ef2f83f7273475d8d49f8d573"
+      },
+      {
+        "path": "evidence/rust-sccache-local/roundtrip-macos.json",
+        "sha256": "3eaf21e295781cf25212839389b5abde69c776d8cd26d75c7d1dd851335d8b96"
+      },
+      {
+        "path": "evidence/rust-sccache-local/roundtrip-windows.json",
+        "sha256": "3eaf21e295781cf25212839389b5abde69c776d8cd26d75c7d1dd851335d8b96"
       },
       {
         "path": "evidence/rust-sccache-local/roundtrip.json",

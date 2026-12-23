@@ -45,6 +45,22 @@ fn unreviewed_catalog(name: &str) -> PathBuf {
     dst
 }
 
+/// The same copy, made once: apply mechanics are tested on a `tested` recipe with
+/// `--allow-unproven`, whatever the repository's reviews say at the time (HCS-050/052).
+fn unproven() -> PathBuf {
+    static CAT: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    CAT.get_or_init(|| unreviewed_catalog("shared")).clone()
+}
+
+fn hopla_unproven(cwd: &Path, args: &[&str]) -> Output {
+    bin()
+        .args(args)
+        .current_dir(cwd)
+        .env("HOPLA_CATALOG", unproven())
+        .output()
+        .unwrap()
+}
+
 fn project(name: &str) -> PathBuf {
     let dst = std::env::temp_dir().join(format!("hopla-apply-test-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dst);
@@ -106,7 +122,10 @@ fn apply_then_rollback_is_byte_identical_and_guards_later_edits() {
     let p = project("roundtrip");
     let before = read_all(&p);
     // --no-verify: this test is about bytes; the build check would add target/ and Cargo.lock.
-    let o = hopla(&p, &["apply", ID, "--yes", "--no-verify"]);
+    let o = hopla_unproven(
+        &p,
+        &["apply", ID, "--yes", "--no-verify", "--allow-unproven"],
+    );
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
     assert_eq!(
         fs::read_to_string(p.join(".hopla/.gitignore")).unwrap(),
@@ -126,9 +145,12 @@ fn apply_then_rollback_is_byte_identical_and_guards_later_edits() {
     );
     // A second apply is refused while the first is not rolled back.
     assert!(
-        !hopla(&p, &["apply", ID, "--yes", "--no-verify"])
-            .status
-            .success()
+        !hopla_unproven(
+            &p,
+            &["apply", ID, "--yes", "--no-verify", "--allow-unproven"]
+        )
+        .status
+        .success()
     );
     // Edits after apply are protected.
     fs::write(
@@ -136,9 +158,9 @@ fn apply_then_rollback_is_byte_identical_and_guards_later_edits() {
         ci.clone() + "# my edit\n",
     )
     .unwrap();
-    assert!(!hopla(&p, &["rollback", ID]).status.success());
+    assert!(!hopla_unproven(&p, &["rollback", ID]).status.success());
     fs::write(p.join(".github/workflows/ci.yml"), &ci).unwrap();
-    let o = hopla(&p, &["rollback", ID]);
+    let o = hopla_unproven(&p, &["rollback", ID]);
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
     assert_eq!(
         read_all(&p),
@@ -160,9 +182,9 @@ fn yes_checks_the_build_and_undoes_a_change_that_breaks_it_hcs032() {
     let ci = fs::read(p.join(".github/workflows/ci.yml")).unwrap();
     let target = std::env::temp_dir().join(format!("hopla-verify-target-{}", std::process::id()));
     let o = bin()
-        .args(["apply", ID, "--yes"])
+        .args(["apply", ID, "--yes", "--allow-unproven"])
         .current_dir(&p)
-        .env("HOPLA_CATALOG", catalog())
+        .env("HOPLA_CATALOG", unproven())
         .env("CARGO_TARGET_DIR", &target)
         .output()
         .unwrap();
@@ -188,9 +210,9 @@ fn yes_keeps_no_cargo_lock_its_check_created_and_keeps_an_existing_one_hcs032() 
     let target = std::env::temp_dir().join(format!("hopla-lock-target-{}", std::process::id()));
     let apply = |p: &Path| {
         bin()
-            .args(["apply", ID, "--yes"])
+            .args(["apply", ID, "--yes", "--allow-unproven"])
             .current_dir(p)
-            .env("HOPLA_CATALOG", catalog())
+            .env("HOPLA_CATALOG", unproven())
             .env("CARGO_TARGET_DIR", &target)
             .output()
             .unwrap()
@@ -387,7 +409,10 @@ fn a_linked_workflows_directory_is_refused_and_nothing_outside_changes_hcs028() 
     fs::rename(p.join(".github"), &outside).unwrap();
     std::os::unix::fs::symlink(&outside, p.join(".github")).unwrap();
     let before = read_all(&outside);
-    let o = hopla(&p, &["apply", ID, "--yes", "--no-verify"]);
+    let o = hopla_unproven(
+        &p,
+        &["apply", ID, "--yes", "--no-verify", "--allow-unproven"],
+    );
     assert!(!o.status.success());
     assert!(
         String::from_utf8_lossy(&o.stderr).contains("HCS-028"),

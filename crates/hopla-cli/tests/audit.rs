@@ -249,6 +249,8 @@ fn each_listed_system_needs_its_own_roundtrip_and_local_bench_hcs006() {
     let ids = ["rust-ci-debuginfo-off", "rust-dev-debuginfo-reduce"];
     for id in ids {
         let ev = cat.join("evidence").join(id);
+        // Without reviews the best status is tested (HCS-050), whatever the live reviews say.
+        std::fs::remove_dir_all(ev.join("reviews")).unwrap();
         std::fs::remove_file(ev.join("roundtrip-macos.json")).unwrap();
         for f in std::fs::read_dir(ev.join("bench")).unwrap().flatten() {
             if f.file_name().to_string_lossy().ends_with("-on-macos.json") {
@@ -277,11 +279,51 @@ fn each_listed_system_needs_its_own_roundtrip_and_local_bench_hcs006() {
         std::fs::copy(ev.join("roundtrip.json"), ev.join("roundtrip-macos.json")).unwrap();
     }
     let ci = status(ids[0]);
-    assert!(ci.contains(" verified "), "{ci}");
+    assert!(ci.contains(" tested ") && !ci.contains("HCS-006"), "{ci}");
     let dev = status(ids[1]);
     assert!(
         dev.contains(" tested ") && dev.contains("HCS-006: no passing local bench on macos"),
         "{dev}"
     );
+    let _ = std::fs::remove_dir_all(&cat);
+}
+
+/// HCS-006: `check-apply` fails for a recipe that lists the system it runs on, and only records
+/// what it found for one that does not.
+#[test]
+fn check_apply_fails_only_for_recipes_listing_this_system_hcs006() {
+    let cat = std::env::temp_dir().join(format!("hopla-hcs006-ca-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&cat);
+    copy(&common::repo().join("catalog"), &cat);
+    let host = std::env::consts::OS;
+    let other = ["linux", "macos", "windows"]
+        .into_iter()
+        .find(|o| *o != host)
+        .unwrap();
+    let p = cat.join("recipes/rust-dev-debuginfo-reduce.toml");
+    let r = std::fs::read_to_string(&p).unwrap();
+    let start = r.find("os = [").unwrap();
+    let end = start + r[start..].find(']').unwrap() + 1;
+    let run = |os: &str| {
+        let mut x = r.replace(
+            r#"run = ["cargo build --offline", "cargo test --offline"]"#,
+            r#"run = ["cargo build --offline --no-such-flag"]"#,
+        );
+        x.replace_range(start..end, &format!(r#"os = ["{os}"]"#));
+        std::fs::write(&p, x).unwrap();
+        let d = cat.to_str().unwrap();
+        hopla(&[
+            "catalog",
+            "--dir",
+            d,
+            "check-apply",
+            "rust-dev-debuginfo-reduce",
+            "--build",
+        ])
+    };
+    let (ok, out) = run(host);
+    assert!(!ok && out.contains("verify=Fail"), "{out}");
+    let (ok, out) = run(other);
+    assert!(ok && out.contains("verify=Fail"), "{out}");
     let _ = std::fs::remove_dir_all(&cat);
 }

@@ -526,8 +526,11 @@ fn run() -> Result<ExitCode> {
                         f.rollback_identical,
                         f.verify
                     );
-                    // A skipped verify (missing tool) is reported, not a failure of the engine.
-                    ok &= pass || f.verify == evidence::VerifyResult::Skipped;
+                    // A skipped verify (missing tool) is reported, not a failure of the engine;
+                    // nor is a failure on a system the recipe does not list (HCS-006): that is
+                    // the evidence keeping it off this system.
+                    let listed = e.recipe.applies.os.iter().any(|o| o == os);
+                    ok &= pass || f.verify == evidence::VerifyResult::Skipped || !listed;
                 }
                 if write {
                     let file = evidence::roundtrip_file(std::env::consts::OS);

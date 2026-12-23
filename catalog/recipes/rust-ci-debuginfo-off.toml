@@ -2,7 +2,7 @@ schema = 2
 id = "rust-ci-debuginfo-off"
 title = "Skip debuginfo in GitHub Actions dev and test builds"
 kind = "compilation"
-applies = { tool = "cargo", rustc = ">=1.71", os = ["linux"] }
+applies = { tool = "cargo", rustc = ">=1.71", os = ["linux", "macos", "windows"] }
 
 [[detect]]
 workflow_env_missing = "CARGO_PROFILE_DEV_DEBUG"

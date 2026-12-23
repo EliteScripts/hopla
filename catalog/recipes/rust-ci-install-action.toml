@@ -2,7 +2,7 @@ schema = 2
 id = "rust-ci-install-action"
 title = "Install CI tools as checked prebuilt binaries instead of cargo install"
 kind = "compilation"
-applies = { tool = "cargo", rustc = "*", os = ["linux"] }
+applies = { tool = "cargo", rustc = "*", os = ["linux", "macos", "windows"] }
 
 [[detect]]
 workflow_cargo_install = ["cargo-audit", "cargo-deny", "cargo-hack", "cargo-llvm-cov", "cargo-machete", "cargo-nextest", "cargo-semver-checks", "cargo-tarpaulin", "cross"]

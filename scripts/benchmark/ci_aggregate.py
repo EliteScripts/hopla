@@ -36,7 +36,7 @@ TOOLS = {
 
 
 # Recipes measured without a warm-up job (nothing to fill): bench-ci.yml, bench-ci-nextest.yml.
-NO_WARMUP = ("rust-ci-incremental-off", "rust-ci-install-action", "rust-ci-nextest")
+NO_WARMUP = ("rust-ci-incremental-off", "rust-ci-install-action", "rust-ci-nextest", "rust-ci-debuginfo-line-tables")
 
 
 def record(proj):

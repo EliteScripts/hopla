@@ -1,0 +1,35 @@
+schema = 2
+id = "rust-ci-debuginfo-line-tables"
+title = "Reduce debuginfo to line tables in GitHub Actions dev and test builds"
+kind = "compilation"
+applies = { tool = "cargo", rustc = ">=1.71", os = ["linux", "macos", "windows"] }
+
+[[detect]]
+workflow_env_missing = "CARGO_PROFILE_DEV_DEBUG"
+
+[[apply]]
+file = ".github/workflows"
+workflow_env = { key = "CARGO_PROFILE_DEV_DEBUG", value = "line-tables-only" }
+
+[verify]
+run = ["cargo build --offline", "cargo test --offline"]
+
+[bench]
+env = {}
+scenarios = ["ci"]
+
+[[source]]
+url = "https://doc.rust-lang.org/cargo/reference/profiles.html"
+quote = "Generates the minimal amount of debug info for backtraces with filename/line number info"
+
+[[source]]
+url = "https://doc.rust-lang.org/cargo/reference/profiles.html"
+quote = "full debug info, default for dev"
+
+[[source]]
+url = "https://doc.rust-lang.org/cargo/reference/config.html"
+quote = "Environment variables will take precedence over TOML configuration files."
+
+[[source]]
+url = "https://doc.rust-lang.org/cargo/reference/profiles.html"
+quote = "MSRV: 1.71 is required for none, limited, full, line-directives-only, and line-tables-only"

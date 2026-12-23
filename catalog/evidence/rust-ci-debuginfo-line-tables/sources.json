@@ -1,0 +1,22 @@
+{
+  "recipe_sha256": "6b6ff071054a2ebd29d7bce1b75c9775c5b80a1e57132f3d0584befd3d3b95b7",
+  "checked": "2026-12-23",
+  "results": [
+    {
+      "url": "https://doc.rust-lang.org/cargo/reference/profiles.html",
+      "found": true
+    },
+    {
+      "url": "https://doc.rust-lang.org/cargo/reference/profiles.html",
+      "found": true
+    },
+    {
+      "url": "https://doc.rust-lang.org/cargo/reference/config.html",
+      "found": true
+    },
+    {
+      "url": "https://doc.rust-lang.org/cargo/reference/profiles.html",
+      "found": true
+    }
+  ]
+}

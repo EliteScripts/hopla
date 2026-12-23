@@ -15,7 +15,7 @@ on:
       recipe:
         description: Recipe measured against base
         type: choice
-        options: ["rust-ci-rust-cache", "rust-ci-sccache", "rust-ci-incremental-off", "rust-ci-install-action"]
+        options: ["rust-ci-rust-cache", "rust-ci-sccache", "rust-ci-incremental-off", "rust-ci-install-action", "rust-ci-debuginfo-line-tables"]
         default: "rust-ci-rust-cache"
 permissions:
   contents: read
@@ -32,7 +32,7 @@ env:
   INSTALL_TOOL: ${{ inputs.recipe == 'rust-ci-install-action' && 'cargo-audit' || '' }}
 jobs:
   warmup:
-    if: inputs.recipe != 'rust-ci-incremental-off' && inputs.recipe != 'rust-ci-install-action'
+    if: inputs.recipe != 'rust-ci-incremental-off' && inputs.recipe != 'rust-ci-install-action' && inputs.recipe != 'rust-ci-debuginfo-line-tables'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -56,8 +56,8 @@ jobs:
 
   measure:
     needs: warmup
-    # incremental-off and install-action need no warm-up: run when warmup succeeded, or was skipped for them.
-    if: always() && (needs.warmup.result == 'success' || (needs.warmup.result == 'skipped' && (inputs.recipe == 'rust-ci-incremental-off' || inputs.recipe == 'rust-ci-install-action')))
+    # incremental-off, install-action and debuginfo-line-tables need no warm-up: run when warmup succeeded, or was skipped for them.
+    if: always() && (needs.warmup.result == 'success' || (needs.warmup.result == 'skipped' && (inputs.recipe == 'rust-ci-incremental-off' || inputs.recipe == 'rust-ci-install-action' || inputs.recipe == 'rust-ci-debuginfo-line-tables')))
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -79,6 +79,9 @@ jobs:
         env:
           OFF: ${{ inputs.recipe == 'rust-ci-rust-cache' || (inputs.recipe == 'rust-ci-incremental-off' && matrix.variant == 'recipe') }}
         run: if [ "$OFF" = true ]; then echo CARGO_INCREMENTAL=0 >> "$GITHUB_ENV"; fi
+      # rust-ci-debuginfo-line-tables: the setting is the only difference (base = Cargo default, full).
+      - if: matrix.variant == 'recipe' && inputs.recipe == 'rust-ci-debuginfo-line-tables'
+        run: echo CARGO_PROFILE_DEV_DEBUG=line-tables-only >> "$GITHUB_ENV"
       - name: Tool already on the runner (not timed)
         if: env.INSTALL_TOOL != ''
         run: if command -v "$INSTALL_TOOL"; then "$INSTALL_TOOL" --version || true; else echo none; fi

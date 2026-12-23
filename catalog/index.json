@@ -1,5 +1,24 @@
 [
   {
+    "id": "rust-ci-debuginfo-line-tables",
+    "title": "Reduce debuginfo to line tables in GitHub Actions dev and test builds",
+    "kind": "compilation",
+    "recipe": {
+      "path": "recipes/rust-ci-debuginfo-line-tables.toml",
+      "sha256": "6b6ff071054a2ebd29d7bce1b75c9775c5b80a1e57132f3d0584befd3d3b95b7"
+    },
+    "evidence": [
+      {
+        "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip.json",
+        "sha256": "cdb9837008644fe2096ce704cbf984ab6cb8a96abd77c905e7c3ebc75ee6e600"
+      },
+      {
+        "path": "evidence/rust-ci-debuginfo-line-tables/sources.json",
+        "sha256": "c37a02c2cc67b2a715a7477d1b420b42c88e1daf2e23c9203974269363964431"
+      }
+    ]
+  },
+  {
     "id": "rust-ci-debuginfo-off",
     "title": "Skip debuginfo in GitHub Actions dev and test builds",
     "kind": "compilation",

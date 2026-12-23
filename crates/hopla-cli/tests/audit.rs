@@ -285,3 +285,43 @@ fn each_listed_system_needs_its_own_roundtrip_and_local_bench_hcs006() {
     );
     let _ = std::fs::remove_dir_all(&cat);
 }
+
+/// HCS-006: `check-apply` fails for a recipe that lists the system it runs on, and only records
+/// what it found for one that does not.
+#[test]
+fn check_apply_fails_only_for_recipes_listing_this_system_hcs006() {
+    let cat = std::env::temp_dir().join(format!("hopla-hcs006-ca-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&cat);
+    copy(&common::repo().join("catalog"), &cat);
+    let host = std::env::consts::OS;
+    let other = ["linux", "macos", "windows"]
+        .into_iter()
+        .find(|o| *o != host)
+        .unwrap();
+    let p = cat.join("recipes/rust-dev-debuginfo-reduce.toml");
+    let r = std::fs::read_to_string(&p).unwrap();
+    let start = r.find("os = [").unwrap();
+    let end = start + r[start..].find(']').unwrap() + 1;
+    let run = |os: &str| {
+        let mut x = r.replace(
+            r#"run = ["cargo build --offline", "cargo test --offline"]"#,
+            r#"run = ["cargo build --offline --no-such-flag"]"#,
+        );
+        x.replace_range(start..end, &format!(r#"os = ["{os}"]"#));
+        std::fs::write(&p, x).unwrap();
+        let d = cat.to_str().unwrap();
+        hopla(&[
+            "catalog",
+            "--dir",
+            d,
+            "check-apply",
+            "rust-dev-debuginfo-reduce",
+            "--build",
+        ])
+    };
+    let (ok, out) = run(host);
+    assert!(!ok && out.contains("verify=Fail"), "{out}");
+    let (ok, out) = run(other);
+    assert!(ok && out.contains("verify=Fail"), "{out}");
+    let _ = std::fs::remove_dir_all(&cat);
+}

@@ -1,0 +1,13 @@
+{
+  "recipe_sha256": "c72f0d1e3ffb39d353a4ab595140f2f5b47d974ea54da6b39e07e6293b25ae43",
+  "reviewer": "model:nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+  "vendor": "nvidia",
+  "verdict": "block",
+  "date": "2026-12-23",
+  "findings": [
+    "Title claims 'dev and test builds' but only sets CARGO_PROFILE_DEV_DEBUG (dev profile); test profile requires CARGO_PROFILE_TEST_DEBUG=0 separately.",
+    "Apply targets file = '.github/workflows' (a directory), not a specific workflow file; engine cannot determine which YAML file to modify.",
+    "Evidence only covers Linux cold builds; applies.os claims macos and windows without data.",
+    "Detection only checks workflow file for env var; misses projects setting debug via .cargo/config.toml, RUSTFLAGS, or reusable workflows."
+  ]
+}

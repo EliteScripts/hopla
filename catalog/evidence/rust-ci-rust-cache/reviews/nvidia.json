@@ -1,0 +1,14 @@
+{
+  "recipe_sha256": "767ee877b98753a1bb080808e4a64ef01dd7a6bae808f283d374a5929bf97b32",
+  "reviewer": "model:nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+  "vendor": "nvidia",
+  "verdict": "block",
+  "date": "2026-12-23",
+  "findings": [
+    "Detect logic is overly broad: it triggers on any workflow missing 'Swatinem/rust-cache' and 'mozilla-actions/sccache-action', but does not verify the workflow actually uses Cargo (could apply to non-Rust workflows), and does not exclude workflows that already use other valid caching strategies (e.g., actions/cache with custom Cargo paths, other rust caching actions, or self-hosted runner persistence).",
+    "Apply step adds the action without any `with:` inputs; rust-cache's defaults (cache key = rustc version + Cargo.lock hash) may be incorrect for workspace/monorepo layouts where multiple crates share a lockfile but have different dependency graphs, or where users need `shared-key` / `save-if` customization.",
+    "Source quote 'This action only caches the dependencies of a crate' reveals a hidden trade-off: it does not cache the project's own build artifacts, so incremental compilation speedup is limited to dependency downloads; bench shows 58% improvement on one project (typos) but this may not generalize to projects where dependency download is a small fraction of total CI time.",
+    "Verify command `cargo build --offline` only confirms dependencies are present offline; it does not exercise the cache hit/miss logic that determines real CI performance.",
+    "Applies.os includes windows but the recipe has no Windows-specific fixture or evidence; rust-cache's cache path handling on Windows is untested here."
+  ]
+}

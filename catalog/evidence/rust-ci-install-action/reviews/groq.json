@@ -1,14 +1,12 @@
 {
-  "recipe_sha256": "a2ad32bfe937144b249fdb8d2b4f679d1e1124077f6606d3673d9d8cbd745251",
+  "recipe_sha256": "4358ac017608d836fbd7aee4861796794cb9a5e67e908b91485e0a4f0bf8af1d",
   "reviewer": "model:groq/qwen/qwen3.8-27b",
   "vendor": "groq",
   "verdict": "pass",
-  "date": "2026-12-22",
+  "date": "2026-12-23",
   "findings": [
-    "The recipe pins taiki-e/install-action to a specific commit (8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112) labeled 'v2.91.5', but the source quotes are checked against the live `main` branch TOOLS.md, not the pinned commit's TOOLS.md. If the pinned commit's tool list differs from main (e.g., a tool was added/removed/renamed between v2.91.5 and main), the detect list could include a tool the pinned action does not actually support, causing a CI failure. The evidence does show the pinned commit's TOOLS.md was checked (appeals/groq.json finding 2), which mitigates this, but the primary source quotes in the recipe point to `main`, creating a subtle mismatch between what is quoted and what is pinned.",
-    "The `applies.os` is restricted to `linux` only, but the source quotes explicitly state all listed tools support 'Linux, macOS, Windows'. This is a conservative restriction (safe, but under-applies) rather than a defect; it means macOS/Windows users who would benefit are not offered the recipe. Not a correctness issue, just a coverage limitation.",
-    "The `detect` list includes `cross`, which is a cross-compilation tool that typically requires Docker/Podman and specific system dependencies. Replacing `cargo install cross` with the prebuilt binary via install-action is valid, but the prebuilt `cross` binary still requires Docker to be available in the CI environment. If a user's workflow relied on `cargo install cross` in an environment where Docker was set up in a later step, the ordering of steps matters. The recipe does not document this dependency, but it is an inherent property of `cross` itself, not a defect introduced by the recipe.",
-    "The `verify` step runs `cargo build --offline`, which is a generic sanity check and does not actually verify that the workflow YAML is valid or that the install-action step would succeed. This is a limitation of the fixture-based verification approach, not a recipe defect per se, but it means the verify gate provides limited assurance for a CI-workflow change.",
-    "The bench evidence shows a ~99.7% reduction in CI time (136s to 0.44s) for `cargo install cargo-audit`, which is consistent with replacing a full source compilation with a prebuilt binary download. The benchmark is well-structured with interleaved runs and isolation. No issues found."
+    "The `verify` command `cargo build --offline` is a generic placeholder that does not verify the specific change (GitHub Actions workflow modification). It passes trivially on the fixture but provides no assurance that the workflow syntax is valid or that the action reference is correct.",
+    "The `detect` logic lists specific tools, but the `apply` logic installs ALL of them regardless of which ones were actually detected in the workflow. If a project only uses `cargo-audit`, the recipe will still install `cross`, `cargo-tarpaulin`, etc., potentially adding unnecessary steps or failing if some tools are not compatible with the project's OS/architecture (though the action handles this, it's still a broader change than detected).",
+    "The recipe hardcodes the action version `v2.91.5` (via commit hash). While this is good for reproducibility, it means the recipe will not automatically benefit from security fixes or new tool support in later versions of `taiki-e/install-action` unless the recipe itself is updated."
   ]
 }

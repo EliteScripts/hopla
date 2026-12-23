@@ -1,13 +1,8 @@
 {
-  "recipe_sha256": "a2ad32bfe937144b249fdb8d2b4f679d1e1124077f6606d3673d9d8cbd745251",
-  "review_sha256": "67ec20bac7ebe2ac11b3d66d7b1e3a6c2db29be610d05a56f3c06a39972c4cd9",
-  "checked": "2026-12-22",
+  "recipe_sha256": "4358ac017608d836fbd7aee4861796794cb9a5e67e908b91485e0a4f0bf8af1d",
+  "review_sha256": "ea19ebd6c2934fc5d75ed87207ba54e662a3712382ad7aa97ab028eccbee1d78",
+  "checked": "2026-12-23",
   "results": [
-    {
-      "finding": 1,
-      "source": "HCS-033",
-      "found": true
-    },
     {
       "finding": 1,
       "source": "HCS-033",
@@ -19,18 +14,28 @@
       "found": true
     },
     {
+      "finding": 2,
+      "source": "HCS-033",
+      "found": true
+    },
+    {
       "finding": 3,
-      "source": "HCS-043",
+      "source": "HCS-033",
+      "found": true
+    },
+    {
+      "finding": 3,
+      "source": "HCS-033",
+      "found": true
+    },
+    {
+      "finding": 4,
+      "source": "HCS-035",
       "found": true
     },
     {
       "finding": 4,
       "source": "HCS-006",
-      "found": true
-    },
-    {
-      "finding": 5,
-      "source": "HCS-024",
       "found": true
     }
   ]

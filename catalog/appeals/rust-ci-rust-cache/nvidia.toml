@@ -1,0 +1,36 @@
+# HCS-053: answers catalog/evidence/rust-ci-rust-cache/reviews/nvidia.json
+review_sha256 = "e4c80dce35f408dba2345c7c11304ca31f4c80782aa2d97ce81c5b2d34ca5c45"
+
+# 1. Detect needs a steps: list that runs cargo.
+[[refute]]
+finding = 1
+spec = "HCS-020"
+quote = "a non-release GitHub Actions workflow has a steps: list that runs cargo, has a checkout step and lacks that action"
+
+# 2. Where the step goes is defined.
+[[refute]]
+finding = 2
+spec = "HCS-024"
+quote = "right after the later of the last checkout step and the last toolchain step"
+
+# 3. rust-cache handles workspaces; "dependencies" means it does not cache the project's own crates.
+[[refute]]
+finding = 3
+url = "https://github.com/Swatinem/rust-cache"
+quote = "The cargo workspaces and target directory configuration."
+
+[[refute]]
+finding = 3
+url = "https://github.com/Swatinem/rust-cache"
+quote = "If `true` the workspace crates will be cached."
+
+# 4. The change only reaches Ubuntu jobs, the runners the bench ran on; applies.os is where HOPLA runs.
+[[refute]]
+finding = 4
+spec = "HCS-035"
+quote = "only reaches the steps: list of a job whose runs-on: line names ubuntu-latest or ubuntu-<major>.<minor> (quoted or not): the runners the CI benches ran on"
+
+[[refute]]
+finding = 4
+spec = "HCS-006"
+quote = "a workflow or Dockerfile change speeds up a build that runs on the CI runner or in the container, whatever system runs HOPLA"

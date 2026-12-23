@@ -26,7 +26,7 @@
       },
       {
         "path": "evidence/rust-ci-debuginfo-off/reviews/gemini.json",
-        "sha256": "361ac404a211003fdf323d1f9f26a7b077ac8fd9a08e78d8c6fda1091d40507e"
+        "sha256": "d63059a56d944c66998d8609f195f6aba77d18e63b1b2a517e376a9e3de5bd72"
       },
       {
         "path": "evidence/rust-ci-debuginfo-off/reviews/groq.json",
@@ -65,7 +65,7 @@
     "evidence": [
       {
         "path": "evidence/rust-ci-install-action/appeals/nvidia.json",
-        "sha256": "149f84bee6bf5a06b2b1250e499208f0941134d61e32ce0d6accecb5d7bfc73a"
+        "sha256": "1f15f83d94c56d69f810776494f993660b9d48ccfff044a6117f58479bfe265b"
       },
       {
         "path": "evidence/rust-ci-install-action/bench/bat@v0.27.0-ci.json",
@@ -73,7 +73,7 @@
       },
       {
         "path": "evidence/rust-ci-install-action/reviews/gemini.json",
-        "sha256": "d4a4f6f29b546ed573fcf02b92b8ab5fba4363eccb0ec70fae5edec7e2d2ccd9"
+        "sha256": "97584d72fa5e63126a29632bb42cda6e42d9320cd438392341f5e7b73bdf5bed"
       },
       {
         "path": "evidence/rust-ci-install-action/reviews/groq.json",
@@ -111,12 +111,16 @@
     },
     "evidence": [
       {
+        "path": "evidence/rust-ci-rust-cache/appeals/nvidia.json",
+        "sha256": "f9e40b1b418696c77b2e1ca535d230a3ae65cd2713e70a7adee6cf75ae4ee52a"
+      },
+      {
         "path": "evidence/rust-ci-rust-cache/bench/typos@v1.53.0-ci.json",
         "sha256": "c10b92837ed651de4ffe7f27b7b38c3d6e5b890aa58f5af938965f334bd5add0"
       },
       {
         "path": "evidence/rust-ci-rust-cache/reviews/gemini.json",
-        "sha256": "32558da9e51989488d0181e2ea03ea253d09a7f22cdcf151afaf176370d8a940"
+        "sha256": "c3a2a70e07e6a3650700da310a6e2ddf27ed35b97fd29733b359173781663e50"
       },
       {
         "path": "evidence/rust-ci-rust-cache/reviews/groq.json",
@@ -163,7 +167,7 @@
       },
       {
         "path": "evidence/rust-ci-sccache/reviews/gemini.json",
-        "sha256": "a5da34c6083cb6815f7262888ce81b93104749a93acbbe182f5799b1b7253498"
+        "sha256": "c99f427f3a92ce54f9fd8becd078c85bd83046e970fefe566bb47a578d194b0c"
       },
       {
         "path": "evidence/rust-ci-sccache/reviews/groq.json",
@@ -254,7 +258,7 @@
       },
       {
         "path": "evidence/rust-dev-debuginfo-reduce/sources.json",
-        "sha256": "bb4c3d5a14e40bf118b6ef354019101be02cab4295b003aff1f6cbe36a756993"
+        "sha256": "ded125de9c639fec27a82c42ecbd5356a807e1ad5cf345491f8234cdcdd29094"
       }
     ]
   },
@@ -321,7 +325,7 @@
       },
       {
         "path": "evidence/rust-dev-deps-no-debuginfo/sources.json",
-        "sha256": "fcaefa8d3274f2a322edf8938b200cd212995599a9f631145e39bf91da052b81"
+        "sha256": "1d24076e8f00408ed01042020f76d342d13f788d53f5866e8a0791d35a9aba91"
       }
     ]
   },
@@ -336,7 +340,7 @@
     "evidence": [
       {
         "path": "evidence/rust-dev-split-debuginfo/appeals/nvidia.json",
-        "sha256": "ca08d083de3e6b60fae5b078e773770b8e57c28a80384c59ae03b6c999ecb260"
+        "sha256": "da011bbcf386c23c74fd78d5f55009035bc6f398d41bb43c4973747c7da78684"
       },
       {
         "path": "evidence/rust-dev-split-debuginfo/bench/axum@axum-v0.8.9-cold.json",
@@ -396,7 +400,7 @@
       },
       {
         "path": "evidence/rust-dev-split-debuginfo/sources.json",
-        "sha256": "efc2bf6dc0f750ee6efd1527376b324b1fc013e52f6f44cee5919261ea171a8a"
+        "sha256": "d28028bc53e7e48ef2d78f7413c86321b43466ccf869ba0f13b06135eaa90a90"
       }
     ]
   },
@@ -443,7 +447,7 @@
       },
       {
         "path": "evidence/rust-docker-cargo-chef/sources.json",
-        "sha256": "d65487d43d4b673962bdc95843008a945a5b1124746def2022ed38662031a2bf"
+        "sha256": "bfc433886ec3017189505c58b9b58b762dd00731716ae28f8d414a7d2bd87451"
       }
     ]
   },
@@ -458,7 +462,7 @@
     "evidence": [
       {
         "path": "evidence/rust-sccache-local/appeals/nvidia.json",
-        "sha256": "645f33f82c2d650175e2c63136314635d7636ca271fb8834867fed09d5cf1ffa"
+        "sha256": "a41b0ea4e76846d3a812c9313d914bd9a0bf2eb5052cac3ec582bde8baac383e"
       },
       {
         "path": "evidence/rust-sccache-local/bench/axum@axum-v0.8.9-cold.json",
@@ -506,7 +510,7 @@
       },
       {
         "path": "evidence/rust-sccache-local/sources.json",
-        "sha256": "549ed4cfc3e9d8e560c720577e5c819ba8f20509ee99f3d3123019206436d2a0"
+        "sha256": "ab51f40b0f40c4fdb2ac0840a7eeb59c8d053968d65dab795b2e15ba9946869d"
       }
     ]
   }

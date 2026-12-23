@@ -1,0 +1,37 @@
+{
+  "recipe_sha256": "767ee877b98753a1bb080808e4a64ef01dd7a6bae808f283d374a5929bf97b32",
+  "review_sha256": "e4c80dce35f408dba2345c7c11304ca31f4c80782aa2d97ce81c5b2d34ca5c45",
+  "checked": "2026-12-23",
+  "results": [
+    {
+      "finding": 1,
+      "source": "HCS-020",
+      "found": true
+    },
+    {
+      "finding": 2,
+      "source": "HCS-024",
+      "found": true
+    },
+    {
+      "finding": 3,
+      "source": "https://github.com/Swatinem/rust-cache",
+      "found": true
+    },
+    {
+      "finding": 3,
+      "source": "https://github.com/Swatinem/rust-cache",
+      "found": true
+    },
+    {
+      "finding": 4,
+      "source": "HCS-035",
+      "found": true
+    },
+    {
+      "finding": 4,
+      "source": "HCS-006",
+      "found": true
+    }
+  ]
+}

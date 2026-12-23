@@ -1,36 +1,41 @@
 # HCS-053: answers catalog/evidence/rust-ci-install-action/reviews/nvidia.json
-review_sha256 = "67ec20bac7ebe2ac11b3d66d7b1e3a6c2db29be610d05a56f3c06a39972c4cd9"
+review_sha256 = "ea19ebd6c2934fc5d75ed87207ba54e662a3712382ad7aa97ab028eccbee1d78"
 
-# 1 and 2. A pinned version, an alias, several tools or any other form is never edited.
+# 1. Each replaced step installs only the tool it named.
 [[refute]]
 finding = 1
 spec = "HCS-033"
-quote = "Any other form (--git, --path, --version, several tools or commands, a block scalar, env:, shell:, working-directory:) is never edited"
+quote = "The new lines are uses:, then with: holding tool: <tool> and fallback: none"
 
+# 2. --locked is handled; every other form is left as it is, never broken.
 [[refute]]
-finding = 1
+finding = 2
 spec = "HCS-033"
-quote = "Crate names match [a-z][a-z0-9_-]*."
+quote = "with --locked before or after the tool"
 
 [[refute]]
 finding = 2
 spec = "HCS-033"
 quote = "Any other form (--git, --path, --version, several tools or commands, a block scalar, env:, shell:, working-directory:) is never edited"
 
-# 3. The edited install step itself is run and timed on GitHub-hosted runners.
+# 3. The tool list is fixed by the recipe, and a missing binary fails the job, never silently.
 [[refute]]
 finding = 3
-spec = "HCS-043"
-quote = "For a recipe that replaces a tool install (HCS-033), the timed span is that install step alone"
+spec = "HCS-033"
+quote = "a tool without a prebuilt binary checked by the action fails the job instead of being compiled"
 
-# 4. Linux is where the evidence was produced.
+[[refute]]
+finding = 3
+spec = "HCS-033"
+quote = "Detect (workflow_cargo_install) and apply MUST list the same tools."
+
+# 4. The change only reaches Ubuntu jobs, the runners the bench ran on; applies.os is where HOPLA runs.
+[[refute]]
+finding = 4
+spec = "HCS-035"
+quote = "only reaches the steps: list of a job whose runs-on: line names ubuntu-latest or ubuntu-<major>.<minor> (quoted or not): the runners the CI benches ran on"
+
 [[refute]]
 finding = 4
 spec = "HCS-006"
-quote = "the systems where the recipe's evidence was produced (its fixtures checks and its benches run on Linux)"
-
-# 5. Pinning by commit SHA is the rule, not an oversight.
-[[refute]]
-finding = 5
-spec = "HCS-024"
-quote = "Actions MUST be pinned by full commit SHA."
+quote = "a workflow or Dockerfile change speeds up a build that runs on the CI runner or in the container, whatever system runs HOPLA"

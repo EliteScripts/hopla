@@ -1,6 +1,6 @@
 {
   "recipe_sha256": "cdc4d3c6d79f1fef4a59b9ff01ab64bfb0650231e36e3bb101592ff738da89f7",
-  "checked": "2026-12-22",
+  "checked": "2026-12-23",
   "results": [
     {
       "url": "https://doc.rust-lang.org/rustc/codegen-options/index.html",

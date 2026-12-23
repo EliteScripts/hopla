@@ -26,8 +26,6 @@ jobs:
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo build --locked
-      - name: Tests
-        run: cargo test --locked --no-fail-fast
       - name: Pinned tools (tools.lock, sha256-checked); fixture bin-optimized builds through sccache
         run: |
           scripts/benchmark/tools-install.sh "$HOME/.local/bin"
@@ -41,3 +39,6 @@ jobs:
           name: roundtrip-${{ matrix.system }}
           path: catalog/evidence/*/roundtrip-${{ matrix.system }}.json
           if-no-files-found: error
+      # After the evidence: a catalog whose new system evidence is not imported yet fails its tests.
+      - name: Tests
+        run: cargo test --locked --no-fail-fast

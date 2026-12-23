@@ -48,7 +48,8 @@ def main(vendor: str, recipe_id: str) -> None:
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": "hopla-review"},
     )
     try:
-        with urllib.request.urlopen(req, timeout=300) as r:
+        # Free tiers can take minutes under load.
+        with urllib.request.urlopen(req, timeout=900) as r:
             response = json.load(r)
     except urllib.error.HTTPError as e:  # the key is never part of the message
         raise SystemExit(f"{vendor}: HTTP {e.code}: {e.read()[:500].decode(errors='replace')}") from None

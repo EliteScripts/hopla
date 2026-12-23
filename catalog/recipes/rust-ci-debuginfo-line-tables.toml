@@ -7,6 +7,14 @@ applies = { tool = "cargo", rustc = ">=1.71", os = ["linux", "macos", "windows"]
 [[detect]]
 workflow_env_missing = "CARGO_PROFILE_DEV_DEBUG"
 
+[[detect]]
+file = "Cargo.toml"
+missing = "profile.dev.debug"
+
+[[detect]]
+file = ".cargo/config.toml"
+missing = "profile.dev.debug"
+
 [[apply]]
 file = ".github/workflows"
 workflow_env = { key = "CARGO_PROFILE_DEV_DEBUG", value = "line-tables-only" }

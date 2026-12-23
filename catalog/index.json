@@ -5,7 +5,7 @@
     "kind": "compilation",
     "recipe": {
       "path": "recipes/rust-ci-debuginfo-line-tables.toml",
-      "sha256": "bfdce6d51fe8d90a11322851e86fecd0b0a73833dd92f799a195e9bf2bf2eb0f"
+      "sha256": "05b7b3f7e8cfabe9a912059868f16d3aee297441dfdd4bcc58d2c9bdba1b87f0"
     },
     "evidence": [
       {
@@ -25,20 +25,28 @@
         "sha256": "82e6ede0b4601ac026b56fb727410a7c3fb8c12104cdcbfd8dda88177aa596c4"
       },
       {
+        "path": "evidence/rust-ci-debuginfo-line-tables/reviews/gemini.json",
+        "sha256": "4db800228a7971a7288686ce583d615fe0abf349ee6b01140489bc48f85674e8"
+      },
+      {
+        "path": "evidence/rust-ci-debuginfo-line-tables/reviews/groq.json",
+        "sha256": "42e33c57c8f439b4afff7b1bf76fa9fc8abc66458d563fdb632f29ec5eabcf0b"
+      },
+      {
         "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip-macos.json",
-        "sha256": "cdb9837008644fe2096ce704cbf984ab6cb8a96abd77c905e7c3ebc75ee6e600"
-      },
-      {
-        "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip-windows.json",
-        "sha256": "cdb9837008644fe2096ce704cbf984ab6cb8a96abd77c905e7c3ebc75ee6e600"
-      },
-      {
-        "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip.json",
         "sha256": "0c6f34206e9cbad8a568ff46ea83cb6a3190c7e37c01114f3fecc769a86920ac"
       },
       {
+        "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip-windows.json",
+        "sha256": "0c6f34206e9cbad8a568ff46ea83cb6a3190c7e37c01114f3fecc769a86920ac"
+      },
+      {
+        "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip.json",
+        "sha256": "65fe02997ff111f439bfe8ba210710e174fe4a6997cc09007b7698e1faaa7011"
+      },
+      {
         "path": "evidence/rust-ci-debuginfo-line-tables/sources.json",
-        "sha256": "6dce0ad0d0c818d09a2df01a2a2388c84429c7678b24205633a66f7649f4e3d3"
+        "sha256": "fa555fbf9f718b277152ec95aebcb2d49082b1a186dc8fd3c6fedc0eb5229049"
       }
     ]
   },

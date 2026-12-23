@@ -56,7 +56,7 @@ OP_RULES = {"set": "HCS-022", "workflow_step": "HCS-024", "workflow_input": "HCS
 def rules(recipe: dict) -> str:
     """The SPEC rules that define what the engine does with this recipe's fields, so reviewers judge
     the engine's real behavior instead of guessing it."""
-    want = {"HCS-006", "HCS-007", "HCS-020", "HCS-021", "HCS-023"}
+    want = {"HCS-006", "HCS-007", "HCS-020", "HCS-021", "HCS-022", "HCS-023"}
     for a in recipe.get("apply", []):
         want |= {r for op, r in OP_RULES.items() if op in a}
         if a.get("file") == ".github/workflows":

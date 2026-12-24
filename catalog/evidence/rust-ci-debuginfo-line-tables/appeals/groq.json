@@ -1,7 +1,7 @@
 {
-  "recipe_sha256": "05b7b3f7e8cfabe9a912059868f16d3aee297441dfdd4bcc58d2c9bdba1b87f0",
-  "review_sha256": "4466007af1bf23a6e74b2af47a0e3f3dfb8b1e60e23e1a6dc25eb30ab2072287",
-  "checked": "2026-12-23",
+  "recipe_sha256": "3b8f1dbf096f044ac90046fe96ca7af2f0dc683bbc9bd0a7fcc7c57c3740b3bd",
+  "review_sha256": "452aae07f73626c9ac03f9f052612ebb2401a1b7330a2e72d6a716670ae6c969",
+  "checked": "2026-12-24",
   "results": [
     {
       "finding": 1,
@@ -10,17 +10,7 @@
     },
     {
       "finding": 1,
-      "source": "HCS-023",
-      "found": true
-    },
-    {
-      "finding": 2,
-      "source": "https://doc.rust-lang.org/cargo/reference/profiles.html",
-      "found": true
-    },
-    {
-      "finding": 2,
-      "source": "HCS-003",
+      "source": "HCS-026",
       "found": true
     }
   ]

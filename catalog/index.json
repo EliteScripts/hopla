@@ -10,7 +10,7 @@
     "evidence": [
       {
         "path": "evidence/rust-ci-debuginfo-line-tables/appeals/groq.json",
-        "sha256": "afadad83faf76fc89c7fa7263745dc23a0990b6a7938dd040ec4603eb542373a"
+        "sha256": "da10e594e08478ea74b81fd69db7ddfdc7255ce87e49c215a62ce9e6b6d0eaa1"
       },
       {
         "path": "evidence/rust-ci-debuginfo-line-tables/bench/axum@axum-v0.8.9-cold.json",
@@ -30,11 +30,11 @@
       },
       {
         "path": "evidence/rust-ci-debuginfo-line-tables/reviews/gemini.json",
-        "sha256": "165ac9adc520429bb0dc081dddecd60f7434e6e3a26aaa6139b3170db70a0d15"
+        "sha256": "7d696d37e52048c3662e4829caa12b6ddf3a202ac854ea788b8e9b40b8f67c3e"
       },
       {
         "path": "evidence/rust-ci-debuginfo-line-tables/reviews/groq.json",
-        "sha256": "4466007af1bf23a6e74b2af47a0e3f3dfb8b1e60e23e1a6dc25eb30ab2072287"
+        "sha256": "452aae07f73626c9ac03f9f052612ebb2401a1b7330a2e72d6a716670ae6c969"
       },
       {
         "path": "evidence/rust-ci-debuginfo-line-tables/reviews/nvidia.json",
@@ -42,11 +42,11 @@
       },
       {
         "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip-macos.json",
-        "sha256": "65fe02997ff111f439bfe8ba210710e174fe4a6997cc09007b7698e1faaa7011"
+        "sha256": "e345d781cd1ee4fd973645e1a8d682d9a57a645cbb46ddb915aee826412fa8d7"
       },
       {
         "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip-windows.json",
-        "sha256": "65fe02997ff111f439bfe8ba210710e174fe4a6997cc09007b7698e1faaa7011"
+        "sha256": "e345d781cd1ee4fd973645e1a8d682d9a57a645cbb46ddb915aee826412fa8d7"
       },
       {
         "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip.json",
@@ -85,11 +85,19 @@
       },
       {
         "path": "evidence/rust-ci-debuginfo-off/reviews/gemini.json",
-        "sha256": "361ac404a211003fdf323d1f9f26a7b077ac8fd9a08e78d8c6fda1091d40507e"
+        "sha256": "b2b55c8e93fec6fe1fcd396f8949c52d59906a1aa1393ccc273c134e622922d1"
       },
       {
         "path": "evidence/rust-ci-debuginfo-off/reviews/groq.json",
-        "sha256": "518c5c72318ebeac6c4ae98ada334ce3664f34322974516d5bac4e9e8df6e2fa"
+        "sha256": "982eb50efa4d8ddb5e308945e561b0a67f4e7e09361323a0bab902767cb75803"
+      },
+      {
+        "path": "evidence/rust-ci-debuginfo-off/roundtrip-macos.json",
+        "sha256": "ebdd5da8d13d904a0df1b9baf1847de8ebaec815d5712f080fba8bc5b82134a6"
+      },
+      {
+        "path": "evidence/rust-ci-debuginfo-off/roundtrip-windows.json",
+        "sha256": "ebdd5da8d13d904a0df1b9baf1847de8ebaec815d5712f080fba8bc5b82134a6"
       },
       {
         "path": "evidence/rust-ci-debuginfo-off/roundtrip.json",

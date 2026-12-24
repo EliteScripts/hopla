@@ -25,8 +25,8 @@ anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive", "env"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
-sha2 = "0.10.9"
-toml = "0.9.12"
+sha2 = "0.11.0"
+toml = "1.2.3"
 toml_edit = "0.25.21"
 
 [dev-dependencies]

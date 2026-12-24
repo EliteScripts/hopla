@@ -37,6 +37,10 @@
         "sha256": "4466007af1bf23a6e74b2af47a0e3f3dfb8b1e60e23e1a6dc25eb30ab2072287"
       },
       {
+        "path": "evidence/rust-ci-debuginfo-line-tables/reviews/nvidia.json",
+        "sha256": "8a5a8db7c3719910df0645af3091ceae17e146046287bfab276bfd36753f914d"
+      },
+      {
         "path": "evidence/rust-ci-debuginfo-line-tables/roundtrip-macos.json",
         "sha256": "65fe02997ff111f439bfe8ba210710e174fe4a6997cc09007b7698e1faaa7011"
       },

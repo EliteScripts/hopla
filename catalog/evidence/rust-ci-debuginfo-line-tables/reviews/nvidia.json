@@ -1,0 +1,12 @@
+{
+  "recipe_sha256": "05b7b3f7e8cfabe9a912059868f16d3aee297441dfdd4bcc58d2c9bdba1b87f0",
+  "reviewer": "model:nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+  "vendor": "nvidia",
+  "verdict": "block",
+  "date": "2026-12-23",
+  "findings": [
+    "Detect logic does not match apply scope: `workflow_env_missing` detects any non-release workflow running cargo without the env var, but HCS-035 restricts apply to only workflows where every job that runs cargo uses `runs-on: ubuntu-latest` or `ubuntu-X.Y`. A project with cargo workflows only on macOS/Windows/self-hosted will be offered the recipe (detect passes) but apply will make no changes (no eligible workflows), wasting user time and violating the principle that detect should predict apply effect.",
+    "Config-file detect is incomplete: two `file` predicates require both `Cargo.toml` and `.cargo/config.toml` to literally lack `profile.dev.debug`, but Cargo also reads parent-directory `.cargo/config.toml` and legacy `.cargo/config`. A monorepo with root config setting debug info will pass detect (false positive for detect) though apply still works (env var overrides). Conversely, a project setting it in only one of the two checked files fails detect (false negative) even though env var would override. Should use `cargo_unset` for correct effective-config check, but that would also block if user has `CARGO_PROFILE_DEV_DEBUG` in local env (irrelevant to CI).",
+    "Hidden trade-off: reducing debuginfo to `line-tables-only` loses variable inspection, type info, and full backtraces in debuggers, making CI failure debugging harder. The recipe presents this as a free speedup (title only, no prose per SPEC), but users should know they trade debuggability for build speed in CI."
+  ]
+}

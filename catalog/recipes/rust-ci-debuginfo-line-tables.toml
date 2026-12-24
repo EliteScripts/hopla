@@ -3,6 +3,7 @@ id = "rust-ci-debuginfo-line-tables"
 title = "Reduce debuginfo to line tables in GitHub Actions dev and test builds"
 kind = "compilation"
 applies = { tool = "cargo", rustc = ">=1.71", os = ["linux", "macos", "windows"] }
+tradeoffs = ["no-debugger-variables"]
 
 [[detect]]
 workflow_env_missing = "CARGO_PROFILE_DEV_DEBUG"
@@ -12,8 +13,7 @@ file = "Cargo.toml"
 missing = "profile.dev.debug"
 
 [[detect]]
-file = ".cargo/config.toml"
-missing = "profile.dev.debug"
+cargo_unset = "profile.dev.debug"
 
 [[apply]]
 file = ".github/workflows"

@@ -17,6 +17,24 @@ pub enum Kind {
     Ai,
 }
 
+/// HCS-008: what a change costs besides build time. A closed list, so the words are the
+/// engine's, never prose in a recipe (HCS-003).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Tradeoff {
+    NoDebuggerVariables,
+    NoBacktraceLines,
+}
+
+impl Tradeoff {
+    pub fn text(self) -> &'static str {
+        match self {
+            Tradeoff::NoDebuggerVariables => "debuggers show no variables or function parameters",
+            Tradeoff::NoBacktraceLines => "backtraces show no file or line numbers",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Scenario {
@@ -372,6 +390,8 @@ pub struct Recipe {
     pub applies: Applies,
     #[serde(default)]
     pub requires: Vec<String>,
+    #[serde(default)]
+    pub tradeoffs: Vec<Tradeoff>,
     pub detect: Vec<Cond>,
     pub apply: Vec<Op>,
     pub verify: Verify,
@@ -500,6 +520,12 @@ impl Recipe {
         let n = self.title.chars().count();
         if n == 0 || n > 72 {
             e.push(v("HCS-003", format!("title must be 1-72 chars, got {n}")));
+        }
+        let mut codes = self.tradeoffs.clone();
+        codes.sort();
+        codes.dedup();
+        if codes.len() != self.tradeoffs.len() {
+            e.push(v("HCS-008", "tradeoffs must be distinct"));
         }
         if self.source.is_empty() {
             e.push(v("HCS-010", "at least one source required"));
@@ -947,6 +973,34 @@ mod tests {
             sample().validate("rust-dev-debuginfo-reduce", &official()),
             vec![]
         );
+    }
+
+    #[test]
+    fn tradeoffs_are_known_distinct_codes_hcs008() {
+        let with = |codes: &str| {
+            SAMPLE.replacen(
+                "[[detect]]",
+                &format!("tradeoffs = {codes}\n\n[[detect]]"),
+                1,
+            )
+        };
+        let r: Recipe = toml::from_str(&with(r#"["no-debugger-variables"]"#)).unwrap();
+        assert_eq!(r.tradeoffs, [Tradeoff::NoDebuggerVariables]);
+        assert!(
+            r.validate("rust-dev-debuginfo-reduce", &official())
+                .is_empty()
+        );
+        // Free text is refused: only the engine's codes parse.
+        assert!(toml::from_str::<Recipe>(&with(r#"["slower debugging"]"#)).is_err());
+        let r: Recipe =
+            toml::from_str(&with(r#"["no-backtrace-lines", "no-backtrace-lines"]"#)).unwrap();
+        let rules: Vec<_> = r
+            .validate("rust-dev-debuginfo-reduce", &official())
+            .into_iter()
+            .map(|v| v.rule)
+            .collect();
+        assert_eq!(rules, ["HCS-008"]);
+        assert_eq!(sample().tradeoffs, []);
     }
 
     #[test]

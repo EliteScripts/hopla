@@ -251,7 +251,9 @@ fn each_listed_system_needs_its_own_roundtrip_and_local_bench_hcs006() {
         let ev = cat.join("evidence").join(id);
         // Without reviews the best status is tested (HCS-050), whatever the live reviews say.
         std::fs::remove_dir_all(ev.join("reviews")).unwrap();
-        std::fs::remove_file(ev.join("roundtrip-macos.json")).unwrap();
+        // Every listed system has its roundtrip, as offer_everywhere gives it, except macOS.
+        std::fs::copy(ev.join("roundtrip.json"), ev.join("roundtrip-windows.json")).unwrap();
+        let _ = std::fs::remove_file(ev.join("roundtrip-macos.json"));
         for f in std::fs::read_dir(ev.join("bench")).unwrap().flatten() {
             if f.file_name().to_string_lossy().ends_with("-on-macos.json") {
                 std::fs::remove_file(f.path()).unwrap();

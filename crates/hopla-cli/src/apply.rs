@@ -216,6 +216,10 @@ pub fn apply(cat: &Catalog, today: &str, id: &str, root: &Path, o: Opts) -> Resu
     }
     let (diff, _) = preview(&root, e)?;
     print!("{diff}");
+    // HCS-008: what the change costs besides build time, before anything is written.
+    for t in &e.recipe.tradeoffs {
+        println!("cost: {}", t.text());
+    }
     // HCS-031: a missing required tool could break every build (a compiler wrapper that does
     // not exist) and the change could not be checked: refuse before writing anything.
     let missing: Vec<&str> = e

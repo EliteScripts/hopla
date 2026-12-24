@@ -118,6 +118,45 @@ fn dry_run_writes_nothing_and_unproven_needs_consent() {
 }
 
 #[test]
+fn the_cost_of_a_change_is_shown_before_it_is_written_hcs008() {
+    let p = project("cost");
+    // Offered here whatever the state of the repository's per-system evidence (HCS-006).
+    let cat = unreviewed_catalog("cost");
+    let ev = cat.join("evidence/rust-ci-debuginfo-line-tables");
+    for os in ["macos", "windows"] {
+        fs::copy(
+            ev.join("roundtrip.json"),
+            ev.join(format!("roundtrip-{os}.json")),
+        )
+        .unwrap();
+    }
+    let hopla_unproven = |cwd: &Path, args: &[&str]| {
+        bin()
+            .args(args)
+            .current_dir(cwd)
+            .env("HOPLA_CATALOG", &cat)
+            .output()
+            .unwrap()
+    };
+    let before = read_all(&p);
+    let cost = "cost: debuggers show no variables or function parameters";
+    let o = hopla_unproven(&p, &["apply", "rust-ci-debuginfo-line-tables"]);
+    let out = String::from_utf8_lossy(&o.stdout);
+    assert!(
+        o.status.success() && out.contains(cost),
+        "{out}{}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+    assert_eq!(read_all(&p), before, "dry run must not write");
+    // The audit's to-do list names it too, next to the recipe.
+    let o = hopla_unproven(&p, &["audit", p.to_str().unwrap(), "--no-target-size"]);
+    let out = String::from_utf8_lossy(&o.stdout);
+    assert!(out.contains(cost), "{out}");
+    fs::remove_dir_all(&p).unwrap();
+    fs::remove_dir_all(&cat).unwrap();
+}
+
+#[test]
 fn apply_then_rollback_is_byte_identical_and_guards_later_edits() {
     let p = project("roundtrip");
     let before = read_all(&p);

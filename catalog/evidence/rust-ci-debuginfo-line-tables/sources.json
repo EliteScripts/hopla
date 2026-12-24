@@ -1,6 +1,6 @@
 {
-  "recipe_sha256": "05b7b3f7e8cfabe9a912059868f16d3aee297441dfdd4bcc58d2c9bdba1b87f0",
-  "checked": "2026-12-23",
+  "recipe_sha256": "3b8f1dbf096f044ac90046fe96ca7af2f0dc683bbc9bd0a7fcc7c57c3740b3bd",
+  "checked": "2026-12-24",
   "results": [
     {
       "url": "https://doc.rust-lang.org/cargo/reference/profiles.html",

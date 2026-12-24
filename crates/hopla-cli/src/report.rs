@@ -15,6 +15,8 @@ pub struct Applicable {
     pub status: String,
     /// "−50.5 % (ripgrep@16.0.0, cold)": best significant improvement among valid evidence.
     pub best: Option<String>,
+    /// What the change costs besides build time (HCS-008), in the engine's words.
+    pub costs: Vec<&'static str>,
 }
 
 pub fn applicable(cat: &Catalog, root: &Path, today: &str) -> Result<Vec<Applicable>> {
@@ -36,6 +38,7 @@ pub fn applicable(cat: &Catalog, root: &Path, today: &str) -> Result<Vec<Applica
             title: r.title.clone(),
             status: format!("{:?}", cat.assess(e, today).status).to_lowercase(),
             best: best_gain(cat, r),
+            costs: r.tradeoffs.iter().map(|t| t.text()).collect(),
         });
     }
     Ok(out)
@@ -123,14 +126,19 @@ pub fn markdown(r: &Report, apps: &[Applicable], catalog_note: &str) -> String {
     if apps.is_empty() {
         s += "None: no catalog recipe applies to this project.\n";
     } else {
-        s += "| Recipe | Status | Best measured gain |\n|---|---|---|\n";
+        s += "| Recipe | Status | Best measured gain | Cost |\n|---|---|---|---|\n";
         for a in apps {
             s += &format!(
-                "| `{}` {} | {} | {} |\n",
+                "| `{}` {} | {} | {} | {} |\n",
                 a.id,
                 a.title,
                 a.status,
-                a.best.as_deref().unwrap_or("not measured")
+                a.best.as_deref().unwrap_or("not measured"),
+                if a.costs.is_empty() {
+                    "none declared".to_string()
+                } else {
+                    a.costs.join("; ")
+                }
             );
         }
         s += "\nGains are medians of interleaved A/B runs on public reference projects, kept only if the 95 % \

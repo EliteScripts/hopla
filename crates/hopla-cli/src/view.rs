@@ -32,6 +32,8 @@ pub struct Todo {
     pub gain: Option<Gain>,
     /// Tools the recipe requires that are not in PATH: `apply --yes` refuses until they are (HCS-031).
     pub missing: Vec<String>,
+    /// What the change costs besides build time (HCS-008).
+    pub tradeoffs: Vec<crate::recipe::Tradeoff>,
 }
 
 fn missing_tools(r: &crate::recipe::Recipe) -> Vec<String> {
@@ -67,6 +69,7 @@ pub fn todos(r: &Report, cat: &Catalog, root: &Path, today: &str) -> Result<Vec<
                 why: Some(f.evidence.clone()),
                 gain: report::best(cat, &e.recipe),
                 missing: missing_tools(&e.recipe),
+                tradeoffs: e.recipe.tradeoffs.clone(),
             });
         }
     }
@@ -85,6 +88,7 @@ pub fn todos(r: &Report, cat: &Catalog, root: &Path, today: &str) -> Result<Vec<
             why: None,
             gain: report::best(cat, &e.recipe),
             missing: missing_tools(&e.recipe),
+            tradeoffs: e.recipe.tradeoffs.clone(),
             id: a.id,
         });
     }
@@ -170,6 +174,9 @@ pub fn audit(r: &Report, cat: Option<&Catalog>, root: &Path, today: &str) -> Res
             anstream::println!("      {}", t.title);
             if let Some(why) = &t.why {
                 anstream::println!("      {DIM}{why}{DIM:#}");
+            }
+            for c in &t.tradeoffs {
+                anstream::println!("      {MAYBE}cost: {}{MAYBE:#}", c.text());
             }
             if !t.missing.is_empty() {
                 anstream::println!(

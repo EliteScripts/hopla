@@ -15,7 +15,7 @@ jobs:
     outputs:
       projects: ${{ steps.list.outputs.projects }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: rustup toolchain install "$TOOLCHAIN" --profile minimal && rustup default "$TOOLCHAIN"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
@@ -37,7 +37,7 @@ jobs:
     env:
       PROJECT: ${{ matrix.project }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { path: hopla, persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: hopla, path: bin }
@@ -47,7 +47,7 @@ jobs:
           echo "repo=$repo" >> "$GITHUB_OUTPUT"
           echo "commit=${PROJECT#*@}" >> "$GITHUB_OUTPUT"
           echo "slug=${repo//\//-}" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { repository: "${{ steps.p.outputs.repo }}", ref: "${{ steps.p.outputs.commit }}", path: proj, persist-credentials: false }
       # rustfmt: some build scripts and tests format generated code.
       - run: rustup toolchain install "$TOOLCHAIN" --profile minimal -c rustfmt && rustup default "$TOOLCHAIN"
@@ -66,7 +66,7 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { pattern: "corpus-*", path: runs }

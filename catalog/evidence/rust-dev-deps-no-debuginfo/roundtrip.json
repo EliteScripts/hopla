@@ -1,7 +1,7 @@
 {
-  "recipe_sha256": "946dc24f2e22324d2e359a1938bfc5311a603a35278b12af685c50fae9340ecd",
-  "checked": "2026-12-22",
-  "hopla_version": "0.1.11",
+  "recipe_sha256": "87a3b9de1b1ce10e78b632d6472ab61039eb364f7c4ecfe2c7d26de8894298e9",
+  "checked": "2026-12-24",
+  "hopla_version": "0.1.13",
   "fixtures": [
     {
       "fixture": "bin-commented",

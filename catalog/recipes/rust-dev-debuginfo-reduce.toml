@@ -3,6 +3,7 @@ id = "rust-dev-debuginfo-reduce"
 title = "Reduce dev-profile debuginfo to line tables"
 kind = "compilation"
 applies = { tool = "cargo", rustc = ">=1.71", os = ["linux"] }
+tradeoffs = ["no-debugger-variables"]
 
 [[detect]]
 file = "Cargo.toml"

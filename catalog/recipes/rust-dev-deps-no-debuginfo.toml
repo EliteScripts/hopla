@@ -3,6 +3,7 @@ id = "rust-dev-deps-no-debuginfo"
 title = "Build dependencies without debuginfo in dev, keep it for your own code"
 kind = "compilation"
 applies = { tool = "cargo", rustc = ">=1.41", os = ["linux"] }
+tradeoffs = ["no-dependency-debuginfo"]
 
 [[detect]]
 file = "Cargo.toml"

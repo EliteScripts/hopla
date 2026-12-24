@@ -19,18 +19,25 @@ pub enum Kind {
 
 /// HCS-008: what a change costs besides build time. A closed list, so the words are the
 /// engine's, never prose in a recipe (HCS-003).
+/// Each variant names what the change takes away.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
 pub enum Tradeoff {
-    NoDebuggerVariables,
-    NoBacktraceLines,
+    #[serde(rename = "no-debugger-variables")]
+    DebuggerVariables,
+    #[serde(rename = "no-backtrace-lines")]
+    BacktraceLines,
+    #[serde(rename = "no-dependency-debuginfo")]
+    DependencyDebuginfo,
 }
 
 impl Tradeoff {
     pub fn text(self) -> &'static str {
         match self {
-            Tradeoff::NoDebuggerVariables => "debuggers show no variables or function parameters",
-            Tradeoff::NoBacktraceLines => "backtraces show no file or line numbers",
+            Tradeoff::DebuggerVariables => "debuggers show no variables or function parameters",
+            Tradeoff::BacktraceLines => "backtraces show no file or line numbers",
+            Tradeoff::DependencyDebuginfo => {
+                "in dependencies' code, debuggers show no variables and backtraces no file or line numbers"
+            }
         }
     }
 }
@@ -977,15 +984,23 @@ mod tests {
 
     #[test]
     fn tradeoffs_are_known_distinct_codes_hcs008() {
+        // The sample with its own `tradeoffs` line replaced.
         let with = |codes: &str| {
-            SAMPLE.replacen(
+            let own: String = SAMPLE
+                .lines()
+                .filter(|l| !l.starts_with("tradeoffs ="))
+                .map(|l| format!("{l}\n"))
+                .collect();
+            own.replacen(
                 "[[detect]]",
                 &format!("tradeoffs = {codes}\n\n[[detect]]"),
                 1,
             )
         };
-        let r: Recipe = toml::from_str(&with(r#"["no-debugger-variables"]"#)).unwrap();
-        assert_eq!(r.tradeoffs, [Tradeoff::NoDebuggerVariables]);
+        let all = r#"["no-debugger-variables", "no-backtrace-lines", "no-dependency-debuginfo"]"#;
+        let r: Recipe = toml::from_str(&with(all)).unwrap();
+        assert_eq!(r.tradeoffs.len(), 3);
+        assert!(r.tradeoffs.iter().all(|t| !t.text().is_empty()));
         assert!(
             r.validate("rust-dev-debuginfo-reduce", &official())
                 .is_empty()
@@ -1000,7 +1015,7 @@ mod tests {
             .map(|v| v.rule)
             .collect();
         assert_eq!(rules, ["HCS-008"]);
-        assert_eq!(sample().tradeoffs, []);
+        assert_eq!(sample().tradeoffs, [Tradeoff::DebuggerVariables]);
     }
 
     #[test]

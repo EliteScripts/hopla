@@ -1,13 +1,10 @@
 {
-  "recipe_sha256": "204b3236466224c30fe7cdb4152ddf378e94aaf48e0f2d8391ade928970b3aa6",
-  "reviewer": "model:groq/qwen/qwen3.8-27b",
+  "recipe_sha256": "7d997258d0ee650429d1c87563d5450204f13054453e4057cb8b343785019460",
+  "reviewer": "model:groq/openai/gpt-oss-120b",
   "vendor": "groq",
   "verdict": "pass",
-  "date": "2026-12-22",
+  "date": "2026-12-24",
   "findings": [
-    "The `os = [\"linux\"]` restriction in `applies` is unnecessarily restrictive; `line-tables-only` is supported on all platforms (macOS, Windows) and the change is safe there. This limits applicability without technical justification.",
-    "The `rustc = \">=1.71\"` requirement is likely incorrect or overly conservative. The `line-tables-only` debuginfo level was stabilized in Rust 1.71, but the feature is available in earlier versions via nightly or may have been backported. More importantly, the benchmark evidence uses rustc 1.100.0, which is far newer, so the lower bound is not validated by the provided evidence. However, since 1.71 is the documented stabilization version, this is a minor caveat rather than a defect.",
-    "The benchmark for `axum` cold build shows a non-significant improvement (-2.3%, CI95 includes 0), which is expected for smaller projects where debuginfo generation is not the bottleneck. This is not a defect but a limitation of the evidence for small projects.",
-    "The `detect` logic checks for `missing = \"profile.dev.debug\"` in `Cargo.toml` and `cargo_unset = \"profile.dev.debug\"`. This correctly identifies projects that do not explicitly set the debug level, allowing the recipe to apply the default-optimizing change. The logic is sound."
+    "The recipe complies with all listed SPEC rules. It correctly lists a supported OS (linux) and provides a passing round\u2011trip and benchmark for that platform. The detect/apply/rollback logic satisfies HCS\u2011020, HCS\u2011021, HCS\u2011022 and HCS\u2011023. The only trade\u2011off (no\u2011debugger\u2011variables) is declared and matches the change. No hidden costs or unsupported rustc versions are introduced."
   ]
 }

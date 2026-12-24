@@ -1,11 +1,8 @@
 {
-  "recipe_sha256": "204b3236466224c30fe7cdb4152ddf378e94aaf48e0f2d8391ade928970b3aa6",
-  "reviewer": "model:gemini/gemini-3.8-flash",
+  "recipe_sha256": "7d997258d0ee650429d1c87563d5450204f13054453e4057cb8b343785019460",
+  "reviewer": "model:gemini/gemini-3.5-flash",
   "vendor": "gemini",
   "verdict": "pass",
-  "date": "2026-12-22",
-  "findings": [
-    "Setting debug to 'line-tables-only' in the dev profile strips variable and type inspection metadata, which degrades interactive debugger experiences (GDB, LLDB, IDE debuggers) while keeping panic backtraces functional.",
-    "The OS applicability is unnecessarily restricted to Linux; 'line-tables-only' is supported across all major platforms since Rust 1.71."
-  ]
+  "date": "2026-12-24",
+  "findings": []
 }

@@ -1,12 +1,10 @@
 {
-  "recipe_sha256": "946dc24f2e22324d2e359a1938bfc5311a603a35278b12af685c50fae9340ecd",
-  "reviewer": "model:groq/qwen/qwen3.8-27b",
+  "recipe_sha256": "87a3b9de1b1ce10e78b632d6472ab61039eb364f7c4ecfe2c7d26de8894298e9",
+  "reviewer": "model:groq/openai/gpt-oss-120b",
   "vendor": "groq",
   "verdict": "pass",
-  "date": "2026-12-22",
+  "date": "2026-12-24",
   "findings": [
-    "The `os = [\"linux\"]` restriction in `applies` is unnecessarily restrictive; the optimization is valid on macOS and Windows as well, but this does not cause an unsafe change, only a missed opportunity.",
-    "The benchmark results show that the speedup is not statistically significant for several projects (axum, ripgrep, typos cold), suggesting the benefit is highly dependent on the dependency tree size and may be negligible for smaller projects.",
-    "The recipe removes debug info for *all* non-workspace dependencies. If a user is debugging an issue that originates in a dependency (e.g., a panic in a library), they will lack stack traces and variable values for that code. This is a trade-off, not a defect, but worth noting."
+    "All SPEC rules are satisfied: applies.os lists a valid system (linux) with passing roundtrip, applies.rustc meets >=1.41, tradeoffs correctly list the only disclosed cost, detect entries are well\u2011formed and non\u2011empty, apply is declarative and idempotent, rollback is byte\u2011exact, and benchmarks run on supported OS. No hidden unsafe side\u2011effects beyond the disclosed no\u2011dependency\u2011debuginfo cost were found."
   ]
 }

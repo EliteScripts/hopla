@@ -1,2 +1,2 @@
 # Only for review_anthropic.py (review_api.py and review_human.py need no package). Dedicated venv: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-anthropic==2.23.0
+anthropic==2.25.0
